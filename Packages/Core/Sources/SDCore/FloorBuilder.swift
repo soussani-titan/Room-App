@@ -135,6 +135,7 @@ extension Floor {
         guard let match else { throw FloorBuilder.BuildError.noWallAt(point) }
         walls[match].kind = .open
         walls[match].thickness = 0
+        walls[match].shift = 0
         walls[match].openings = []
     }
 }

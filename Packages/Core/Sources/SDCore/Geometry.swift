@@ -21,6 +21,25 @@ extension SIMD2<Double> {
     public func cross(_ other: Self) -> Double { x * other.y - y * other.x }
 }
 
+/// A plan's position in world coordinates: turned by `angle`, then moved to `origin`.
+public struct PlanFrame: Codable, Sendable, Equatable {
+    public var origin: PlanPoint
+    /// Radians, turning from +x towards +y.
+    public var angle: Double
+
+    public init(origin: PlanPoint, angle: Double) {
+        self.origin = origin
+        self.angle = angle
+    }
+
+    public func toWorld(_ point: PlanPoint) -> PlanPoint { origin + Self.turn(point, by: angle) }
+    public func toPlan(_ point: PlanPoint) -> PlanPoint { Self.turn(point - origin, by: -angle) }
+
+    public static func turn(_ point: PlanPoint, by angle: Double) -> PlanPoint {
+        [point.x * cos(angle) - point.y * sin(angle), point.x * sin(angle) + point.y * cos(angle)]
+    }
+}
+
 public enum PlanGeometry {
     /// Lengths below this are treated as zero. One tenth of a millimetre.
     public static let tolerance = 1e-4

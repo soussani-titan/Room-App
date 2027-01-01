@@ -3,7 +3,7 @@ import Foundation
 /// The root of everything a user saves.
 public struct Project: Codable, Sendable, Equatable, Identifiable {
     /// Bump when the JSON shape changes, and add a migration in SDPersistence.
-    public static let currentSchemaVersion = 2
+    public static let currentSchemaVersion = 3
 
     public var schemaVersion: Int
     public let id: UUID

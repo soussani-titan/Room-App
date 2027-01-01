@@ -21,15 +21,19 @@ public struct Floor: Codable, Sendable, Equatable, Identifiable {
     public var elevation: Double
     public var walls: [Wall]
     public var rooms: [Room]
+    /// Where the plan sits in the scan's AR coordinates. Nil for homes that were not scanned.
+    public var scanFrame: PlanFrame?
 
     public init(
-        id: UUID = UUID(), name: String, elevation: Double = 0, walls: [Wall] = [], rooms: [Room] = []
+        id: UUID = UUID(), name: String, elevation: Double = 0, walls: [Wall] = [], rooms: [Room] = [],
+        scanFrame: PlanFrame? = nil
     ) {
         self.id = id
         self.name = name
         self.elevation = elevation
         self.walls = walls
         self.rooms = rooms
+        self.scanFrame = scanFrame
     }
 
     public func wall(_ id: Wall.ID) -> Wall? { walls.first { $0.id == id } }
@@ -40,7 +44,11 @@ public enum Provenance: String, Codable, Sendable {
     case scanned, calibrated, measured, manual
 }
 
-/// A wall as a centre line with thickness.
+/// A wall as a reference line with thickness.
+///
+/// The line normally runs through the middle. Scanned faces rarely line up perfectly from one
+/// room to the next, so `shift` moves the body off the line. That lets every room keep its
+/// measured size while neighbouring walls still share their end points.
 public struct Wall: Codable, Sendable, Equatable, Identifiable {
     public enum Kind: String, Codable, Sendable {
         case solid
@@ -58,6 +66,8 @@ public struct Wall: Codable, Sendable, Equatable, Identifiable {
     public var start: PlanPoint
     public var end: PlanPoint
     public var thickness: Double
+    /// How far the middle of the wall is from the line, towards the positive side.
+    public var shift: Double
     public var height: Double
     /// Plaster, tile and similar still to be added on each side, in metres.
     public var buildUp: [Side: Double]
@@ -66,7 +76,7 @@ public struct Wall: Codable, Sendable, Equatable, Identifiable {
 
     public init(
         id: UUID = UUID(), kind: Kind = .solid, start: PlanPoint, end: PlanPoint, thickness: Double,
-        height: Double, buildUp: [Side: Double] = [:], openings: [Opening] = [],
+        shift: Double = 0, height: Double, buildUp: [Side: Double] = [:], openings: [Opening] = [],
         provenance: Provenance = .manual
     ) {
         self.id = id
@@ -74,6 +84,7 @@ public struct Wall: Codable, Sendable, Equatable, Identifiable {
         self.start = start
         self.end = end
         self.thickness = thickness
+        self.shift = shift
         self.height = height
         self.buildUp = buildUp
         self.openings = openings
@@ -84,10 +95,10 @@ public struct Wall: Codable, Sendable, Equatable, Identifiable {
     public var direction: PlanPoint { (end - start).normalized }
     public func normal(_ side: Side) -> PlanPoint { direction.perpendicular * side.sign }
 
-    /// Distance from the centre line to the wall's surface.
+    /// Distance from the reference line to the wall's surface.
     public func faceOffset(_ side: Side, finished: Bool) -> Double {
         guard kind == .solid else { return 0 }
-        return thickness / 2 + (finished ? buildUp[side] ?? 0 : 0)
+        return thickness / 2 + shift * side.sign + (finished ? buildUp[side] ?? 0 : 0)
     }
 }
 
@@ -155,7 +166,7 @@ public enum SurfaceState: Sendable {
     case raw
     /// Including plaster, tile and other planned layers.
     case finished
-    /// The middle of the walls. Neighbouring rooms meet here without a gap.
+    /// The walls' reference lines. Neighbouring rooms meet here without a gap.
     case centerline
 }
 
