@@ -1,0 +1,32 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+// The pure tier: no Apple UI, graphics or simd imports. CI builds this on Linux,
+// so an accidental `import CoreGraphics` fails the build. See docs/ARCHITECTURE.md §1.
+
+let package = Package(
+    name: "Core",
+    platforms: [.iOS("26.0"), .macOS("26.0")],
+    products: [
+        .library(
+            name: "Core",
+            targets: [
+                "SDCore", "SDSolve", "SDParametric", "SDDesign",
+                "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence",
+            ])
+    ],
+    targets: [
+        .target(name: "SDCore"),
+        .target(name: "SDSolve", dependencies: ["SDCore"]),
+        .target(name: "SDParametric", dependencies: ["SDCore"]),
+        .target(name: "SDDesign", dependencies: ["SDCore"]),
+        .target(name: "SDPlan2D", dependencies: ["SDCore"]),
+        .target(name: "SDExport", dependencies: ["SDCore"]),
+        .target(name: "SDCatalog", dependencies: ["SDCore"]),
+        .target(name: "SDPersistence", dependencies: ["SDCore"]),
+        .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
+        .testTarget(name: "SDExportTests", dependencies: ["SDExport"]),
+        .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence"]),
+    ],
+    swiftLanguageModes: [.v6]
+)

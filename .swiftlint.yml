@@ -1,0 +1,8 @@
+included: [App, Packages]
+excluded: [Packages/Core/.build, Packages/Platform/.build]
+disabled_rules:
+  - trailing_comma        # swift-format owns layout
+  - opening_brace
+  - identifier_name
+  - large_tuple
+line_length: 130
