@@ -2,9 +2,10 @@
 
 The `.ipa` is unsigned. A sideloading tool signs it with your free Apple ID. Checked against the SideStore and LiveContainer docs on 2027-01-01.
 
-**Two rules that protect your projects**
+**Three rules that protect your projects**
 - **Deleting the app, or its data folder in LiveContainer, deletes your projects.**
-- **Stay with one method and one Apple ID.** Another method or ID will probably start with an empty library. Backup and restore arrive in 0.2.
+- **Stay with one method and one Apple ID.** Another method or ID will probably start with an empty library.
+- **Back up first.** Settings > Back Up All Projects, and save the file outside the app. Restore it from the same place.
 
 ## A. LiveContainer (already set up)
 

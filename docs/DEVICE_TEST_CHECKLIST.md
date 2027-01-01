@@ -1,6 +1,19 @@
-# Device checklist: 0.1.0
+# Device checklist: 0.2.0
 
-About 15 minutes. Run it in LiveContainer, since that is your install. You need two rooms joined by a doorway.
+**If you haven't run the Device Lab yet, do that first** (second half of this page). Its results decide how scanning is built.
+
+## New in 0.2.0 (5 minutes)
+
+1. Install over 0.1.0 without deleting it. If you made "Keep me", is it still there?
+2. **+** > Two-Bedroom Apartment. Circle with one finger, slide with two, pinch to zoom. Is it smooth? Does any gesture feel backwards?
+3. Circle all the way round. Do walls disappear when they should?
+4. **+** > Two-Floor House, and switch floors.
+5. Rename a room, then close the app immediately from the app switcher. Reopen: is the new name there?
+6. Settings > Back Up All Projects > Save Backup, to Files. Delete a project, then Restore From Backup and choose that file. **This matters most inside LiveContainer**, where file pickers can fail. If nothing happens, turn on **Fix File Picker** in the app's LiveContainer settings and try again.
+
+## Device Lab (15 minutes)
+
+Run it in LiveContainer, since that is your install. You need two rooms joined by a doorway.
 
 **Setup**
 1. Install the IPA and open SpaceDraft. Create a project called "Keep me".

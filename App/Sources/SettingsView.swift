@@ -1,5 +1,7 @@
 import SDDiagnostics
+import SDPersistence
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -8,6 +10,10 @@ struct SettingsView: View {
     @State private var includesScan = false
     @State private var bundle: URL?
     @State private var failure: String?
+    @State private var backup: URL?
+    @State private var isWorking = false
+    @State private var choosesBackup = false
+    @State private var restored: Backup.RestoreSummary?
 
     var body: some View {
         NavigationStack {
@@ -17,6 +23,7 @@ struct SettingsView: View {
                         NavigationLink("Device Lab") { DeviceLabView() }
                     }
                 }
+                projects
                 diagnostics
                 about
             }
@@ -25,6 +32,44 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
+        }
+    }
+
+    private var projects: some View {
+        Section {
+            if let backup {
+                ShareLink("Save Backup", item: backup)
+            } else {
+                Button("Back Up All Projects") {
+                    isWorking = true
+                    Task {
+                        backup = await model.makeBackup()
+                        isWorking = false
+                    }
+                }
+            }
+            Button("Restore From Backup") { choosesBackup = true }
+            NavigationLink("Recently Deleted") { RecentlyDeletedView() }
+        } header: {
+            Text("Projects")
+        } footer: {
+            Text(
+                "Keep backups outside the app, for example in Files. Restoring never replaces a project you have."
+            )
+        }
+        .disabled(isWorking)
+        .fileImporter(isPresented: $choosesBackup, allowedContentTypes: [.zip]) { result in
+            guard case .success(let url) = result else { return }
+            isWorking = true
+            Task {
+                restored = await model.restoreBackup(from: url)
+                isWorking = false
+            }
+        }
+        .alert("Backup Restored", isPresented: .init(presenting: $restored), presenting: restored) { _ in
+            Button("OK") {}
+        } message: {
+            Text("Added \($0.added + $0.copied), already here \($0.unchanged), unreadable \($0.failed).")
         }
     }
 

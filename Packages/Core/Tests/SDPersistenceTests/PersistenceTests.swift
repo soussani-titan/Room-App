@@ -4,7 +4,7 @@ import Testing
 
 @testable import SDPersistence
 
-private func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
+func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: url) }
     try body(url)
@@ -45,7 +45,9 @@ private func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
         var project = Project(name: "Future")
         project.schemaVersion = 99
         try store.save(project)
-        #expect(throws: ProjectStore.StoreError.newerSchema(found: 99, supported: 1)) {
+        #expect(
+            throws: ProjectStore.StoreError.newerSchema(found: 99, supported: Project.currentSchemaVersion)
+        ) {
             try store.load(project.id)
         }
     }

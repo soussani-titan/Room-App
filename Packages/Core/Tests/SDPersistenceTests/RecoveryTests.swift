@@ -1,0 +1,183 @@
+import Foundation
+import SDCore
+import SDExport
+import Testing
+
+@testable import SDPersistence
+
+private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+
+private func rename(_ name: String, _ project: inout Project, in store: ProjectStore, at seconds: Double)
+    throws
+{
+    let edit = Edit.renameProject(name)
+    project.apply(edit, at: date(seconds))
+    try store.append(edit, to: project)
+}
+
+@Test func journalledEditsSurviveWithoutASave() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        var project = DemoHome.studio.makeProject(now: date(1))
+        try store.save(project)
+        try rename("One", &project, in: store, at: 2)
+        try rename("Two", &project, in: store, at: 3)
+        #expect(try store.load(project.id) == project)
+        try store.save(project)
+        #expect(try store.load(project.id) == project)
+    }
+}
+
+/// Crash after writing project.json but before clearing the journal.
+@Test func editsAlreadySavedAreNotAppliedTwice() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        var project = Project(name: "Zero", createdAt: date(1))
+        try store.save(project)
+        try rename("One", &project, in: store, at: 2)
+        let journal = store.packageURL(for: project.id).appendingPathComponent("journal.ndjson")
+        let leftover = try Data(contentsOf: journal)
+        try store.save(project)
+        try leftover.write(to: journal)
+        #expect(try store.load(project.id) == project)
+    }
+}
+
+@Test func aTornJournalLineLosesOnlyItself() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        var project = Project(name: "Zero", createdAt: date(1))
+        try store.save(project)
+        try rename("One", &project, in: store, at: 2)
+        let journal = store.packageURL(for: project.id).appendingPathComponent("journal.ndjson")
+        try (Data(contentsOf: journal) + Data("{\"revision\":2,\"da".utf8)).write(to: journal)
+        #expect(try store.load(project.id) == project)
+        try rename("Two", &project, in: store, at: 4)
+        #expect(try store.load(project.id) == project)
+    }
+}
+
+@Test func aDamagedSaveFallsBackToThePreviousOne() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        var project = Project(name: "Zero", createdAt: date(1))
+        try store.save(project)
+        let first = project
+        project.apply(.renameProject("One"), at: date(2))
+        try store.save(project)
+        let model = store.packageURL(for: project.id).appendingPathComponent("project.json")
+        try Data("garbage".utf8).write(to: model)
+        #expect(try store.load(project.id) == first)
+        // Saving over the damaged file must not make the damage the new fallback.
+        try store.save(first)
+        try Data("garbage".utf8).write(to: model)
+        #expect(try store.load(project.id) == first)
+    }
+}
+
+@Test func projectsFromVersion010StillOpen() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        let id = try #require(UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF"))
+        let package = store.packageURL(for: id)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        // Frozen: exactly what 0.1.0 wrote.
+        let frozen = """
+            {
+              "createdAt" : 1798832641.5,
+              "id" : "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+              "modifiedAt" : 1798832641.5,
+              "name" : "Keep me",
+              "schemaVersion" : 1
+            }
+            """
+        try Data(frozen.utf8).write(to: package.appendingPathComponent("project.json"))
+        let project = try store.load(id)
+        #expect(project.name == "Keep me")
+        #expect(project.building.isEmpty)
+        #expect(project.schemaVersion == Project.currentSchemaVersion)
+    }
+}
+
+@Test func deletedProjectsCanBeRestoredUntilTheyExpire() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        let project = Project(name: "Home", createdAt: date(1))
+        try store.save(project)
+        try store.delete(project.id, now: date(100))
+        #expect(try store.list().projects.isEmpty)
+        #expect(try store.deletedProjects().map(\.project) == [project])
+        try store.purgeExpired(now: date(100 + 29 * 86400))
+        try store.restore(project.id)
+        #expect(try store.list().projects == [project])
+        #expect(try store.deletedProjects().isEmpty)
+        try store.delete(project.id, now: date(100))
+        try store.purgeExpired(now: date(100 + 31 * 86400))
+        #expect(try store.deletedProjects().isEmpty)
+    }
+}
+
+@Test func backupsRestoreIntoAnEmptyAppAndNeverOverwrite() throws {
+    try withTemporaryDirectory { root in
+        let old = try ProjectStore(root: root.appendingPathComponent("old"))
+        var edited = DemoHome.house.makeProject(now: date(1))
+        try old.save(edited)
+        try rename("Իմ տունը", &edited, in: old, at: 2)
+        let other = Project(name: "Other", createdAt: date(3))
+        try old.save(other)
+        let file = root.appendingPathComponent("all.zip")
+        try Backup(store: old).write(to: file)
+
+        let new = try ProjectStore(root: root.appendingPathComponent("new"))
+        let backup = Backup(store: new)
+        #expect(try backup.restore(from: file) == .init(added: 2))
+        #expect(try new.list().projects == [other, edited])
+        #expect(try backup.restore(from: file) == .init(unchanged: 2))
+
+        var changed = other
+        changed.apply(.renameProject("Changed here"), at: date(9))
+        try new.save(changed)
+        #expect(try backup.restore(from: file, now: date(10)) == .init(unchanged: 1, copied: 1))
+        #expect(
+            try Set(new.list().projects.map(\.name)) == ["Իմ տունը", "Changed here", "Other (Restored)"])
+    }
+}
+
+@Test func hostileAndForeignArchivesAreHandled() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root.appendingPathComponent("store"))
+        let file = root.appendingPathComponent("bad.zip")
+        try Data("not a zip".utf8).write(to: file)
+        #expect(throws: ZipReader.ReadError.notAnArchive) { try Backup(store: store).restore(from: file) }
+
+        let foreign = try ZipWriter(url: file)
+        try foreign.add("hello.txt", data: Data("hi".utf8))
+        try foreign.finish()
+        #expect(throws: Backup.BackupError.notABackup) { try Backup(store: store).restore(from: file) }
+
+        let hostile = try ZipWriter(url: file)
+        try hostile.add(
+            "spacedraft-backup.json", data: Data(#"{"format":1,"createdAt":0,"projectCount":1}"#.utf8))
+        try hostile.add("\(UUID().uuidString).spacedraft/../../escaped.txt", data: Data("x".utf8))
+        try hostile.finish()
+        #expect(try Backup(store: store).restore(from: file) == .init())
+        #expect(
+            try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() == ["bad.zip", "store"])
+    }
+}
+
+@Test func damagedBackupEntriesAreCountedNotImported() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root.appendingPathComponent("a"))
+        try store.save(Project(name: "FINDME", createdAt: date(1)))
+        let file = root.appendingPathComponent("b.zip")
+        try Backup(store: store).write(to: file)
+        var bytes = try Data(contentsOf: file)
+        let range = try #require(bytes.range(of: Data("FINDME".utf8)))
+        bytes[range.lowerBound] = UInt8(ascii: "X")
+        try bytes.write(to: file)
+        let empty = try ProjectStore(root: root.appendingPathComponent("c"))
+        #expect(try Backup(store: empty).restore(from: file) == .init(failed: 1))
+        #expect(try empty.list().projects.isEmpty)
+    }
+}

@@ -2,7 +2,7 @@
 
 Scan your home with an iPhone's LiDAR, then design it in 3D and AR. Free, offline, no account.
 
-**Status: early development.** Version 0.1 installs, stores projects and tests what the phone can do. Scanning arrives in 0.2. See [the plan](docs/PLAN.md).
+**Status: early development.** Version 0.2 shows demo homes in 3D and keeps your projects safe. Scanning arrives in 0.2.1. See [the plan](docs/PLAN.md).
 
 - **Install:** download the `.ipa` from [Releases](../../releases/latest), then follow [INSTALL.md](docs/INSTALL.md)
 - **Needs:** an iPhone with LiDAR and iOS 26 or later

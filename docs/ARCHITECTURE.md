@@ -6,8 +6,8 @@ There is no Mac and no device in the development loop. So: **as much logic as po
 
 | Tier | Modules | May import | Tested by |
 |---|---|---|---|
-| **Pure** | SDCore, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
-| **Platform** | SDCapture, SDRender, SDAR, SDPlatformExport, SDDiagnostics, SDUIKit | Apple frameworks | macOS CI: compile, Simulator tests |
+| **Pure** (`Packages/Core`) | SDCore, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
+| **Platform** (`Packages/Platform`) | SDCapture, SDRender, SDAR, SDPlatformExport, SDDiagnostics, SDUIKit | Apple frameworks | macOS CI: compile, Simulator tests |
 | **App** | App | everything | Simulator UI tests, then your phone |
 
 Pure modules must not import `simd`, `CoreGraphics`, `RealityKit` or `UIKit`. The Linux CI job enforces this by failing to compile.
@@ -29,7 +29,7 @@ User edits -> Command -> SDCore.Project (single source of truth)
 ```
 
 - **RawScan is never changed.** Adjusted geometry is derived from raw data + measurements + user edits, so any solver improvement can be re-run on old scans.
-- **Every edit is a Command** with an inverse. That gives undo, the crash journal and AR/3D sync from one mechanism.
+- **Every edit is an `Edit` value** applied in one place. That gives the crash journal and AR/3D sync. Undo will keep earlier project values, which share storage, instead of hand-written inverses.
 - **Rendering is a function of the model.** A pure differ emits entity add/update/remove operations; the RealityKit side only applies them. The differ is tested on Linux.
 
 ## 3. Domain model (SDCore)
@@ -37,6 +37,7 @@ User edits -> Command -> SDCore.Project (single source of truth)
 `Project > Floor > Room, Wall, Opening` and `Project > DesignVariant > Item, Finish, ConstructionPoint`. Variants share the building shell, so "Kitchen A vs B" does not duplicate walls.
 
 - Units: metres, `Double`. Right-handed, Y up, matching ARKit. Centimetres or inches only at the UI edge.
+- Room outlines are **computed** from an ordered list of wall sides, never stored, so editing a wall cannot leave a room with a stale shape.
 - Walls are centre lines with thickness and two faces. RoomPlan reports surfaces, so thickness comes from paired faces of adjacent rooms, otherwise a flagged default.
 - Each face has **raw** position and planned **build-up**; finished = raw + build-up. Both are available to plans and builders.
 - Every dimension carries provenance: `scanned`, `calibrated`, `measured` or `manual`. This drives the "(estimated)" flag.
@@ -89,15 +90,16 @@ Export Studio is a pure planner (project + preset -> suggested sections + warnin
 
 ```
 manifest.json      schema version, app version, ids
-project.json       current model
-journal.ndjson     commands since project.json was written
+project.json       last full save, with a revision number
+project.previous.json  the save before it
+journal.ndjson     edits since, one per line, each with its revision
 versions/          labelled snapshots
 scan/<room>/       raw.json, captured.json
 maps/              world maps
 assets/ photos/ thumb.jpg
 ```
 
-Save: append to the journal per command; every few seconds write `project.json` to a temp file, atomically replace, then truncate the journal. Launch: load, replay the journal, and fall back to the newest valid snapshot if anything fails to parse. Migrations are pure functions from version N to N+1, each with a frozen fixture.
+Save: append each edit to the journal and sync it; two seconds after editing pauses, write `project.json` atomically, then remove the journal. Load: read the save (or the previous one if it is damaged), then replay only an unbroken run of newer revisions, so a crash at any point neither loses nor repeats an edit. Migrations are pure functions from version N to N+1, each with a frozen fixture.
 
 Backups are a zip of whole packages, restorable into a fresh install under any bundle ID.
 

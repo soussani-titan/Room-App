@@ -1,8 +1,7 @@
 name: CI
+# Pull requests run this directly. On main, release.yml calls it.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
 
 permissions:
@@ -65,6 +64,15 @@ jobs:
           xcodebuild test -project SpaceDraft.xcodeproj -scheme SpaceDraft \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
             -resultBundlePath build/tests.xcresult 2>&1 | xcbeautify --renderer github-actions
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots
+          path: build/screenshots
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

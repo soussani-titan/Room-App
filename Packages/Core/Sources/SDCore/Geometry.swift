@@ -1,0 +1,125 @@
+import Foundation
+
+/// A point on the floor plan, in metres.
+///
+/// Plan x is world x and plan y is world z (ARKit axes, Y up). Seen from above with
+/// x to the right, plan y points down the page.
+public typealias PlanPoint = SIMD2<Double>
+
+extension SIMD2<Double> {
+    public var length: Double { (self * self).sum().squareRoot() }
+
+    public var normalized: Self {
+        let length = length
+        return length > 0 ? self / length : .zero
+    }
+
+    /// The vector turned a quarter turn. It points to a wall's `.positive` side.
+    public var perpendicular: Self { [-y, x] }
+
+    public func dot(_ other: Self) -> Double { (self * other).sum() }
+    public func cross(_ other: Self) -> Double { x * other.y - y * other.x }
+}
+
+public enum PlanGeometry {
+    /// Lengths below this are treated as zero. One tenth of a millimetre.
+    public static let tolerance = 1e-4
+
+    /// Where two infinite lines cross, or nil when they are (nearly) parallel.
+    public static func intersection(
+        _ p: PlanPoint, _ direction: PlanPoint, _ q: PlanPoint, _ otherDirection: PlanPoint
+    ) -> PlanPoint? {
+        let a = direction.normalized
+        let b = otherDirection.normalized
+        let cross = a.cross(b)
+        guard abs(cross) > 1e-3 else { return nil }
+        return p + a * ((q - p).cross(b) / cross)
+    }
+
+    /// Drops points that lie on a straight line between their neighbours.
+    public static func removingStraightPoints(_ polygon: [PlanPoint]) -> [PlanPoint] {
+        guard polygon.count > 3 else { return polygon }
+        return polygon.indices.filter { index in
+            let previous = polygon[(index + polygon.count - 1) % polygon.count]
+            let next = polygon[(index + 1) % polygon.count]
+            return distance(from: polygon[index], toSegment: previous, next) > tolerance
+        }.map { polygon[$0] }
+    }
+
+    public static func distance(from point: PlanPoint, toSegment a: PlanPoint, _ b: PlanPoint) -> Double {
+        let length = (b - a).length
+        guard length > 0 else { return (point - a).length }
+        let along = min(max((b - a).normalized.dot(point - a), 0), length)
+        return (point - a - (b - a).normalized * along).length
+    }
+
+    /// Shoelace area. Positive when the polygon turns from +x towards +y.
+    public static func signedArea(_ polygon: [PlanPoint]) -> Double {
+        guard polygon.count > 2 else { return 0 }
+        return polygon.indices.reduce(0) { sum, index in
+            sum + polygon[index].cross(polygon[(index + 1) % polygon.count])
+        } / 2
+    }
+
+    public static func bounds(_ points: [PlanPoint]) -> (min: PlanPoint, max: PlanPoint)? {
+        guard let first = points.first else { return nil }
+        return points.reduce((first, first)) { bounds, point in
+            (pointwiseMin(bounds.0, point), pointwiseMax(bounds.1, point))
+        }
+    }
+
+    public static func contains(_ polygon: [PlanPoint], _ point: PlanPoint) -> Bool {
+        var inside = false
+        var previous = polygon.last ?? .zero
+        for current in polygon {
+            if (current.y > point.y) != (previous.y > point.y),
+                point.x < (previous.x - current.x) * (point.y - current.y) / (previous.y - current.y)
+                    + current.x
+            {
+                inside.toggle()
+            }
+            previous = current
+        }
+        return inside
+    }
+
+    /// Ear-clipping triangulation of a simple polygon in either winding.
+    /// Returns vertex indices, three per triangle, all turning from +x towards +y.
+    public static func triangulate(_ polygon: [PlanPoint]) -> [Int] {
+        var remaining = Array(polygon.indices)
+        if signedArea(polygon) < 0 { remaining.reverse() }
+        var triangles: [Int] = []
+        while remaining.count > 3 {
+            let count = remaining.count
+            let ear = (0..<count).first { position in
+                let a = polygon[remaining[(position + count - 1) % count]]
+                let b = polygon[remaining[position]]
+                let c = polygon[remaining[(position + 1) % count]]
+                guard (b - a).cross(c - b) > 1e-12 else { return false }
+                return !remaining.contains { index in
+                    let p = polygon[index]
+                    guard p != a, p != b, p != c else { return false }
+                    return (b - a).cross(p - a) >= 0 && (c - b).cross(p - b) >= 0
+                        && (a - c).cross(p - c) >= 0
+                }
+            }
+            if let ear {
+                triangles += [
+                    remaining[(ear + count - 1) % count], remaining[ear], remaining[(ear + 1) % count],
+                ]
+                remaining.remove(at: ear)
+            } else if let flat = (0..<count).first(where: { position in
+                let a = polygon[remaining[(position + count - 1) % count]]
+                let b = polygon[remaining[position]]
+                let c = polygon[remaining[(position + 1) % count]]
+                return abs((b - a).cross(c - b)) <= 1e-12
+            }) {
+                remaining.remove(at: flat)  // A point on a straight edge adds no area.
+            } else {
+                return triangles  // Self-intersecting input; keep what is valid.
+            }
+        }
+        if remaining.count == 3 { triangles += remaining }
+        return triangles
+    }
+}

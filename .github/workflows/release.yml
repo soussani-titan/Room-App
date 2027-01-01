@@ -1,10 +1,8 @@
-name: Release
-# A merge to main that changes VERSION publishes that version. Running it by hand
-# publishes the current VERSION if it was not released yet.
+name: Main
+# Every merge to main is tested. If its VERSION has no release yet, it is published.
 on:
   push:
     branches: [main]
-    paths: [VERSION]
   workflow_dispatch:
 
 permissions:
