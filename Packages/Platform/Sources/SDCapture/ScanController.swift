@@ -52,8 +52,10 @@ public final class ScanController {
         self.store = store
         self.driver = driver
         let parts = store.parts()
-        for part in parts { rooms[part.id] = store.room(part.id) }
-        let unprocessed = parts.map(\.id).filter { rooms[$0] == nil }
+        var saved: [UUID: ScannedRoom] = [:]
+        for part in parts { saved[part.id] = store.room(part.id) }
+        let unprocessed = parts.map(\.id).filter { saved[$0] == nil }
+        rooms = saved
         flow = ScanFlow(now: .now, existing: parts.map(\.id), unprocessed: Set(unprocessed))
         flow.splitsAtDoorways = splitsAtDoorways
     }
