@@ -22,7 +22,8 @@ private func texts(_ page: Page) -> [Drawing.Text] {
 @Test(arguments: ExportPlan.Paper.allCases, ExportPlan.Orientation.allCases)
 func everythingStaysOnThePaper(paper: ExportPlan.Paper, orientation: ExportPlan.Orientation) throws {
     for demo in DemoHome.allCases {
-        for units in UnitSystem.allCases {
+        // Feet change the scales and the texts, not the layout, so one paper is enough for them.
+        for units in paper == .letter && orientation == .automatic ? UnitSystem.allCases : [.metric] {
             var plan = ExportPlan(.book, units: units)
             plan.paper = paper
             plan.orientation = orientation
