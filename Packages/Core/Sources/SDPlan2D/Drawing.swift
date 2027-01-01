@@ -86,4 +86,20 @@ public struct Drawing: Sendable, Equatable {
     public mutating func add(_ layer: Layer, _ shape: Shape) {
         items.append(Item(layer: layer, shape: shape))
     }
+
+    /// Every point that decides how large the drawing is.
+    public var points: [PlanPoint] {
+        var points: [PlanPoint] = []
+        for item in items {
+            switch item.shape {
+            case .polygon(let corners, _, _): points += corners
+            case .line(let a, let b, _): points += [a, b]
+            case .arc(let center, let radius, _, _, _):
+                points += [center - PlanPoint(repeating: radius), center + PlanPoint(repeating: radius)]
+            case .dot(let center, _, _): points.append(center)
+            case .text(let text): points.append(text.position)
+            }
+        }
+        return points
+    }
 }

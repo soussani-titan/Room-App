@@ -5,18 +5,7 @@ import SDCore
 public enum SVGWriter {
     /// - Parameter scale: points per metre.
     public static func svg(_ drawing: Drawing, scale: Double) -> String {
-        var points: [PlanPoint] = []
-        for item in drawing.items {
-            switch item.shape {
-            case .polygon(let corners, _, _): points += corners
-            case .line(let a, let b, _): points += [a, b]
-            case .arc(let center, let radius, _, _, _):
-                points += [center - PlanPoint(repeating: radius), center + PlanPoint(repeating: radius)]
-            case .dot(let center, _, _): points.append(center)
-            case .text(let text): points.append(text.position)
-            }
-        }
-        let bounds = PlanGeometry.bounds(points) ?? (.zero, .zero)
+        let bounds = PlanGeometry.bounds(drawing.points) ?? (.zero, .zero)
         let margin = 20.0
         let size = (bounds.max - bounds.min) * scale + PlanPoint(repeating: 2 * margin)
         func place(_ point: PlanPoint) -> PlanPoint {
