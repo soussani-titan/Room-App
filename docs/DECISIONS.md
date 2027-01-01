@@ -33,3 +33,9 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 27 | Opening files also works from inside the app | Inside LiveContainer iOS never learns the app's file type, so Open In can't be relied on | Accepted |
 | 28 | Floors are lined up by dragging one over the other with snapping, or by turning it. Stitching separately scanned parts by 2-3 points waits for M3b | Scans of one session share coordinates already. Point alignment needs the same tools as AR relocalization | Accepted |
 | 29 | Walking is a pure 2D collision check against wall outlines, not a physics engine | Exact, testable on Linux, and doors need no special case. No stairs yet: floors are switched by a button | Accepted |
+| 30 | All 271 catalog items are built in code; the pipeline for downloaded models moves to the packs of M5 | Exact sizes, free resizing and recolouring, one style, no licences, and under 1 MB in all. Downloaded models can add realism later, where code can't reach it | Accepted; deviates from the brief's M3 pipeline |
+| 31 | Catalog pictures are drawn on the phone by our own small renderer, not shipped | Always match the shapes, cost no download size, and can be looked at on Linux before a release | Accepted |
+| 32 | Furniture stands against finished surfaces, and 3D shows the finished home | A wardrobe that fits only before the plaster is on doesn't fit | Accepted |
+| 33 | An item keeps its position, not a link to its wall. When walls move, whatever stood within 3 cm of one is put back against it | No broken links after rescans, splits and joins, and undo needs nothing special | Accepted |
+| 34 | A home with furniture is never rebuilt from all scans | The walls would move under the furniture. Extends 24 | Accepted |
+| 35 | Undo stores the whole content but writes the smallest edit that reaches it | Undo can't drift from what was there, and the journal stays small | Accepted |

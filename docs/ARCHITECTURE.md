@@ -29,7 +29,7 @@ User edits -> Command -> SDCore.Project (single source of truth)
 ```
 
 - **RawScan is never changed.** Adjusted geometry is derived from raw data + measurements + user edits, so any solver improvement can be re-run on old scans.
-- **Every edit is an `Edit` value** applied in one place. That gives the crash journal and AR/3D sync. Undo will keep earlier project values, which share storage, instead of hand-written inverses.
+- **Every edit is an `Edit` value** applied in one place. That gives the crash journal and AR/3D sync. Undo keeps earlier project values, which share storage, and writes the smallest edit that leads back to one.
 - **Rendering is a function of the model.** A pure differ emits entity add/update/remove operations; the RealityKit side only applies them. The differ is tested on Linux.
 
 ## 3. Domain model (SDCore)
@@ -92,7 +92,17 @@ On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEdit
 
 Export Studio is a pure planner (project + preset -> suggested sections + warnings) with a SwiftUI front end, so "suggest a kitchen section only if a kitchen exists" is unit-tested.
 
-## 8. Persistence (SDPersistence)
+## 8. Furniture (SDCatalog, SDDesign)
+
+`PlacedItem` (SDCore) is a position, an angle, a size and colors, plus the id of its catalog item. The catalog (SDCatalog) says what it is, which sizes it allows and where it goes: floor, wall, ceiling, on top of something, or in a window. `FurnitureMesher` (SDParametric) builds the shape, for the 3D view and for the catalog pictures.
+
+- `Surroundings` describes what an item can touch: finished wall faces with their openings, other items, window centres.
+- `ItemSnapper` turns a wanted position into the one it snaps to, with the guides to draw.
+- `ItemSpots` finds a place for a new item, `ItemPartners` knows what belongs together.
+- `ItemEditor` is the furniture counterpart of `PlanEditor`, and the plan and the 3D view share it. Items change in a preview and are saved when the finger lifts.
+- `ItemFollower` puts furniture back against its wall after the walls changed.
+
+## 9. Persistence (SDPersistence)
 
 `.spacedraft` is a directory package:
 
@@ -112,11 +122,11 @@ Save: append each edit to the journal and sync it; two seconds after editing pau
 
 Backups are a zip of whole packages, and a shared project is the same with one package. Both are restorable into a fresh install under any bundle ID.
 
-## 9. Concurrency
+## 10. Concurrency
 
 Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh building and exporters are `Sendable` value-in, value-out functions run off the main actor, cancellable, reporting progress by `AsyncStream`. Capture delegates hop into the state machine in one place.
 
-## 10. CI
+## 11. CI
 
 | Workflow | Jobs |
 |---|---|
@@ -127,6 +137,6 @@ Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh 
 
 Third-party actions are pinned by commit SHA. Workflows get read-only tokens, except release.
 
-## 11. Privacy
+## 12. Privacy
 
 No analytics and no network calls except user-started pack downloads. Logs contain no geometry, names or location. Diagnostics include project data only through an explicit switch that is off by default.
