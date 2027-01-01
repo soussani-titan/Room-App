@@ -130,3 +130,5 @@ func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
 func length(_ v: SIMD3<Double>) -> Double { (v * v).sum().squareRoot() }
 
 func unit(_ v: SIMD3<Double>) -> SIMD3<Double> { v / max(length(v), 1e-12) }
+
+func dot(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { (a * b).sum() }
