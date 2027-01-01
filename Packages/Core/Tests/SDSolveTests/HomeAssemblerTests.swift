@@ -162,3 +162,37 @@ func driftingScansKeepRoomSizesAndLayout(demo: DemoHome, seed: Int) throws {
         }
     }
 }
+
+@Test func theBetterAlignmentWins() {
+    let original = home(.apartment)
+    let clean = SimulatedScan().rooms(of: original)
+    var shaken = SimulatedScan()
+    shaken.drift = 0.15
+    let messy = shaken.rooms(of: original)
+    let best = HomeAssembler().assemble(clean)
+    for versions in [[clean, messy], [messy, clean]] {
+        let result = HomeAssembler().assembleBest(of: versions)
+        #expect(result.measuredWalls == best.measuredWalls)
+        #expect(result.issues == best.issues)
+    }
+    #expect(HomeAssembler().assembleBest(of: []).building.isEmpty)
+}
+
+@Test func aRoomScannedTwiceCountsOnce() {
+    let good = rectangle(x: 0...4, y: 0...3)
+    let again = rectangle(x: 0.1...3, y: 0.1...3)
+    let upstairs = rectangle(x: 0...4, y: 0...3, base: 2.8)
+    let neighbour = rectangle(x: 4.1...7, y: 0...3)
+    let kept = HomeAssembler.removingRepeats([again, good, upstairs, neighbour]).map(\.id)
+    #expect(kept == [good.id, upstairs.id, neighbour.id])
+}
+
+@Test func rescanningKeepsRoomNames() {
+    let scans = SimulatedScan().rooms(of: home(.studio))
+    var old = HomeAssembler().assemble(Array(scans.prefix(1))).building
+    old.floors[0].rooms[0].name = "Den"
+    old.floors[0].rooms[0].type = .office
+    let new = HomeAssembler().assemble(scans).building.adoptingRoomDetails(from: old)
+    #expect(new.floors[0].rooms.map(\.name) == ["Den", "Kitchen", "Bathroom"])
+    #expect(new.floors[0].rooms[0].type == .office)
+}

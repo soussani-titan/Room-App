@@ -31,6 +31,42 @@ public struct HomeAssembler: Sendable {
 
     public init() {}
 
+    /// Assembles several versions of the same scan and keeps the one that fits together best.
+    ///
+    /// RoomPlan can align the rooms itself. Whether that beats the raw positions depends on the
+    /// scan, so the rooms decide: a good alignment gives more walls a believable thickness.
+    /// Earlier versions win a tie.
+    public func assembleBest(of versions: [[ScannedRoom]]) -> Result {
+        func score(_ result: Result) -> Int {
+            let faults = result.issues.count {
+                switch $0 {
+                case .unusableRoom, .overlappingRooms: true
+                case .openSide, .curvedWall, .openingDropped: false
+                }
+            }
+            return result.measuredWalls - 3 * faults
+        }
+        let results = versions.map { assemble(Self.removingRepeats($0)) }
+        return results.reversed().max { score($0) <= score($1) } ?? assemble([])
+    }
+
+    /// Drops rooms that were scanned twice, for example a hallway crossed again and again.
+    /// The larger pass wins.
+    static func removingRepeats(_ scans: [ScannedRoom]) -> [ScannedRoom] {
+        var kept: [(id: ScannedRoom.ID, outline: [PlanPoint], base: Double)] = []
+        let candidates = scans.map { ($0, RoomOutliner.outline(of: $0)?.map(\.start) ?? []) }
+            .sorted { abs(PlanGeometry.signedArea($0.1)) > abs(PlanGeometry.signedArea($1.1)) }
+        for (scan, outline) in candidates {
+            let area = abs(PlanGeometry.signedArea(outline))
+            let isRepeat = kept.contains {
+                abs($0.base - scan.base) < storeyGap && area > 0
+                    && sharedArea($0.outline, outline) > 0.5 * area
+            }
+            if !isRepeat { kept.append((scan.id, outline, scan.base)) }
+        }
+        return scans.filter { scan in kept.contains { $0.id == scan.id } }
+    }
+
     public func assemble(_ scans: [ScannedRoom]) -> Result {
         var result = Result(building: Building(), issues: [], measuredWalls: 0)
         var outlined: [(scan: ScannedRoom, edges: [RoomOutliner.Edge])] = []
@@ -172,10 +208,16 @@ public struct HomeAssembler: Sendable {
 
     /// True when the rooms share clearly more floor than drift explains.
     private static func overlap(_ a: [PlanPoint], _ b: [PlanPoint]) -> Bool {
-        guard let first = PlanGeometry.bounds(a), let second = PlanGeometry.bounds(b) else { return false }
+        let smaller = min(abs(PlanGeometry.signedArea(a)), abs(PlanGeometry.signedArea(b)))
+        return sharedArea(a, b) > max(0.3, smaller * 0.1)
+    }
+
+    /// Floor covered by both, counted in 10 cm squares.
+    private static func sharedArea(_ a: [PlanPoint], _ b: [PlanPoint]) -> Double {
+        guard let first = PlanGeometry.bounds(a), let second = PlanGeometry.bounds(b) else { return 0 }
         let low = pointwiseMax(first.min, second.min)
         let high = pointwiseMin(first.max, second.max)
-        guard low.x < high.x, low.y < high.y else { return false }
+        guard low.x < high.x, low.y < high.y else { return 0 }
         let step = 0.1
         var shared = 0
         for x in stride(from: low.x + step / 2, to: high.x, by: step) {
@@ -184,7 +226,6 @@ public struct HomeAssembler: Sendable {
                 shared += 1
             }
         }
-        let smaller = min(abs(PlanGeometry.signedArea(a)), abs(PlanGeometry.signedArea(b)))
-        return Double(shared) * step * step > max(0.3, smaller * 0.1)
+        return Double(shared) * step * step
     }
 }

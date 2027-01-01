@@ -8,6 +8,21 @@ public struct Building: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { floors.allSatisfy { $0.walls.isEmpty } }
     public var roomCount: Int { floors.reduce(0) { $0 + $1.rooms.count } }
+    /// Keeps the names and types the user gave to rooms that are in both buildings.
+    public func adoptingRoomDetails(from other: Building) -> Building {
+        let known = Dictionary(
+            other.floors.flatMap(\.rooms).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var result = self
+        for floor in result.floors.indices {
+            for room in result.floors[floor].rooms.indices {
+                guard let old = known[result.floors[floor].rooms[room].id] else { continue }
+                result.floors[floor].rooms[room].name = old.name
+                result.floors[floor].rooms[room].type = old.type
+            }
+        }
+        return result
+    }
+
     /// Total floor area inside the walls, in square metres.
     public var area: Double {
         floors.reduce(0) { total, floor in total + floor.rooms.reduce(0) { $0 + floor.area(of: $1) } }

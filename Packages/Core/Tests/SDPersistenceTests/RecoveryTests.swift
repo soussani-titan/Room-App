@@ -197,3 +197,30 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
         #expect(try empty.list().projects.isEmpty)
     }
 }
+
+@Test func scannedPartsSurviveACrashAtEveryStep() throws {
+    try withTemporaryDirectory { root in
+        let scan = ScanStore(package: root.appendingPathComponent("home.spacedraft"))
+        #expect(scan.parts().isEmpty && !scan.isUnfinished && !scan.hasWorldMap)
+        let first = ScanStore.PartInfo(id: UUID(), startedAt: date(2), seconds: 40, goodTracking: 0.9)
+        let second = ScanStore.PartInfo(id: UUID(), startedAt: date(1), seconds: 30, goodTracking: 1)
+        try scan.saveRaw(Data("raw".utf8), for: first)
+        try scan.saveRaw(Data("raw 2".utf8), for: second)
+        #expect(scan.parts() == [second, first], "In scanning order")
+        #expect(scan.room(first.id) == nil, "Crashed before processing: the raw data is there to retry")
+        #expect(try scan.raw(first.id) == Data("raw".utf8))
+
+        let room = ScannedRoom(
+            id: first.id, walls: [.init(start: [0, 0], end: [3, 0], bottom: 0, top: 2.5)])
+        try scan.saveRoom(room, captured: Data("captured".utf8), for: first.id)
+        #expect(scan.room(first.id) == room)
+        #expect(scan.isUnfinished)
+        try scan.markFinished()
+        #expect(!scan.isUnfinished)
+        // Adding a room opens the scan again.
+        try scan.saveRaw(Data("raw".utf8), for: first)
+        #expect(scan.isUnfinished)
+        scan.discard(first.id)
+        #expect(scan.parts() == [second])
+    }
+}
