@@ -103,7 +103,9 @@ struct ScanScreen: View {
             HStack(spacing: 14) {
                 PlanThumbnail(building: controller.preview).frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("^[\(controller.flow.readyCount) room](inflect: true) done").font(.headline)
+                    Text("^[\(controller.flow.readyCount) room](inflect: true) done")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
                     if controller.saveFailed {
                         Label(
                             "Storage is full. New rooms aren't saved.",
@@ -221,7 +223,7 @@ struct ScanScreen: View {
                         LabeledContent("Floor Area", value: result.building.area.squareMetres)
                     } footer: {
                         Text(
-                            "Sizes are estimates, usually within a few centimetres. Measure before you order anything."
+                            "Sizes are estimates. Measure before you order anything."
                         )
                     }
                     let notes = notes(result.issues)
