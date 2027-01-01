@@ -8,6 +8,8 @@ public struct Table: Sendable, Equatable {
         case count(Int)
         /// Metres.
         case length(Double)
+        /// Metres of something made to measure, where millimetres count.
+        case exact(Double)
         /// Square metres.
         case area(Double)
         case none
@@ -76,7 +78,7 @@ extension Table {
                     switch cell {
                     case .text(let text): .text(text)
                     case .count(let count): .number(Double(count), digits: 0)
-                    case .length(let length): .number(length * metre, digits: 3)
+                    case .length(let length), .exact(let length): .number(length * metre, digits: 3)
                     case .area(let area): .number(area * squareMetre, digits: 2)
                     case .none: .none
                     }
@@ -92,6 +94,7 @@ extension Table {
         case .text(let text): text
         case .count(let count): "\(count)"
         case .length(let length): units.length(length)
+        case .exact(let length): units.smallLength(length)
         case .area(let area): units.area(area)
         case .none: ""
         }

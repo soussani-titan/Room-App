@@ -64,6 +64,7 @@ public struct DocumentLayout {
         case .rooms: "Rooms"
         case .openings: "Doors and Windows"
         case .furniture: "Furniture"
+        case .kitchens: "Kitchens"
         default: ""
         }
     }
@@ -78,6 +79,8 @@ public struct DocumentLayout {
         case .rooms: table(Schedules.rooms(building, finished: plan.finished))
         case .openings: table(Schedules.openings(building))
         case .furniture: table(Schedules.furniture(project))
+        case .kitchens:
+            project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
         case .cover, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: []
         }
     }
@@ -342,6 +345,51 @@ public struct DocumentLayout {
             write(fact.1, at: [left + 90, y], size: 9, on: &page)
         }
         return max(extent.y * points, 46)
+    }
+
+    // MARK: Kitchens
+
+    /// Every row of a kitchen from the front.
+    private func fronts(of kitchen: Kitchen) -> [Page] {
+        guard let floor = project.building.floors.first(where: { $0.id == kitchen.floor }),
+            let room = floor.rooms.first(where: { $0.id == kitchen.room })
+        else { return [] }
+        let (leading, trailing) = KitchenElevation.margins
+        let around = (leading + trailing) * Self.weight
+        let size = usualPaper
+        let space = Self.room(on: size)
+        let extents = kitchen.runs.map { KitchenElevation.size($0, kitchen.style) }
+        let needed = max(
+            (extents.map(\.x).max() ?? 1) * Self.pointsPerMetre / (space.x - around.x),
+            kitchen.style.tallHeight * Self.pointsPerMetre / (space.y - around.y - 20))
+        let usual = Self.scales(plan.units).filter { $0 >= 20 }
+        let scale = max(usual.first { Double($0) >= needed } ?? Int(needed.rounded(.up)), 20)
+        let points = Self.pointsPerMetre / Double(scale)
+        func newPage() -> Page {
+            page("\(room.name), Cabinets", size, note: Self.title(of: scale, plan.units))
+        }
+        var pages = [newPage()]
+        var y = Self.top
+        for (index, run) in kitchen.runs.enumerated() {
+            let height = extents[index].y * points + around.y + 18
+            if y > Self.top, y + height > size.y - Self.bottom {
+                pages.append(newPage())
+                y = Self.top
+            }
+            write(
+                run.isFree ? "Row \(index + 1), standing free" : "Row \(index + 1)", at: [Self.margin, y + 6],
+                size: 10, isBold: true, on: &pages[pages.count - 1])
+            let drawing = KitchenElevation.drawing(
+                run, kitchen.style, .init(scale: points / Self.weight, units: plan.units))
+            pages[pages.count - 1].drawing.add(
+                drawing,
+                at: [
+                    Self.margin + leading.x * Self.weight,
+                    y + 18 + leading.y * Self.weight + extents[index].y * points,
+                ], scale: points, weight: Self.weight)
+            y += height + 12
+        }
+        return pages
     }
 
     // MARK: Tables

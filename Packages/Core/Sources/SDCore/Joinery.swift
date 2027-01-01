@@ -2,10 +2,19 @@
 public enum Joinery: Codable, Sendable, Hashable {
     case cabinet(Cabinet)
     case worktop(Worktop)
+
+    /// How far handles stick out in front of a cabinet's fronts. Part of the item's depth.
+    public var handleDepth: Double {
+        guard case .cabinet(let cabinet) = self, cabinet.handle != .none else { return 0 }
+        let hasFronts = cabinet.columns.contains { $0.rows.contains { $0.fill != .open } }
+        return hasFronts ? Cabinet.handleDepth : 0
+    }
 }
 
 /// A case divided into columns, and each column into rows from top to bottom.
 public struct Cabinet: Codable, Sendable, Hashable {
+    public static let handleDepth = 0.022
+
     public enum Fill: String, Codable, Sendable, Hashable {
         case open, door, glassDoor, drawer
         /// Closed, and doesn't open: next to an inside corner.

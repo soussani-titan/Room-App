@@ -298,3 +298,15 @@ extension Floor {
         }
     }
 }
+
+extension Floor {
+    /// The floor with only some rooms and the walls around them. Nil when none is left.
+    public func keeping(_ rooms: Set<Room.ID>) -> Floor? {
+        var floor = self
+        floor.rooms.removeAll { !rooms.contains($0.id) }
+        guard !floor.rooms.isEmpty else { return nil }
+        let walls = Set(floor.rooms.flatMap(\.boundary).map(\.wall))
+        floor.walls.removeAll { !walls.contains($0.id) }
+        return floor
+    }
+}

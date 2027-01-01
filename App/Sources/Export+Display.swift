@@ -43,6 +43,7 @@ extension ExportPlan.Part {
         case .elevations: "Walls, Room by Room"
         case .openings: "Doors and Windows"
         case .furniture: "Furniture"
+        case .kitchens: "Kitchens"
         case .images: "Pictures of Plans"
         case .usdz: "3D Model (USDZ)"
         case .obj: "3D Model (OBJ)"
@@ -67,7 +68,8 @@ extension ExportPlan.Part {
         case .workbook: "Rooms, doors, windows and furniture for Excel or Numbers"
         case .csv: "The same lists as plain text"
         case .project: "The whole project, to open on another phone"
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture: ""
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture,
+            .kitchens: ""
         }
     }
 }

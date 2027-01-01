@@ -110,7 +110,7 @@ extension Shaper {
     mutating func cabinet(_ cabinet: Shape.Cabinet, _ w: Double, _ h: Double, _ d: Double) {
         let board = min(0.018, w * 0.05)
         let hasFronts = cabinet.columns.contains { $0.rows.contains { $0.fill != .open } }
-        let handle = hasFronts && cabinet.handle != .none ? 0.022 : 0
+        let handle = hasFronts && cabinet.handle != .none ? Cabinet.handleDepth : 0
         let front = d / 2 - handle
         let caseFront = hasFronts ? front - board : front
         let lid = cabinet.hasTop ? 0.025 : 0

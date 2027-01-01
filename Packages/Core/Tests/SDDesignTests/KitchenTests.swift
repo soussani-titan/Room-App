@@ -138,6 +138,7 @@ struct KitchenTests {
                 KitchenPlanner(floor, room).plan(Kitchen(floor: floor.id, room: room.id, wishes: wishes)))
             #expect(plan.missing.isEmpty)
             try check(plan, floor, room)
+            #expect(KitchenPlanner(floor, room).plan(plan.kitchen)?.kitchen.runs == plan.kitchen.runs)
         }
     }
 
@@ -252,6 +253,50 @@ struct KitchenTests {
             try check(next, floor, room)
             shown.append(next)
         }
+    }
+
+    @Test func changesSingleUnits() throws {
+        let (floor, room) = try makeRoom(4, 6) {
+            try $0.addOpening(.window, at: [3, 0], width: 1, height: 1.1, sill: 1)
+        }
+        let site = KitchenSite(floor, room, .init())
+        let planner = KitchenPlanner(floor, room)
+        let wall = try #require(planner.walls().first { site.line(.wall($0))?.windows.isEmpty == false })
+        let plan = try #require(planner.plan(walls: [wall]))
+        let editor = KitchenEditor(floor, room)
+        let row = plan.kitchen.runs[0].lower
+        var moved = 0
+        for index in row.indices {
+            var changes = [
+                editor.moving(index, by: 1, run: 0, in: plan.kitchen),
+                editor.splitting(index, run: 0, in: plan.kitchen),
+            ]
+            moved += changes[0] == nil ? 0 : 1
+            changes += editor.widths(for: index, run: 0, in: plan.kitchen).map {
+                $0 == row[index].width ? nil : editor.resizing(index, to: $0, run: 0, in: plan.kitchen)
+            }
+            changes += editor.kinds(for: (false, index), run: 0, in: plan.kitchen).map {
+                editor.setting($0, at: (false, index), run: 0, in: plan.kitchen)
+            }
+            for changed in changes.compactMap({ $0 }) {
+                #expect(mm(changed.runs[0].length) == mm(plan.kitchen.runs[0].length))
+                try check(.init(kitchen: changed, missing: [], cost: 0), floor, room)
+            }
+        }
+        #expect(moved >= 3)
+        // A fridge can't go in front of the window.
+        let fridge = try #require(row.firstIndex { $0.kind == .fridge(isBuiltIn: true) })
+        var kitchen = plan.kitchen
+        var (at, steps) = (fridge, 0)
+        let way = fridge == 0 || row[0].kind == .filler && fridge == 1 ? 1 : -1
+        while let next = editor.moving(at, by: way, run: 0, in: kitchen) {
+            (kitchen, at, steps) = (next, at + way, steps + 1)
+        }
+        let edge = kitchen.runs[0].start + kitchen.runs[0].lower[..<at].reduce(0) { $0 + $1.width }
+        #expect(steps < row.count - 2 && (edge + 0.6 <= 2.51 || edge >= 3.49 || edge + 0.6 <= 0.51))
+        let wallUnit = try #require(plan.kitchen.runs[0].upper.firstIndex { $0.kind == .wallDoors })
+        let glass = try #require(editor.setting(.wallGlass, at: (true, wallUnit), run: 0, in: plan.kitchen))
+        #expect(glass.runs[0].upper[wallUnit].kind == .wallGlass)
     }
 
     @Test func isOneEditAndOneUndo() throws {

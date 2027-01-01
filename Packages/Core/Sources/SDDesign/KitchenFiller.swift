@@ -245,7 +245,7 @@ struct KitchenFiller {
             case .afterRow: .afterRow
             case .corner: .corner
             }
-        for (mask, node) in starts {
+        for (mask, node) in starts.sorted(by: { $0.key < $1.key }) {
             for skipped in 0...(stretch.low == .open ? min(steps, 10) : 0) {
                 let unit = Kitchen.Unit(.gap, Double(skipped * Self.step) / 1000)
                 let new = Node(
@@ -255,7 +255,8 @@ struct KitchenFiller {
             }
         }
         for place in 0...steps {
-            for (mask, rows) in open[place] {
+            // Sorted, so that the same room always gets the same kitchen.
+            for (mask, rows) in open[place].sorted(by: { $0.key < $1.key }) {
                 let best = rows.values.sorted { (nodes[$0].cost, $0) < (nodes[$1].cost, $1) }
                 for node in best.prefix(Self.breadth) {
                     finish(node, mask, steps - place, stretch, index, &ends)

@@ -7,6 +7,12 @@ extension DemoHome {
         var project = makeProject()
         for floor in project.building.floors {
             for room in floor.rooms {
+                if room.type == .kitchen, let plan = KitchenPlanner(floor, room).plan() {
+                    let kitchen = plan.kitchen
+                    project.apply(
+                        .setKitchen(kitchen.id, kitchen, KitchenBuilder.pieces(of: kitchen, in: floor)),
+                        at: project.createdAt)
+                }
                 for id in Self.furniture(for: room, area: floor.area(of: room)) {
                     guard let item = Catalog.item(id) else {
                         assertionFailure(id)
@@ -28,9 +34,7 @@ extension DemoHome {
             ]
         case .kitchen:
             [
-                "base-cabinet-60", "base-cabinet-60", "kitchen-sink", "base-cabinet-60", "fridge-60",
-                "hob-60", "hood-60", "dining-table-small", "dining-chair-wood", "dining-chair-wood",
-                "pendant-dome-small",
+                "dining-table-small", "dining-chair-wood", "dining-chair-wood", "pendant-dome-small",
             ]
         case .bedroom:
             ["bed-160", "nightstand", "nightstand", "table-lamp", "wardrobe-3", "curtains", "ceiling-light"]

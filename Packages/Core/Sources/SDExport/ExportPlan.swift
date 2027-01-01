@@ -12,9 +12,9 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         /// In the order of the document. The rest can be added.
         var parts: [Part] {
             switch self {
-            case .book: [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture]
-            case .builder: [.cover, .plans, .elevations, .rooms, .openings]
-            case .shopping: [.furnishedPlans, .furniture, .workbook]
+            case .book: [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens]
+            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens]
+            case .shopping: [.furnishedPlans, .furniture, .kitchens, .workbook]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -23,14 +23,14 @@ public struct ExportPlan: Codable, Sendable, Equatable {
 
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
-        case cover, plans, furnishedPlans, rooms, elevations, openings, furniture
+        case cover, plans, furnishedPlans, rooms, elevations, openings, furniture, kitchens
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
             switch self {
-            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture: true
+            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens: true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
         }
@@ -128,6 +128,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         if part == .openings {
             return project.building.floors.contains { $0.walls.contains { !$0.openings.isEmpty } }
         }
+        if part == .kitchens { return !project.kitchens.isEmpty }
         return !part.needsFurniture || project.items.contains { !$0.isHidden }
     }
 
@@ -196,17 +197,5 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         let unknown = project.items.count { !$0.isHidden && $0.catalogItem == nil }
         if unknown > 0 { advice.append(.unknownItems(unknown)) }
         return advice
-    }
-}
-
-extension Floor {
-    /// The floor with only some rooms and the walls around them. Nil when none is left.
-    func keeping(_ rooms: Set<Room.ID>) -> Floor? {
-        var floor = self
-        floor.rooms.removeAll { !rooms.contains($0.id) }
-        guard !floor.rooms.isEmpty else { return nil }
-        let walls = Set(floor.rooms.flatMap(\.boundary).map(\.wall))
-        floor.walls.removeAll { !walls.contains($0.id) }
-        return floor
     }
 }

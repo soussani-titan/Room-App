@@ -122,6 +122,13 @@ extension Project {
         }
     }
 
+    /// Plans of the kitchens in the design being shown, as long as something of them is left.
+    public var kitchens: [Kitchen] {
+        guard let design = designs.first(where: { $0.id == activeDesign }) else { return [] }
+        let groups = Set(design.items.compactMap(\.group))
+        return (design.kitchens ?? []).filter { groups.contains($0.id) }
+    }
+
     /// The smallest edits that turn this project's content into `target`.
     public func edits(reaching target: Content) -> [Edit] {
         var edits: [Edit] = []

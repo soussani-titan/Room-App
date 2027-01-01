@@ -56,6 +56,8 @@ public struct WallElevation: Sendable {
         top = room.ceilingHeight - (options.finished ? room.ceilingBuildUp : 0)
     }
 
+    private var sizing: Drawing.Sizing { .init(scale: options.scale, units: options.units) }
+
     private func points(_ value: Double) -> Double { value / options.scale }
 
     private static func box(_ x: ClosedRange<Double>, _ heights: ClosedRange<Double>) -> [PlanPoint] {
@@ -160,10 +162,10 @@ public struct WallElevation: Sendable {
         }
         // Its own height, and for windows how far it is above the floor.
         let middle = (placed.x.lowerBound + placed.x.upperBound) / 2
-        label(high - low, at: [middle, -(low + high) / 2], space: high - low, isVertical: true)
+        drawing.addLength(high - low, at: [middle, -(low + high) / 2], space: high - low, isVertical: true, sizing)
         if opening.sill > bottom {
             drawing.add(.dimensions, .line([middle, -bottom], [middle, -low], .init(.faint, 1)))
-            label(low - bottom, at: [middle, -(low + bottom) / 2], space: low - bottom, isVertical: true)
+            drawing.addLength(low - bottom, at: [middle, -(low + bottom) / 2], space: low - bottom, isVertical: true, sizing)
         }
     }
 
@@ -180,71 +182,18 @@ public struct WallElevation: Sendable {
                 }
             }
             if length - stops.last! > 0.005 { stops.append(length) } else { stops[stops.count - 1] = length }
-            rows = 20 + max(chain(stops, row: row), 10) + 14
+            rows = 20 + max(drawing.addChain(stops, row: row, sizing), 10) + 14
         }
         let isMeasured = floor.measurement(ofSide: side) != nil && !options.finished
         let row = -bottom + points(rows)
-        line([0, row], [length, row], tick: [0, 4], isMeasured ? .measured : .estimate)
-        label(length, at: [length / 2, row], space: length, isMeasured: isMeasured, isBold: true)
+        drawing.addLine([0, row], [length, row], tick: [0, 4], isMeasured ? .measured : .estimate, sizing)
+        drawing.addLength(length, at: [length / 2, row], space: length, isMeasured: isMeasured, isBold: true, sizing)
 
         let x = -points(24)
         let isHeightMeasured = room.ceilingProvenance == .measured
-        line([x, -bottom], [x, -top], tick: [4, 0], isHeightMeasured ? .measured : .estimate)
-        label(
+        drawing.addLine([x, -bottom], [x, -top], tick: [4, 0], isHeightMeasured ? .measured : .estimate, sizing)
+        drawing.addLength(
             top - bottom, at: [x, -(top + bottom) / 2], space: top - bottom, isVertical: true,
-            isMeasured: isHeightMeasured, isBold: true)
-    }
-
-    /// Returns how far its text reaches below it, in points.
-    private mutating func chain(_ stops: [Double], row: Double) -> Double {
-        var (depth, lastTurned) = (0.0, -Double.infinity)
-        line([stops[0], row], [stops[stops.count - 1], row], tick: [0, 4], .estimate)
-        for stop in stops.dropFirst().dropLast() { tick(at: [stop, row], [0, 4], .estimate) }
-        for (from, to) in zip(stops, stops.dropFirst()) {
-            let text = options.units.length(to - from)
-            let at: PlanPoint = [(from + to) / 2, row]
-            let space = (to - from) * options.scale
-            if FloorPlan.width(of: text, size: 11) + 6 <= space {
-                label(to - from, at: at, space: to - from)
-            } else if (at.x - lastTurned) * options.scale >= 12 {
-                // Too narrow: turned, and below the line.
-                lastTurned = at.x
-                depth = max(depth, FloorPlan.width(of: text, size: 10) + 6)
-                drawing.add(
-                    .dimensions,
-                    .text(
-                        .init(
-                            text, at: at,
-                            offset: [0, FloorPlan.width(of: text, size: 10) / 2 + 6], size: 10,
-                            angle: -.pi / 2, ink: .estimate)))
-            }
-        }
-        return depth
-    }
-
-    private mutating func line(_ a: PlanPoint, _ b: PlanPoint, tick length: PlanPoint, _ ink: Drawing.Ink) {
-        drawing.add(.dimensions, .line(a, b, .init(ink, 1)))
-        tick(at: a, length, ink)
-        tick(at: b, length, ink)
-    }
-
-    private mutating func tick(at point: PlanPoint, _ length: PlanPoint, _ ink: Drawing.Ink) {
-        let half = length / options.scale
-        drawing.add(.dimensions, .line(point - half, point + half, .init(ink, 1)))
-    }
-
-    /// - Parameter space: metres the text can use. It is left out when it needs more.
-    private mutating func label(
-        _ value: Double, at point: PlanPoint, space: Double, isVertical: Bool = false,
-        isMeasured: Bool = false, isBold: Bool = false
-    ) {
-        let text = options.units.length(value)
-        guard FloorPlan.width(of: text, size: 11) + 6 <= space * options.scale else { return }
-        drawing.add(
-            .dimensions,
-            .text(
-                .init(
-                    text, at: point, size: 11, angle: isVertical ? -.pi / 2 : 0,
-                    ink: isMeasured ? .measured : .estimate, isBold: isBold, hasBackground: true)))
+            isMeasured: isHeightMeasured, isBold: true, sizing)
     }
 }

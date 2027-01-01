@@ -61,7 +61,7 @@ public struct KitchenBuilder {
     }
 
     /// Room for handles in front of the cabinets.
-    private var handle: Double { style.handle == .none ? 0 : 0.022 }
+    private var handle: Double { style.handle == .none ? 0 : Cabinet.handleDepth }
     private var caseHeight: Double { style.counterHeight - style.worktopThickness }
     private var tallHeight: Double { min(style.tallHeight, ceiling - 0.02) }
 
@@ -147,7 +147,7 @@ public struct KitchenBuilder {
         typealias Row = Cabinet.Row
         var finishes = fronts
         if spot.unit.kind == .open { finishes[.body] = style.bodies }
-        let depth = style.depth + handle
+        let depth = style.depth + (spot.unit.kind == .open ? 0 : handle)
         let x = spot.x
         func column(_ rows: [Row]) -> [Cabinet.Column] { [.init(rows)] }
         var id = "fitted-doors"

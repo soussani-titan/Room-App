@@ -93,6 +93,45 @@ public enum Schedules {
         return table
     }
 
+    /// What to order for each kitchen, from the cabinets to the last filler.
+    public static func cabinets(_ project: Project) -> Table {
+        var table = Table(
+            title: "Kitchen Cabinets", sectionKind: "Kitchen",
+            columns: [
+                .init("Item", width: 2.6), .init("Count", .count, width: 0.7), .init("Width", .length),
+                .init("Depth", .length), .init("Height", .length),
+            ], sections: [])
+        for kitchen in project.kitchens {
+            let floor = project.building.floors.first { $0.id == kitchen.floor }
+            guard let room = floor?.rooms.first(where: { $0.id == kitchen.room }) else { continue }
+            // In the order they were built: cabinets along each row, then worktops and boards.
+            var rows: [(name: String, size: SIMD3<Int>, count: Int)] = []
+            for item in project.items where item.group == kitchen.id && !item.isHidden {
+                // Makers give depths without handles.
+                let depth = item.size.z - (item.joinery?.handleDepth ?? 0)
+                let size = SIMD3<Int>(
+                    Int((item.size.x * 1000).rounded()), Int((item.size.y * 1000).rounded()),
+                    Int((depth * 1000).rounded()))
+                if let index = rows.firstIndex(where: { $0.name == item.name && $0.size == size }) {
+                    rows[index].count += 1
+                } else {
+                    rows.append((item.name, size, 1))
+                }
+            }
+            guard !rows.isEmpty else { continue }
+            table.sections.append(
+                .init(
+                    title: room.name,
+                    rows: rows.map { row in
+                        [
+                            .text(row.name), .count(row.count), .exact(Double(row.size.x) / 1000),
+                            .exact(Double(row.size.z) / 1000), .exact(Double(row.size.y) / 1000),
+                        ]
+                    }))
+        }
+        return table
+    }
+
     /// Furniture room by room. The same thing twice is one row.
     public static func furniture(_ project: Project) -> Table {
         struct Key: Hashable {
