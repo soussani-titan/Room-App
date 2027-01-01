@@ -30,6 +30,9 @@ final class LibraryUITests: XCTestCase {
         app.buttons["Upper Floor"].tap()
         sleep(2)
         capture("dollhouse-upper-floor")
+        // A busy 3D view can keep iOS from ending the app in time for the next test.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 10))
     }
 
     func testRoomEditsSurviveAnImmediateKill() {
