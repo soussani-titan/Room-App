@@ -147,3 +147,29 @@ func demoScenesAreWellFormed(home: DemoHome) throws {
     let side = floor.walls[shared].normal(.positive).x
     #expect(close((x.min()! + x.max()!) / 2, 4 + 0.03 * side, 1e-6))
 }
+
+@Test(arguments: DemoHome.allCases, [0.46, 1, 2.1])
+func theWholeHomeFitsOnScreenFromEverySide(home: DemoHome, aspect: Double) {
+    let building = home.makeProject().building
+    let points = HomeScene.parts(for: building).flatMap(\.mesh.positions).map { SIMD3<Double>($0) }
+    var camera = OrbitCamera()
+    camera.frame(building.floors, aspect: aspect)
+    let halfHeight = tan(OrbitCamera.fieldOfViewDegrees * .pi / 360)
+    for _ in 0..<12 {
+        camera.orbit(horizontal: .pi / 6, vertical: 0)
+        func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
+            [a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x]
+        }
+        func unit(_ a: SIMD3<Double>) -> SIMD3<Double> { a / (a * a).sum().squareRoot() }
+        let forward = unit(camera.target - camera.position)
+        let right = unit(cross(forward, [0, 1, 0]))
+        let up = cross(right, forward)
+        #expect(
+            points.allSatisfy { point in
+                let offset = point - camera.position
+                let depth = (offset * forward).sum()
+                return depth > 0 && abs((offset * up).sum()) < depth * halfHeight
+                    && abs((offset * right).sum()) < depth * halfHeight * aspect
+            })
+    }
+}

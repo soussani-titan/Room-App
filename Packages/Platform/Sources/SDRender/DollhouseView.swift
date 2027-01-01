@@ -25,11 +25,6 @@ public struct DollhouseView: View {
             RealityView { content in
                 content.camera = .virtual
                 content.add(renderer.root)
-                renderer.show(building)
-                renderer.look(from: camera, visibleFloor: visibleFloor)
-            } update: { _ in
-                renderer.show(building)
-                renderer.look(from: camera, visibleFloor: visibleFloor)
             }
             .gesture(
                 TouchPan(touches: 1...1) { movement in
@@ -48,6 +43,11 @@ public struct DollhouseView: View {
             .gesture(PinchZoom { camera.zoom(by: $0) })
             .onChange(of: visibleFloor, initial: true) { frame(geometry.size) }
             .onChange(of: geometry.size) { frame(geometry.size) }
+            // Not in RealityView's closures: its setup can run late, with an outdated camera.
+            .onChange(of: content, initial: true) {
+                renderer.show(building)
+                renderer.look(from: camera, visibleFloor: visibleFloor)
+            }
         }
         .background {
             LinearGradient(
@@ -57,6 +57,16 @@ public struct DollhouseView: View {
         .accessibilityElement()
         .accessibilityLabel("3D view of your home")
         .accessibilityIdentifier("dollhouse")
+    }
+
+    private struct Content: Equatable {
+        let building: Building
+        let camera: OrbitCamera
+        let visibleFloor: Floor.ID?
+    }
+
+    private var content: Content {
+        Content(building: building, camera: camera, visibleFloor: visibleFloor)
     }
 
     private func frame(_ size: CGSize) {
