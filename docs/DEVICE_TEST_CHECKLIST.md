@@ -13,7 +13,7 @@
 
 ## Device Lab (15 minutes)
 
- Run it in LiveContainer, since that is your install. You need two rooms joined by a doorway.
+Run it in LiveContainer, since that is your install. You need two rooms joined by a doorway.
 
 **Setup**
 1. Install the IPA and open SpaceDraft. Create a project called "Keep me".
