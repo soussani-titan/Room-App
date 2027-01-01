@@ -191,7 +191,8 @@ public struct HomeAssembler: Sendable {
             floor.rooms.append(
                 Room(
                     id: pass.id, name: names.next(for: pass.type), type: pass.type, boundary: boundary,
-                    ceilingHeight: heights.isEmpty ? 2.7 : heights[heights.count / 2]))
+                    ceilingHeight: heights.isEmpty ? 2.7 : heights[heights.count / 2],
+                    ceilingProvenance: .scanned))
         }
         let used = Set(floor.rooms.flatMap(\.boundary).map(\.wall))
         floor.walls.removeAll { !used.contains($0.id) }

@@ -38,10 +38,14 @@ public struct Floor: Codable, Sendable, Equatable, Identifiable {
     public var rooms: [Room]
     /// Where the plan sits in the scan's AR coordinates. Nil for homes that were not scanned.
     public var scanFrame: PlanFrame?
+    /// Distances measured by hand. The walls are fitted to them.
+    public var measurements: [TapeMeasure]
+    /// The walls before any measurement was applied, so changing one starts from the scan again.
+    public var unfittedWalls: [Wall.ID: WallPosition]?
 
     public init(
         id: UUID = UUID(), name: String, elevation: Double = 0, walls: [Wall] = [], rooms: [Room] = [],
-        scanFrame: PlanFrame? = nil
+        scanFrame: PlanFrame? = nil, measurements: [TapeMeasure] = []
     ) {
         self.id = id
         self.name = name
@@ -49,6 +53,7 @@ public struct Floor: Codable, Sendable, Equatable, Identifiable {
         self.walls = walls
         self.rooms = rooms
         self.scanFrame = scanFrame
+        self.measurements = measurements
     }
 
     public func wall(_ id: Wall.ID) -> Wall? { walls.first { $0.id == id } }
@@ -128,9 +133,24 @@ public struct Opening: Codable, Sendable, Equatable, Identifiable {
     public var height: Double
     /// Height of the bottom edge above the floor.
     public var sill: Double
+    /// Which way a door opens. Nil when nobody has said; plans then show a guess.
+    public var swing: Swing?
+
+    public struct Swing: Codable, Sendable, Equatable {
+        /// The hinges are at the end nearer to the wall's start.
+        public var hingeAtStart: Bool
+        /// The side of the wall the door opens into.
+        public var opensTo: Wall.Side
+
+        public init(hingeAtStart: Bool, opensTo: Wall.Side) {
+            self.hingeAtStart = hingeAtStart
+            self.opensTo = opensTo
+        }
+    }
 
     public init(
-        id: UUID = UUID(), kind: Kind, center: Double, width: Double, height: Double, sill: Double = 0
+        id: UUID = UUID(), kind: Kind, center: Double, width: Double, height: Double, sill: Double = 0,
+        swing: Swing? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -138,7 +158,10 @@ public struct Opening: Codable, Sendable, Equatable, Identifiable {
         self.width = width
         self.height = height
         self.sill = sill
+        self.swing = swing
     }
+
+    public var range: ClosedRange<Double> { (center - width / 2)...(center + width / 2) }
 }
 
 public enum RoomType: String, Codable, Sendable, CaseIterable {
@@ -147,7 +170,7 @@ public enum RoomType: String, Codable, Sendable, CaseIterable {
 
 public struct Room: Codable, Sendable, Equatable, Identifiable {
     /// One step around the room: a wall and the side of it that faces inwards.
-    public struct Edge: Codable, Sendable, Equatable {
+    public struct Edge: Codable, Sendable, Hashable {
         public var wall: Wall.ID
         public var side: Wall.Side
         public init(wall: Wall.ID, side: Wall.Side) {
@@ -162,16 +185,28 @@ public struct Room: Codable, Sendable, Equatable, Identifiable {
     /// Walls in order around the room. The outline is computed from them, so moving a
     /// wall can never leave a room with a stale shape.
     public var boundary: [Edge]
+    /// From the floor as it is today to the ceiling as it is today.
     public var ceilingHeight: Double
+    public var ceilingProvenance: Provenance
+    /// Screed, tiles and similar still to be added on the floor, in metres.
+    public var floorBuildUp: Double
+    /// Plaster or a lowered ceiling still to be added, in metres.
+    public var ceilingBuildUp: Double
+
+    public var finishedHeight: Double { ceilingHeight - floorBuildUp - ceilingBuildUp }
 
     public init(
-        id: UUID = UUID(), name: String, type: RoomType, boundary: [Edge], ceilingHeight: Double
+        id: UUID = UUID(), name: String, type: RoomType, boundary: [Edge], ceilingHeight: Double,
+        ceilingProvenance: Provenance = .manual, floorBuildUp: Double = 0, ceilingBuildUp: Double = 0
     ) {
         self.id = id
         self.name = name
         self.type = type
         self.boundary = boundary
         self.ceilingHeight = ceilingHeight
+        self.ceilingProvenance = ceilingProvenance
+        self.floorBuildUp = floorBuildUp
+        self.ceilingBuildUp = ceilingBuildUp
     }
 }
 
@@ -188,25 +223,8 @@ public enum SurfaceState: Sendable {
 extension Floor {
     /// The room's corners, computed from its walls. Empty when a wall is missing.
     public func outline(of room: Room, _ surface: SurfaceState = .raw) -> [PlanPoint] {
-        struct Line {
-            let start: PlanPoint
-            let end: PlanPoint
-        }
-        let lines: [Line] = room.boundary.compactMap { edge in
-            guard let wall = wall(edge.wall), wall.length > PlanGeometry.tolerance else { return nil }
-            let offset =
-                switch surface {
-                case .raw: wall.faceOffset(edge.side, finished: false)
-                case .finished: wall.faceOffset(edge.side, finished: true)
-                case .centerline: 0.0
-                }
-            let shift = wall.normal(edge.side) * offset
-            // Walk every wall with the room on its positive side.
-            return edge.side == .positive
-                ? Line(start: wall.start + shift, end: wall.end + shift)
-                : Line(start: wall.end + shift, end: wall.start + shift)
-        }
-        guard lines.count == room.boundary.count, lines.count > 2 else { return [] }
+        let lines = faceLines(of: room, surface)
+        guard lines.count > 2 else { return [] }
 
         var corners: [PlanPoint] = []
         func append(_ point: PlanPoint) {
@@ -216,9 +234,7 @@ extension Floor {
         for index in lines.indices {
             let line = lines[index]
             let next = lines[(index + 1) % lines.count]
-            if let corner = PlanGeometry.intersection(
-                line.start, line.end - line.start, next.start, next.end - next.start)
-            {
+            if let corner = line.corner(with: next) {
                 append(corner)
             } else {
                 // Walls in a straight line: a step when their faces differ, else one point.

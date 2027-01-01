@@ -1,29 +1,50 @@
 import Foundation
-import SDCore
 
 extension Wall {
     /// From the reference line to the scanned surface, as a vector.
-    func faceShift(_ side: Side) -> PlanPoint { normal(side) * faceOffset(side, finished: false) }
+    public func faceShift(_ side: Side, finished: Bool = false) -> PlanPoint {
+        normal(side) * faceOffset(side, finished: finished)
+    }
 }
 
 /// A wall's outline seen from above, with ends cut so neighbouring walls meet cleanly.
-struct WallFootprint: Equatable {
-    struct End: Equatable {
-        var positive: PlanPoint
-        var negative: PlanPoint
+public struct WallFootprint: Sendable, Equatable {
+    public struct End: Sendable, Equatable {
+        public var positive: PlanPoint
+        public var negative: PlanPoint
         /// The joint itself. Filling up to it closes the gap in T-junctions.
-        var node: PlanPoint
+        public var node: PlanPoint
+
+        public init(positive: PlanPoint, negative: PlanPoint, node: PlanPoint) {
+            self.positive = positive
+            self.negative = negative
+            self.node = node
+        }
     }
 
-    var start: End
-    var end: End
+    public var start: End
+    public var end: End
 
-    static func all(in floor: Floor) -> [Wall.ID: WallFootprint] {
+    public init(start: End, end: End) {
+        self.start = start
+        self.end = end
+    }
+
+    /// The part of the wall that openings can use: clear of both corners.
+    public func freeRange(of wall: Wall) -> ClosedRange<Double> {
+        func along(_ point: PlanPoint) -> Double { wall.direction.dot(point - wall.start) }
+        let low = max(along(start.positive), along(start.negative), 0)
+        let high = min(along(end.positive), along(end.negative), wall.length)
+        return low...max(low, high)
+    }
+
+    /// - Parameter finished: includes the planned plaster and tile.
+    public static func all(in floor: Floor, finished: Bool = false) -> [Wall.ID: WallFootprint] {
         let walls = floor.walls.filter { $0.kind == .solid && $0.length > PlanGeometry.tolerance }
         var result: [Wall.ID: WallFootprint] = [:]
         for wall in walls {
             result[wall.id] = WallFootprint(
-                start: square(wall, at: wall.start), end: square(wall, at: wall.end))
+                start: square(wall, at: wall.start, finished), end: square(wall, at: wall.end, finished))
         }
 
         struct Arm {
@@ -55,8 +76,8 @@ struct WallFootprint: Equatable {
                 let limit = 4 * max(arm.wall.thickness, next.wall.thickness)
                 guard
                     let corner = PlanGeometry.intersection(
-                        point + arm.wall.faceShift(arm.turningSide), arm.direction,
-                        point + next.wall.faceShift(next.otherSide), next.direction),
+                        point + arm.wall.faceShift(arm.turningSide, finished: finished), arm.direction,
+                        point + next.wall.faceShift(next.otherSide, finished: finished), next.direction),
                     (corner - point).length < limit  // Very sharp corners stay square instead of spiking.
                 else { continue }
                 result[arm.wall.id]?.set(corner, side: arm.turningSide, atStart: arm.leavesFromStart)
@@ -66,10 +87,10 @@ struct WallFootprint: Equatable {
         return result
     }
 
-    private static func square(_ wall: Wall, at point: PlanPoint) -> End {
+    private static func square(_ wall: Wall, at point: PlanPoint, _ finished: Bool) -> End {
         End(
-            positive: point + wall.faceShift(.positive), negative: point + wall.faceShift(.negative),
-            node: point)
+            positive: point + wall.faceShift(.positive, finished: finished),
+            negative: point + wall.faceShift(.negative, finished: finished), node: point)
     }
 
     private mutating func set(_ corner: PlanPoint, side: Wall.Side, atStart: Bool) {
