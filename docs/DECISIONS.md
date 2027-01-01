@@ -21,3 +21,9 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 15 | Walls carry a `shift` from their reference line | Keeps each room's measured size while neighbours share corners. Averaging would spread drift between rooms into every room | Accepted |
 | 16 | After an interruption, always relocalize before scanning on | AR coordinates can move while the app is away, without any error. New rooms would then be misplaced | Accepted |
 | 17 | Use RoomPlan's own view and coaching; our tips only add what it doesn't cover | Less to get wrong without a device, and no contradicting messages | Accepted |
+| 18 | Tape measures move each side of a room on its own, in one linear least-squares fit. Scanned sizes, not positions, hold the rest in place | With sizes as the reference, a corrected room pushes its neighbours aside instead of squeezing them. Directions stay fixed, so lengths are linear in the unknowns and one pass is exact | Accepted |
+| 19 | A wall edit stores the whole changed floor, not the operation | Replaying the journal after an update can't give a different result when the editing code has changed. A floor is a few tens of kilobytes | Accepted |
+| 20 | Moving a wall by hand drops the tape measures it contradicts | The newest decision wins. Keeping both would make the wall spring back at the next measurement. The app says so, and undo restores them | Accepted |
+| 21 | Plans are a display list in metres, with text and line widths in points | One drawing serves the screen and SVG now, PDF and DXF later, and can be tested as text | Accepted |
+| 22 | Adding rooms to a finished scan rebuilds the home and loses wall edits, after a warning | Merging edits into a new scan needs the room-by-room replacement planned for M2b | Until M2b |
+| 23 | Measuring in 3D and AR moves from M2 to M3b | It needs the AR session and hit testing that M3b builds. The plan's ruler and the ceiling height cover M2 | Accepted |

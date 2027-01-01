@@ -1,6 +1,20 @@
-# Device checklist: 0.2.1
+# Device checklist: 0.3.0
 
 If you have time for only one thing, do the home scan below. The Device Lab (end of this page) still matters for AR.
+
+## New in 0.3.0: correct the plan (10 minutes)
+
+You need a tape measure. If you have no scan yet, do the home scan below first, or try this on a demo home.
+
+1. Open your home and tap **Plan**. Is every room there, and do the walls look right?
+2. Tap a wall, tap the line with its room's name, and enter what your tape says. **Write down the scan's number first**: that difference is the most useful thing you can report.
+3. Do this for one long and one short side of two rooms, and for one inside wall's thickness at a door.
+4. Open **...** > **Tape Measures**. What does it say the scan was off by?
+5. Tap a wall, then drag it. Does it follow your finger, and can you hit what you aim at? Undo.
+6. Tap a room and set **Walls** under Still to Be Added to 2 cm. Turn on **...** > **Finished Sizes**. Do the lengths shrink?
+7. Use the ruler between two walls.
+
+Report: the pairs of numbers from step 2, the answer from step 4, and anything that was hard to hit with a finger.
 
 ## New in 0.2.1: scan your home (15 minutes)
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+Correct the plan, and change it.
+
+- 2D floor plan with lengths, room names, areas, doors and windows. Slide, zoom, and tap anything to see its details.
+- Tape measures: tap a wall, enter what you measured, and the scan is corrected to match. Neighbouring rooms keep their size. The list shows how far off the scan was and marks measurements that contradict the others.
+- Move walls and corners with a finger. They line up with other walls, and stop before they break a room.
+- Add, move, resize and delete doors, windows and passages, and turn a door around.
+- Divide a room, join two rooms, remove a wall or build one.
+- Plaster, tiles, screed and lowered ceilings still to be added: the plan shows sizes before and after.
+- Measuring tool between any two points. It finds corners and goes straight across from wall to wall.
+- Straighten walls that are almost square.
+- Undo and redo for everything.
+- Metres or feet and inches. You can type either, whatever is set.
+- The page dots in the introduction are visible.
+
 ## 0.2.1
 
 Scan your home.
