@@ -1,0 +1,38 @@
+import Foundation
+
+/// Every change a user can make. Edits are saved one by one as they happen, so a crash
+/// loses nothing, and replaying them gives the same result.
+public enum Edit: Codable, Sendable, Equatable {
+    case renameProject(String)
+    case renameRoom(Room.ID, String)
+    case setRoomType(Room.ID, RoomType)
+    /// A new scan or an undo.
+    case replaceBuilding(Building)
+}
+
+extension Project {
+    /// Applies an edit. Edits that refer to something missing change only the revision.
+    public mutating func apply(_ edit: Edit, at date: Date) {
+        switch edit {
+        case .renameProject(let name):
+            self.name = name
+        case .renameRoom(let id, let name):
+            updateRoom(id) { $0.name = name }
+        case .setRoomType(let id, let type):
+            updateRoom(id) { $0.type = type }
+        case .replaceBuilding(let building):
+            self.building = building
+        }
+        revision += 1
+        modifiedAt = date
+    }
+
+    private mutating func updateRoom(_ id: Room.ID, _ change: (inout Room) -> Void) {
+        for floor in building.floors.indices {
+            if let room = building.floors[floor].rooms.firstIndex(where: { $0.id == id }) {
+                change(&building.floors[floor].rooms[room])
+                return
+            }
+        }
+    }
+}

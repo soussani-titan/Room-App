@@ -3,7 +3,10 @@ import SDCore
 
 /// Reads and writes project packages in one folder.
 ///
-/// Each project is a `<uuid>.spacedraft` directory containing `project.json`.
+/// Each project is a `<uuid>.spacedraft` directory:
+/// - `project.json`: the last full save
+/// - `project.previous.json`: the full save before that, used if the newest is damaged
+/// - `journal.ndjson`: edits made since, one per line
 public struct ProjectStore: Sendable {
     public enum StoreError: Error, Equatable {
         /// Saved by a newer app version; opening it could lose data.
@@ -16,40 +19,88 @@ public struct ProjectStore: Sendable {
         public var unreadable: [URL]
     }
 
+    public struct DeletedProject: Sendable, Identifiable {
+        public var project: Project
+        public var deletedAt: Date
+        public var id: UUID { project.id }
+    }
+
     public static let packageExtension = "spacedraft"
+    public static let deletedProjectLifetime: TimeInterval = 30 * 24 * 3600
+
     private static let modelFile = "project.json"
+    private static let previousFile = "project.previous.json"
+    private static let journalFile = "journal.ndjson"
+    private static let deletionFile = "deleted-at"
 
     public let root: URL
+    private var trash: URL { root.appendingPathComponent("Recently Deleted", isDirectory: true) }
 
     public init(root: URL) throws {
         self.root = root
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
-    public func packageURL(for id: UUID) -> URL {
-        root.appendingPathComponent("\(id.uuidString).\(Self.packageExtension)", isDirectory: true)
+    public func packageURL(for id: UUID) -> URL { Self.package(id, in: root) }
+
+    private static func package(_ id: UUID, in folder: URL) -> URL {
+        folder.appendingPathComponent("\(id.uuidString).\(packageExtension)", isDirectory: true)
     }
 
+    // MARK: Saving
+
+    /// Writes the whole project and clears the journal.
     public func save(_ project: Project) throws {
+        let files = FileManager.default
         let package = packageURL(for: project.id)
-        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
-        try Self.encoder().encode(project)
-            .write(to: package.appendingPathComponent(Self.modelFile), options: .atomic)
+        try files.createDirectory(at: package, withIntermediateDirectories: true)
+        let model = package.appendingPathComponent(Self.modelFile)
+        let data = try Self.encoder([.sortedKeys, .prettyPrinted]).encode(project)
+        // Only keep a readable file as the fallback, or a damaged one would replace a good one.
+        if let current = try? Data(contentsOf: model), (try? Self.decode(current)) != nil {
+            try current.write(to: package.appendingPathComponent(Self.previousFile), options: .atomic)
+        }
+        try data.write(to: model, options: .atomic)
+        // A crash before this line is harmless: replay skips edits the save already contains.
+        let journal = package.appendingPathComponent(Self.journalFile)
+        if files.fileExists(atPath: journal.path) { try files.removeItem(at: journal) }
     }
 
-    public func load(_ id: UUID) throws -> Project {
-        try load(package: packageURL(for: id))
+    /// Records one edit. `project` is the state after applying it.
+    public func append(_ edit: Edit, to project: Project) throws {
+        let journal = packageURL(for: project.id).appendingPathComponent(Self.journalFile)
+        let entry = JournalEntry(revision: project.revision, date: project.modifiedAt, edit: edit)
+        var line = try Self.encoder([.sortedKeys]).encode(entry)
+        line.append(UInt8(ascii: "\n"))
+        if !FileManager.default.fileExists(atPath: journal.path) {
+            try line.write(to: journal, options: .atomic)
+            return
+        }
+        let handle = try FileHandle(forUpdating: journal)
+        defer { try? handle.close() }
+        let end = try handle.seekToEnd()
+        if end > 0 {
+            // A torn last line from a crash must not swallow this edit.
+            try handle.seek(toOffset: end - 1)
+            if try handle.read(upToCount: 1) != Data([UInt8(ascii: "\n")]) {
+                line.insert(UInt8(ascii: "\n"), at: 0)
+            }
+        }
+        try handle.seekToEnd()
+        try handle.write(contentsOf: line)
+        try handle.synchronize()
     }
+
+    // MARK: Loading
+
+    public func load(_ id: UUID) throws -> Project { try Self.load(package: packageURL(for: id)) }
 
     /// Every project, most recently modified first.
     public func list() throws -> Listing {
-        let packages = try FileManager.default
-            .contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == Self.packageExtension }
         var listing = Listing(projects: [], unreadable: [])
-        for package in packages {
+        for package in try Self.packages(in: root) {
             do {
-                listing.projects.append(try load(package: package))
+                listing.projects.append(try Self.load(package: package))
             } catch {
                 listing.unreadable.append(package)
             }
@@ -58,27 +109,108 @@ public struct ProjectStore: Sendable {
         return listing
     }
 
-    public func delete(_ id: UUID) throws {
-        try FileManager.default.removeItem(at: packageURL(for: id))
+    private static func packages(in folder: URL) throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return [] }
+        return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == packageExtension }
     }
 
-    private func load(package: URL) throws -> Project {
-        let data = try Data(contentsOf: package.appendingPathComponent(Self.modelFile))
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        let version = try decoder.decode(SchemaProbe.self, from: data).schemaVersion
-        guard version <= Project.currentSchemaVersion else {
-            throw StoreError.newerSchema(found: version, supported: Project.currentSchemaVersion)
+    private static func load(package: URL) throws -> Project {
+        var project: Project
+        do {
+            project = try decode(Data(contentsOf: package.appendingPathComponent(modelFile)))
+        } catch let error as StoreError {
+            throw error
+        } catch {
+            // Edits after the older save may be gone, so the journal might not connect. That is
+            // checked below: only an unbroken run of revisions is replayed.
+            guard
+                let data = try? Data(contentsOf: package.appendingPathComponent(previousFile)),
+                let previous = try? decode(data)
+            else { throw error }
+            project = previous
         }
-        return try decoder.decode(Project.self, from: data)
+        guard let journal = try? Data(contentsOf: package.appendingPathComponent(journalFile)) else {
+            return project
+        }
+        for line in journal.split(separator: UInt8(ascii: "\n")) {
+            guard let entry = try? decoder().decode(JournalEntry.self, from: Data(line)) else { continue }
+            if entry.revision <= project.revision { continue }
+            guard entry.revision == project.revision + 1 else { break }
+            project.apply(entry.edit, at: entry.date)
+        }
+        return project
     }
 
-    private struct SchemaProbe: Decodable { let schemaVersion: Int }
+    private static func decode(_ data: Data) throws -> Project {
+        try decoder().decode(Project.self, from: Migration.upgrade(data))
+    }
 
-    private static func encoder() -> JSONEncoder {
+    // MARK: Deleting
+
+    /// Moves a project to Recently Deleted.
+    public func delete(_ id: UUID, now: Date = Date()) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: trash, withIntermediateDirectories: true)
+        let destination = Self.package(id, in: trash)
+        if files.fileExists(atPath: destination.path) { try files.removeItem(at: destination) }
+        let package = packageURL(for: id)
+        try Data(String(now.timeIntervalSince1970).utf8)
+            .write(to: package.appendingPathComponent(Self.deletionFile), options: .atomic)
+        try files.moveItem(at: package, to: destination)
+    }
+
+    /// Most recently deleted first.
+    public func deletedProjects() throws -> [DeletedProject] {
+        try Self.packages(in: trash).compactMap { package in
+            guard let project = try? Self.load(package: package), let date = Self.deletionDate(package)
+            else { return nil }
+            return DeletedProject(project: project, deletedAt: date)
+        }.sorted { $0.deletedAt > $1.deletedAt }
+    }
+
+    public func restore(_ id: UUID) throws {
+        let package = packageURL(for: id)
+        try FileManager.default.moveItem(at: Self.package(id, in: trash), to: package)
+        try? FileManager.default.removeItem(at: package.appendingPathComponent(Self.deletionFile))
+    }
+
+    public func deletePermanently(_ id: UUID) throws {
+        try FileManager.default.removeItem(at: Self.package(id, in: trash))
+    }
+
+    /// Removes projects deleted more than 30 days ago. One without a readable date is kept.
+    public func purgeExpired(now: Date = Date()) throws {
+        for package in try Self.packages(in: trash) {
+            if let date = Self.deletionDate(package), now.timeIntervalSince(date) > Self.deletedProjectLifetime {
+                try FileManager.default.removeItem(at: package)
+            }
+        }
+    }
+
+    private static func deletionDate(_ package: URL) -> Date? {
+        (try? String(contentsOf: package.appendingPathComponent(deletionFile), encoding: .utf8))
+            .flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
+    }
+
+    // MARK: Coding
+
+    private struct JournalEntry: Codable {
+        let revision: Int
+        let date: Date
+        let edit: Edit
+    }
+
+    private static func encoder(_ formatting: JSONEncoder.OutputFormatting) -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        encoder.outputFormatting = formatting
         return encoder
+    }
+
+    private static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return decoder
     }
 }

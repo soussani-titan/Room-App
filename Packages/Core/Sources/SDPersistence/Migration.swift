@@ -1,0 +1,32 @@
+import Foundation
+import SDCore
+
+/// Upgrades stored JSON one schema version at a time, before it is decoded.
+///
+/// Each step works on raw JSON, so it keeps working when the Swift types move on.
+enum Migration {
+    typealias JSON = [String: Any]
+
+    static func upgrade(_ data: Data) throws -> Data {
+        guard var json = try JSONSerialization.jsonObject(with: data) as? JSON,
+            var version = json["schemaVersion"] as? Int
+        else { throw CocoaError(.propertyListReadCorrupt) }
+        let supported = Project.currentSchemaVersion
+        guard version <= supported else {
+            throw ProjectStore.StoreError.newerSchema(found: version, supported: supported)
+        }
+        guard version < supported else { return data }
+        while version < supported {
+            switch version {
+            case 1:  // 0.1.0 had no geometry and no journal.
+                json["revision"] = 0
+                json["building"] = ["floors": [Any]()]
+            default:
+                throw CocoaError(.propertyListReadCorrupt)
+            }
+            version += 1
+            json["schemaVersion"] = version
+        }
+        return try JSONSerialization.data(withJSONObject: json)
+    }
+}

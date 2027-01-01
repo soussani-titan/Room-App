@@ -23,10 +23,10 @@ let package = Package(
         .target(name: "SDPlan2D", dependencies: ["SDCore"]),
         .target(name: "SDExport", dependencies: ["SDCore"]),
         .target(name: "SDCatalog", dependencies: ["SDCore"]),
-        .target(name: "SDPersistence", dependencies: ["SDCore"]),
+        .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport"]),
-        .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence"]),
+        .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence", "SDExport"]),
     ],
     swiftLanguageModes: [.v6]
 )

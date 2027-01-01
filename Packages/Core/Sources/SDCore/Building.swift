@@ -1,0 +1,223 @@
+import Foundation
+
+/// The shell of a home. Design variants will share it.
+public struct Building: Codable, Sendable, Equatable {
+    public var floors: [Floor]
+
+    public init(floors: [Floor] = []) { self.floors = floors }
+
+    public var isEmpty: Bool { floors.allSatisfy { $0.walls.isEmpty } }
+    public var roomCount: Int { floors.reduce(0) { $0 + $1.rooms.count } }
+    /// Total floor area inside the walls, in square metres.
+    public var area: Double {
+        floors.reduce(0) { total, floor in total + floor.rooms.reduce(0) { $0 + floor.area(of: $1) } }
+    }
+}
+
+public struct Floor: Codable, Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public var name: String
+    /// Height of the floor surface above the lowest floor, in metres.
+    public var elevation: Double
+    public var walls: [Wall]
+    public var rooms: [Room]
+
+    public init(
+        id: UUID = UUID(), name: String, elevation: Double = 0, walls: [Wall] = [], rooms: [Room] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.elevation = elevation
+        self.walls = walls
+        self.rooms = rooms
+    }
+
+    public func wall(_ id: Wall.ID) -> Wall? { walls.first { $0.id == id } }
+}
+
+/// How a dimension came to be. Anything but `.measured` is shown as an estimate.
+public enum Provenance: String, Codable, Sendable {
+    case scanned, calibrated, measured, manual
+}
+
+/// A wall as a centre line with thickness.
+public struct Wall: Codable, Sendable, Equatable, Identifiable {
+    public enum Kind: String, Codable, Sendable {
+        case solid
+        /// An open boundary between two zones. Not drawn, has no thickness.
+        case open
+    }
+
+    public enum Side: String, Codable, Sendable, CaseIterable {
+        case positive, negative
+        public var sign: Double { self == .positive ? 1 : -1 }
+    }
+
+    public let id: UUID
+    public var kind: Kind
+    public var start: PlanPoint
+    public var end: PlanPoint
+    public var thickness: Double
+    public var height: Double
+    /// Plaster, tile and similar still to be added on each side, in metres.
+    public var buildUp: [Side: Double]
+    public var openings: [Opening]
+    public var provenance: Provenance
+
+    public init(
+        id: UUID = UUID(), kind: Kind = .solid, start: PlanPoint, end: PlanPoint, thickness: Double,
+        height: Double, buildUp: [Side: Double] = [:], openings: [Opening] = [],
+        provenance: Provenance = .manual
+    ) {
+        self.id = id
+        self.kind = kind
+        self.start = start
+        self.end = end
+        self.thickness = thickness
+        self.height = height
+        self.buildUp = buildUp
+        self.openings = openings
+        self.provenance = provenance
+    }
+
+    public var length: Double { (end - start).length }
+    public var direction: PlanPoint { (end - start).normalized }
+    public func normal(_ side: Side) -> PlanPoint { direction.perpendicular * side.sign }
+
+    /// Distance from the centre line to the wall's surface.
+    public func faceOffset(_ side: Side, finished: Bool) -> Double {
+        guard kind == .solid else { return 0 }
+        return thickness / 2 + (finished ? buildUp[side] ?? 0 : 0)
+    }
+}
+
+public struct Opening: Codable, Sendable, Equatable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case door, window, passage }
+
+    public let id: UUID
+    public var kind: Kind
+    /// Distance from the wall's start to the middle of the opening, in metres.
+    public var center: Double
+    public var width: Double
+    public var height: Double
+    /// Height of the bottom edge above the floor.
+    public var sill: Double
+
+    public init(
+        id: UUID = UUID(), kind: Kind, center: Double, width: Double, height: Double, sill: Double = 0
+    ) {
+        self.id = id
+        self.kind = kind
+        self.center = center
+        self.width = width
+        self.height = height
+        self.sill = sill
+    }
+}
+
+public enum RoomType: String, Codable, Sendable, CaseIterable {
+    case living, kitchen, bedroom, bathroom, toilet, hallway, office, kids, laundry, storage, balcony, other
+}
+
+public struct Room: Codable, Sendable, Equatable, Identifiable {
+    /// One step around the room: a wall and the side of it that faces inwards.
+    public struct Edge: Codable, Sendable, Equatable {
+        public var wall: Wall.ID
+        public var side: Wall.Side
+        public init(wall: Wall.ID, side: Wall.Side) {
+            self.wall = wall
+            self.side = side
+        }
+    }
+
+    public let id: UUID
+    public var name: String
+    public var type: RoomType
+    /// Walls in order around the room. The outline is computed from them, so moving a
+    /// wall can never leave a room with a stale shape.
+    public var boundary: [Edge]
+    public var ceilingHeight: Double
+
+    public init(
+        id: UUID = UUID(), name: String, type: RoomType, boundary: [Edge], ceilingHeight: Double
+    ) {
+        self.id = id
+        self.name = name
+        self.type = type
+        self.boundary = boundary
+        self.ceilingHeight = ceilingHeight
+    }
+}
+
+/// Which surface a measurement refers to.
+public enum SurfaceState: Sendable {
+    /// The wall as scanned.
+    case raw
+    /// Including plaster, tile and other planned layers.
+    case finished
+    /// The middle of the walls. Neighbouring rooms meet here without a gap.
+    case centerline
+}
+
+extension Floor {
+    /// The room's corners, computed from its walls. Empty when a wall is missing.
+    public func outline(of room: Room, _ surface: SurfaceState = .raw) -> [PlanPoint] {
+        struct Line {
+            let start: PlanPoint
+            let end: PlanPoint
+        }
+        let lines: [Line] = room.boundary.compactMap { edge in
+            guard let wall = wall(edge.wall), wall.length > PlanGeometry.tolerance else { return nil }
+            let offset =
+                switch surface {
+                case .raw: wall.faceOffset(edge.side, finished: false)
+                case .finished: wall.faceOffset(edge.side, finished: true)
+                case .centerline: 0.0
+                }
+            let shift = wall.normal(edge.side) * offset
+            // Walk every wall with the room on its positive side.
+            return edge.side == .positive
+                ? Line(start: wall.start + shift, end: wall.end + shift)
+                : Line(start: wall.end + shift, end: wall.start + shift)
+        }
+        guard lines.count == room.boundary.count, lines.count > 2 else { return [] }
+
+        var corners: [PlanPoint] = []
+        func append(_ point: PlanPoint) {
+            if let last = corners.last, (last - point).length < PlanGeometry.tolerance { return }
+            corners.append(point)
+        }
+        for index in lines.indices {
+            let line = lines[index]
+            let next = lines[(index + 1) % lines.count]
+            if let corner = PlanGeometry.intersection(
+                line.start, line.end - line.start, next.start, next.end - next.start)
+            {
+                append(corner)
+            } else {
+                // Walls in a straight line: a step when their faces differ, else one point.
+                append(line.end)
+                append(next.start)
+            }
+        }
+        if let first = corners.first, let last = corners.last, corners.count > 1,
+            (first - last).length < PlanGeometry.tolerance
+        {
+            corners.removeLast()
+        }
+        return PlanGeometry.removingStraightPoints(corners)
+    }
+
+    public func area(of room: Room, _ surface: SurfaceState = .raw) -> Double {
+        abs(PlanGeometry.signedArea(outline(of: room, surface)))
+    }
+
+    /// Walls with a room on only one side, and the side that faces outdoors.
+    public func exteriorSides() -> [Wall.ID: Wall.Side] {
+        var used: [Wall.ID: Set<Wall.Side>] = [:]
+        for room in rooms { for edge in room.boundary { used[edge.wall, default: []].insert(edge.side) } }
+        return used.compactMapValues { sides in
+            sides.count == 1 ? (sides.contains(.positive) ? .negative : .positive) : nil
+        }
+    }
+}
