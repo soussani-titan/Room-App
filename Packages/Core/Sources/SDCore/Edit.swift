@@ -10,6 +10,9 @@ public enum Edit: Codable, Sendable, Equatable {
     case replaceBuilding(Building)
     /// Any change to one floor. Holds the result, so replaying it later can't turn out differently.
     case replaceFloor(Floor)
+    /// Adds, changes and removes furniture of the design being shown.
+    case changeItems([PlacedItem], removed: [PlacedItem.ID])
+    case replaceDesigns([Design], active: Design.ID)
 }
 
 extension Project {
@@ -28,6 +31,21 @@ extension Project {
             if let index = building.floors.firstIndex(where: { $0.id == floor.id }) {
                 building.floors[index] = floor
             }
+        case .changeItems(let changed, let removed):
+            let removed = Set(removed)
+            var items = self.items.filter { !removed.contains($0.id) }
+            for item in changed {
+                if let index = items.firstIndex(where: { $0.id == item.id }) {
+                    items[index] = item
+                } else {
+                    items.append(item)
+                }
+            }
+            self.items = items
+        case .replaceDesigns(let designs, let active):
+            guard let first = designs.first else { break }
+            self.designs = designs
+            activeDesign = designs.contains { $0.id == active } ? active : first.id
         }
         revision += 1
         modifiedAt = date

@@ -25,6 +25,10 @@ enum Migration {
                 json["building"] = centringWalls(json["building"] as? JSON ?? [:])
             case 3:  // 0.2.1 had no measurements and no planned layers on floors and ceilings.
                 json["building"] = addingMeasurements(json["building"] as? JSON ?? [:])
+            case 4:  // 0.3 had no furniture.
+                let id = json["id"] as? String ?? UUID().uuidString
+                json["designs"] = [["id": id, "name": "Design 1", "items": [Any]()] as JSON]
+                json["activeDesign"] = id
             default:
                 throw CocoaError(.propertyListReadCorrupt)
             }

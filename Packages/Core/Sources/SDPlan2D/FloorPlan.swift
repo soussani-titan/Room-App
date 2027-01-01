@@ -12,6 +12,8 @@ public struct FloorPlan: Sendable {
         public var showsDimensions = true
         /// The floor below, drawn faintly to line this one up with.
         public var underlay: Floor?
+        /// Furniture. Only what stands on this floor and isn't hidden is drawn.
+        public var items: [PlacedItem] = []
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -28,6 +30,7 @@ public struct FloorPlan: Sendable {
         if let below = options.underlay { plan.drawUnderlay(below) }
         plan.drawRooms()
         plan.drawWalls()
+        plan.drawItems()
         for room in floor.rooms { plan.label(room) }
         if options.showsDimensions { plan.drawDimensions() }
         return plan.drawing
@@ -168,6 +171,12 @@ public struct FloorPlan: Sendable {
         return .init(hingeAtStart: opening.center <= wall.length / 2, opensTo: side)
     }
 
+    private mutating func drawItems() {
+        for item in Self.order(options.items.filter { $0.floor == floor.id && !$0.isHidden }) {
+            for shape in ItemSymbol.shapes(of: item) { drawing.add(.furniture, shape) }
+        }
+    }
+
     // MARK: Labels
 
     private mutating func label(_ room: Room) {
@@ -177,6 +186,7 @@ public struct FloorPlan: Sendable {
         let center = PlanGeometry.labelPoint(in: outline)
         let space = PlanGeometry.width(of: outline, through: center) * options.scale
         let area = options.units.area(abs(PlanGeometry.signedArea(outline)))
+        let hasItems = options.items.contains { $0.floor == floor.id && !$0.isHidden }
         let nameFits = Self.width(of: room.name, size: Self.nameSize) < space
         let areaFits = Self.width(of: area, size: Self.dimensionSize) < space
         if nameFits {
@@ -186,7 +196,7 @@ public struct FloorPlan: Sendable {
                     .init(
                         room.name, at: center, offset: [0, areaFits ? -8 : 0],
                         size: Self.nameSize,
-                        ink: .label, isBold: true)))
+                        ink: .label, isBold: true, hasBackground: hasItems)))
             take(center, [0, areaFits ? -8 : 0], room.name, Self.nameSize)
         }
         if areaFits {
@@ -195,7 +205,7 @@ public struct FloorPlan: Sendable {
                 .text(
                     .init(
                         area, at: center, offset: [0, nameFits ? 8 : 0],
-                        size: Self.dimensionSize, ink: .secondary)))
+                        size: Self.dimensionSize, ink: .secondary, hasBackground: hasItems)))
             take(center, [0, nameFits ? 8 : 0], area, Self.dimensionSize)
         }
     }

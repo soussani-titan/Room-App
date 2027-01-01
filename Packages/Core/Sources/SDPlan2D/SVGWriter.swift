@@ -110,6 +110,8 @@ public enum SVGWriter {
         case .opening: "#ffffff"
         case .faint: "#9aa0a6"
         case .underlay: "#d9dde1"
+        case .furniture: "#fdfdfc"
+        case .furnitureLine: "#7b848c"
         case .secondary, .estimate: "#6b7177"
         case .measured, .selection: "#1f6f73"
         case .warning: "#c0392b"

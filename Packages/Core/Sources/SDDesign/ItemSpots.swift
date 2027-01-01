@@ -1,0 +1,273 @@
+import Foundation
+import SDCatalog
+import SDCore
+
+/// Finds a sensible free place for a new item, so adding one takes a single tap.
+public struct ItemSpots: Sendable {
+    private let around: Surroundings
+    /// Floor that doors need to open and people to pass.
+    private let passages: [PlacedItem]
+    private static let step = 0.1
+
+    public init(_ floor: Floor, _ items: [PlacedItem]) {
+        let around = Surroundings(floor, items)
+        self.around = around
+        passages = around.faces.flatMap { face in
+            face.holes.filter { $0.opening.kind != .window }.map { hole in
+                let depth = hole.opening.kind == .door ? max(hole.opening.width, 0.8) : 0.8
+                return PlacedItem(
+                    catalogID: "", floor: floor.id,
+                    position: face.point(at: hole.center) + face.normal * (depth / 2), angle: face.angle,
+                    size: [hole.opening.width, 2, depth])
+            }
+        }
+    }
+
+    /// The room an item suits best: the largest of the right kind.
+    public func room(for item: CatalogItem) -> Room? {
+        let floor = around.floor
+        func rank(_ room: Room) -> Double {
+            (item.rooms.contains(room.type) ? 1000 : 0) + floor.area(of: room, .finished)
+        }
+        return floor.rooms.max { rank($0) < rank($1) }
+    }
+
+    /// Always returns a place. In a full room it is the middle, on top of what is there.
+    public func place(_ item: CatalogItem, in room: Room) -> PlacedItem {
+        let middle = PlanGeometry.labelPoint(in: around.floor.outline(of: room, .finished))
+        let new = item.placed(on: around.floor.id, at: middle)
+        if let spot = withPartner(new, room) { return around.settled(spot) }
+        let spot =
+            switch item.mount {
+            case .ceiling: nearMiddle(new, room, avoiding: around.items.filter { $0.mount == .ceiling })
+            case .wall: item.isForWindows ? atWindow(new, room) ?? onWall(new, room) : onWall(new, room)
+            case .surface: item.isBuiltIn ? inHousing(new, room) : onFurniture(new, room)
+            case .floor: item.prefersWall ? onWall(new, room) ?? nearMiddle(new, room) : nearMiddle(new, room)
+            }
+        return around.settled(spot ?? new)
+    }
+
+    // MARK: Kinds of places
+
+    private func withPartner(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
+        let outline = around.floor.outline(of: room, .finished)
+        let others = around.items.filter { around.room(at: $0.position)?.id == room.id }
+        return ItemPartners.places(for: item, among: others, around.faces(of: room.id)).first {
+            // A chair's seat goes under the table.
+            isFree($0, outline, tucksIn: true)
+        }
+    }
+
+    private func onWall(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
+        onWall(item, room, atWindows: false) ?? onWall(item, room, atWindows: true)
+    }
+
+    private func onWall(_ item: PlacedItem, _ room: Room, atWindows: Bool) -> PlacedItem? {
+        let isWide = item.size.x >= 1.3
+        let related = around.items.filter { other in
+            around.room(at: other.position)?.id == room.id && belongTogether(item, other)
+        }
+        let outline = around.floor.outline(of: room, .finished)
+        var best: (item: PlacedItem, cost: Double)?
+        for face in around.faces(of: room.id) {
+            let (low, high) = (face.range.lowerBound, face.range.upperBound)
+            let last = high - low - item.size.x
+            guard last > -1e-6 else { continue }
+            // Next to what is there, in the middle, and everywhere in between.
+            var places = Array(stride(from: 0, through: max(last, 0), by: Self.step)) + [last, last / 2]
+            for other in around.items where abs(face.angle.distance(to: other.angle)) < 0.01 {
+                let middle = face.place(of: other.position) - low
+                places += [
+                    middle + other.size.x / 2, middle - other.size.x / 2 - item.size.x,
+                    middle - item.size.x / 2,
+                ].filter { $0 >= 0 && $0 <= last }
+            }
+            for start in places {
+                var candidate = item
+                candidate.angle = face.angle
+                candidate.position =
+                    face.point(at: low + start + item.size.x / 2) + face.normal * (item.size.z / 2)
+                guard isFree(candidate, outline), !covers(candidate, face, atWindows) else { continue }
+                let fromMiddle = abs(start - last / 2)
+                let fromCorner = min(start, last - start)
+                var cost = (isWide ? fromMiddle : fromCorner) - 0.5 * (high - low)
+                if let near = related.map({ edgeDistance(candidate, $0) }).min() {
+                    cost = near * 3 + cost / 10
+                }
+                if cost < best?.cost ?? .infinity { best = (candidate, cost) }
+            }
+        }
+        return best?.item
+    }
+
+    private func edgeDistance(_ a: PlacedItem, _ b: PlacedItem) -> Double {
+        let offset = b.position - a.position
+        // Above a hob is the right place for a hood.
+        if a.mount == .wall || b.mount == .wall { return abs(a.along.dot(offset)) + abs(a.front.dot(offset)) }
+        let (x, y) = (abs(a.along.dot(offset)), abs(a.front.dot(offset)))
+        return max(x - a.reach(along: a.along) - b.reach(along: a.along), 0)
+            + max(y - a.reach(along: a.front) - b.reach(along: a.front), 0)
+            + (abs(sin(a.angle - b.angle)) > 0.1 ? 0.2 : 0)
+    }
+
+    private func belongTogether(_ a: PlacedItem, _ b: PlacedItem) -> Bool {
+        guard let a = a.catalogItem, let b = b.catalogItem else { return false }
+        func isKitchen(_ item: CatalogItem) -> Bool {
+            item.category == .kitchen || item.category == .appliances && item.rooms.contains(.kitchen)
+        }
+        if case .hood = a.shape { return if case .hob = b.shape { true } else { false } }
+        return isKitchen(a) && isKitchen(b) && a.mount == b.mount
+    }
+
+    private func atWindow(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
+        for face in around.faces(of: room.id) {
+            for hole in face.holes where hole.opening.kind == .window {
+                var item = item
+                let opening = hole.opening
+                switch item.shape {
+                case .curtain:
+                    let top = min(opening.sill + opening.height + 0.15, room.finishedHeight)
+                    item.size = clamped(item, [opening.width + 0.4, top, item.size.z])
+                    item.elevation = max(top - item.size.y, 0)
+                case .blind:
+                    item.size = clamped(item, [opening.width + 0.05, opening.height + 0.1, item.size.z])
+                    item.elevation = opening.sill + opening.height + 0.05 - item.size.y
+                default:
+                    guard opening.sill > item.elevation + 0.2 else { continue }
+                    item.size = clamped(
+                        item,
+                        [item.size.x, min(item.size.y, opening.sill - item.elevation - 0.08), item.size.z])
+                }
+                item.angle = face.angle
+                item.position = face.point(at: hole.center) + face.normal * (item.size.z / 2)
+                let isTaken = around.items.contains {
+                    $0.catalogItem?.isForWindows == true && $0.overlaps(item)
+                        && $0.heights.overlaps(item.heights)
+                }
+                if !isTaken { return item }
+            }
+        }
+        return nil
+    }
+
+    private func clamped(_ item: PlacedItem, _ size: SIMD3<Double>) -> SIMD3<Double> {
+        item.catalogItem?.clamped(size) ?? size
+    }
+
+    private func onFurniture(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
+        let carriers = around.items.filter {
+            $0.catalogItem?.carries == true && $0.heights.upperBound <= 1.1
+                && around.room(at: $0.position)?.id == room.id
+                && $0.size.x >= item.size.x && $0.size.z >= item.size.z * 0.8
+        }
+        for carrier in carriers.sorted(by: { $0.size.x < $1.size.x }) {
+            for shift in [0, -0.25, 0.25, -0.4, 0.4] {
+                var item = item
+                item.angle = carrier.angle
+                item.position =
+                    carrier.position + carrier.along * (shift * (carrier.size.x - item.size.x))
+                item.elevation = carrier.heights.upperBound
+                let isTaken = around.items.contains {
+                    $0.id != carrier.id && $0.overlaps(item) && $0.heights.overlaps(item.heights)
+                        && $0.heights.upperBound > item.elevation + 0.01
+                }
+                if !isTaken { return item }
+            }
+        }
+        var item = item
+        item.elevation = 0
+        return nearMiddle(item, room)
+    }
+
+    /// In a base cabinet, or a tall one.
+    private func inHousing(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
+        let isHob = if case .hob = item.shape { true } else { false }
+        let housings = around.items.filter { other in
+            guard case .cabinet = other.shape, around.room(at: other.position)?.id == room.id,
+                other.size.z > 0.5, other.size.x >= item.size.x - 0.01
+            else { return false }
+            return isHob
+                ? abs(other.heights.upperBound - item.heights.upperBound) < 0.03
+                : other.heights.upperBound > item.heights.upperBound
+        }
+        for housing in housings {
+            var item = item
+            item.angle = housing.angle
+            item.position =
+                housing.position + housing.front * (isHob ? 0 : (housing.size.z - item.size.z) / 2)
+            let isTaken = around.items.contains {
+                $0.id != housing.id && $0.overlaps(item) && $0.heights.overlaps(item.heights)
+            }
+            if !isTaken { return item }
+        }
+        return onWall(item, room)
+    }
+
+    /// The free place closest to the middle.
+    private func nearMiddle(_ item: PlacedItem, _ room: Room, avoiding others: [PlacedItem]? = nil)
+        -> PlacedItem?
+    {
+        let outline = around.floor.outline(of: room, .finished)
+        guard let bounds = PlanGeometry.bounds(outline) else { return nil }
+        let middle = PlanGeometry.labelPoint(in: outline)
+        let base = around.faces(of: room.id).max { $0.range.upperBound < $1.range.upperBound }?.angle ?? 0
+        // Counted from the middle, so that the middle itself is one of the places.
+        func steps(_ low: Double, _ middle: Double, _ high: Double) -> [Double] {
+            (Int((low - middle) / Self.step)...Int((high - middle) / Self.step)).map {
+                middle + Double($0) * Self.step
+            }
+        }
+        var best: (item: PlacedItem, cost: Double)?
+        for turn in [0, Double.pi / 2] {
+            var candidate = item
+            candidate.angle = base + turn
+            for x in steps(bounds.min.x, middle.x, bounds.max.x) {
+                for y in steps(bounds.min.y, middle.y, bounds.max.y) {
+                    candidate.position = [x, y]
+                    let cost = (candidate.position - middle).length + (turn > 0 ? 0.05 : 0)
+                    guard cost < best?.cost ?? .infinity, isFree(candidate, outline, others) else { continue }
+                    best = (candidate, cost)
+                }
+            }
+        }
+        return best?.item
+    }
+
+    // MARK: Checks
+
+    private func isFree(
+        _ item: PlacedItem, _ outline: [PlanPoint], _ others: [PlacedItem]? = nil, tucksIn: Bool = false
+    )
+        -> Bool
+    {
+        let corners = item.footprint.map { $0 + (item.position - $0) * 0.01 }
+        guard corners.allSatisfy({ PlanGeometry.contains(outline, $0) }) else { return false }
+        if item.catalogItem?.isRug == true {
+            return !(others ?? around.items).contains { $0.catalogItem?.isRug == true && $0.overlaps(item) }
+        }
+        if item.mount != .ceiling, item.elevation < 2, passages.contains(where: { $0.overlaps(item) }) {
+            return false
+        }
+        return !(others ?? around.items).contains {
+            $0.catalogItem?.isRug != true && $0.overlaps(item, tolerance: tucksIn ? 0.16 : 1e-3)
+                && $0.heights.lowerBound < item.heights.upperBound - 1e-3
+                && item.heights.lowerBound < $0.heights.upperBound - 1e-3
+        }
+    }
+
+    /// True when an item would stand in front of a door, or of a window if that matters.
+    private func covers(_ item: PlacedItem, _ face: Surroundings.Face, _ atWindows: Bool) -> Bool {
+        let place = face.place(of: item.position)
+        let own = place - item.size.x / 2 + 1e-3...place + item.size.x / 2 - 1e-3
+        return face.holes.contains { hole in
+            (!atWindows || hole.opening.kind != .window) && own.overlaps(hole.range)
+                && item.heights.upperBound > hole.opening.sill + 0.05
+                && item.heights.lowerBound < hole.opening.sill + hole.opening.height
+        }
+    }
+}
+
+extension Double {
+    /// The shortest turn to another angle.
+    fileprivate func distance(to other: Double) -> Double { (other - self).remainder(dividingBy: 2 * .pi) }
+}

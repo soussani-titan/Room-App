@@ -58,7 +58,7 @@ public struct Finish: Sendable, Hashable, Codable {
 }
 
 /// A part of a piece of furniture that has its own finish.
-public enum Slot: String, Sendable, Codable, CaseIterable {
+public enum Slot: String, Sendable, Codable, CaseIterable, CodingKeyRepresentable {
     case body, front, top, legs, frame, seat, cushions, bedding, blanket, handles, shade, light, glass
     case screen, metal, basin, leaves, pot, accent
 }

@@ -47,6 +47,14 @@ func plansMatchTheirSnapshots(demo: DemoHome) throws {
         "apartment-finished.svg")
 }
 
+@Test func aFurnishedPlanMatchesItsSnapshot() throws {
+    let project = DemoHome.apartment.makeFurnishedProject()
+    var options = FloorPlan.Options(scale: 60)
+    options.items = project.items
+    let drawing = FloorPlan.drawing(of: project.building.floors[0], options)
+    try expectSnapshot(SVGWriter.svg(drawing, scale: 60), "apartment-furnished.svg")
+}
+
 @Test func wallsCoverTheirAreaMinusOpenings() {
     for demo in DemoHome.allCases {
         let floor = home(demo)
