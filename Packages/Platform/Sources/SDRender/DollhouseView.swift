@@ -130,7 +130,7 @@ final class DollhouseRenderer {
         let key = "\(role)"
         if let material = materials[key] { return material }
         var material = PhysicallyBasedMaterial()
-        material.metallic = 0
+        material.metallic = 0.0
         material.roughness = 0.85
         switch role {
         case .exteriorWall: material.baseColor = .init(tint: UIColor(white: 0.9, alpha: 1))
