@@ -26,12 +26,15 @@ public struct FloorPlan: Sendable {
         plan.drawRooms()
         plan.drawWalls()
         for room in floor.rooms { plan.label(room) }
+        if options.showsDimensions { plan.drawDimensions() }
         return plan.drawing
     }
 
     private let floor: Floor
     private let options: Options
     private var drawing = Drawing()
+    /// Where text already is, in metres.
+    private var taken: [(min: PlanPoint, max: PlanPoint)] = []
 
     private init(floor: Floor, options: Options) {
         self.floor = floor
@@ -151,9 +154,6 @@ public struct FloorPlan: Sendable {
         let surface: SurfaceState = options.finished ? .finished : .raw
         let outline = floor.outline(of: room, surface)
         guard outline.count > 2 else { return }
-        if options.showsDimensions {
-            for side in dimensionedSides(of: room, surface) { dimension(side) }
-        }
         let center = PlanGeometry.labelPoint(in: outline)
         let space = PlanGeometry.width(of: outline, through: center) * options.scale
         let area = options.units.area(abs(PlanGeometry.signedArea(outline)))
@@ -167,6 +167,7 @@ public struct FloorPlan: Sendable {
                         room.name, at: center, offset: [0, areaFits ? -8 : 0],
                         size: Self.nameSize,
                         ink: .label, isBold: true)))
+            take(center, [0, areaFits ? -8 : 0], room.name, Self.nameSize)
         }
         if areaFits {
             drawing.add(
@@ -175,6 +176,31 @@ public struct FloorPlan: Sendable {
                     .init(
                         area, at: center, offset: [0, nameFits ? 8 : 0],
                         size: Self.dimensionSize, ink: .secondary)))
+            take(center, [0, nameFits ? 8 : 0], area, Self.dimensionSize)
+        }
+    }
+
+    private mutating func take(_ point: PlanPoint, _ offset: PlanPoint, _ text: String, _ size: Double) {
+        let half = PlanPoint(x: Self.width(of: text, size: size) / 2, y: size / 2) / options.scale
+        let middle = point + offset / options.scale
+        taken.append((middle - half, middle + half))
+    }
+
+    // MARK: Dimensions
+
+    private mutating func drawDimensions() {
+        let surface: SurfaceState = options.finished ? .finished : .raw
+        let sides = floor.rooms.flatMap { dimensionedSides(of: $0, surface) }
+        // What someone measured always shows. The rest takes the space that is left.
+        for side in sides.filter(isMeasured) + sides.filter({ !isMeasured($0) }) { dimension(side) }
+    }
+
+    /// True when a strip along `a`-`b` would cover text. `half` is half its width, in points.
+    private func hitsText(_ a: PlanPoint, _ b: PlanPoint, half: Double) -> Bool {
+        let margin = PlanPoint(repeating: half / options.scale)
+        let (low, high) = (pointwiseMin(a, b) - margin, pointwiseMax(a, b) + margin)
+        return taken.contains {
+            $0.min.x < high.x && $0.max.x > low.x && $0.min.y < high.y && $0.max.y > low.y
         }
     }
 
@@ -211,9 +237,22 @@ public struct FloorPlan: Sendable {
         let corner = side.start
         let start = corner + side.inward * gap
         let end = corner + side.direction * side.length + side.inward * gap
-        let middle = (start + end) / 2
         let half = (Self.width(of: text, size: Self.dimensionSize) / 2 + 3) / options.scale
-        if length > 2 * half * options.scale + 16 {
+        // The middle is best. Next to a room's name, another place on the line may be free.
+        let places = [0.5, 0.3, 0.7, 0.2, 0.8].map { start + (end - start) * $0 }.filter {
+            let room = min(($0 - start).length, (end - $0).length)
+            return room >= half && !hitsText($0 - side.direction * half, $0 + side.direction * half, half: 6)
+        }
+        guard let middle = places.first ?? (isMeasured ? (start + end) / 2 : nil) else { return }
+        let lineIsClear = !hitsText(start, end, half: 1)
+        taken.append(
+            (
+                pointwiseMin(middle - side.direction * half, middle + side.direction * half)
+                    - PlanPoint(repeating: 6 / options.scale),
+                pointwiseMax(middle - side.direction * half, middle + side.direction * half)
+                    + PlanPoint(repeating: 6 / options.scale)
+            ))
+        if length > 2 * half * options.scale + 16, isMeasured || lineIsClear {
             let stroke = Drawing.Stroke(ink, 0.75)
             drawing.add(.dimensions, .line(start, middle - side.direction * half, stroke))
             drawing.add(.dimensions, .line(middle + side.direction * half, end, stroke))

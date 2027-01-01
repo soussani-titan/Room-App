@@ -74,6 +74,28 @@ func plansMatchTheirSnapshots(demo: DemoHome) throws {
     }
 }
 
+/// At phone size small rooms have no space for everything. Lengths give way to names.
+@Test(arguments: DemoHome.allCases, [30.0, 38, 50, 80])
+func textNeverCoversText(demo: DemoHome, scale: Double) {
+    for floor in demo.makeProject().building.floors {
+        let boxes = FloorPlan.drawing(of: floor, .init(scale: scale)).items.compactMap {
+            item -> (String, PlanPoint, PlanPoint)? in
+            guard case .text(let text) = item.shape else { return nil }
+            var half = PlanPoint(
+                x: FloorPlan.width(of: text.string, size: text.size) / 2, y: text.size * 0.45)
+            if abs(text.angle) > 1 { half = [half.y, half.x] }
+            let middle = text.position * scale + text.offset
+            return (text.string, middle - half, middle + half)
+        }
+        for (index, a) in boxes.enumerated() {
+            for b in boxes[(index + 1)...] {
+                let isApart = a.1.x >= b.2.x || b.1.x >= a.2.x || a.1.y >= b.2.y || b.1.y >= a.2.y
+                #expect(isApart, "\(a.0) and \(b.0)")
+            }
+        }
+    }
+}
+
 @Test func finishedSizesAreSmaller() {
     var floor = home(.studio)
     let room = floor.rooms[0]

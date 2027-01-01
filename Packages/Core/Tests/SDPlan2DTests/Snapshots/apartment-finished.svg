@@ -217,11 +217,6 @@
 <line x1="386.00" y1="299.00" x2="378.00" y2="299.00" stroke="#6b7177" stroke-width="0.75"/>
 <line x1="386.00" y1="473.60" x2="378.00" y2="473.60" stroke="#6b7177" stroke-width="0.75"/>
 <text x="382.00" y="386.30" font-size="11.00" text-anchor="middle" dominant-baseline="central" fill="#6b7177" transform="rotate(-90.00 382.00,386.30)">2.91</text>
-<line x1="467.20" y1="401.00" x2="467.20" y2="422.14" stroke="#6b7177" stroke-width="0.75"/>
-<line x1="467.20" y1="453.66" x2="467.20" y2="474.80" stroke="#6b7177" stroke-width="0.75"/>
-<line x1="471.20" y1="401.00" x2="463.20" y2="401.00" stroke="#6b7177" stroke-width="0.75"/>
-<line x1="471.20" y1="474.80" x2="463.20" y2="474.80" stroke="#6b7177" stroke-width="0.75"/>
-<text x="467.20" y="437.90" font-size="11.00" text-anchor="middle" dominant-baseline="central" fill="#6b7177" transform="rotate(-90.00 467.20,437.90)">1.23</text>
 <line x1="480.20" y1="461.80" x2="458.76" y2="461.80" stroke="#6b7177" stroke-width="0.75"/>
 <line x1="427.24" y1="461.80" x2="405.80" y2="461.80" stroke="#6b7177" stroke-width="0.75"/>
 <line x1="480.20" y1="465.80" x2="480.20" y2="457.80" stroke="#6b7177" stroke-width="0.75"/>
