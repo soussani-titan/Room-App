@@ -1,6 +1,11 @@
 import Foundation
 import SDCore
 
+extension Wall {
+    /// From the reference line to the scanned surface, as a vector.
+    func faceShift(_ side: Side) -> PlanPoint { normal(side) * faceOffset(side, finished: false) }
+}
+
 /// A wall's outline seen from above, with ends cut so neighbouring walls meet cleanly.
 struct WallFootprint: Equatable {
     struct End: Equatable {
@@ -50,8 +55,8 @@ struct WallFootprint: Equatable {
                 let limit = 4 * max(arm.wall.thickness, next.wall.thickness)
                 guard
                     let corner = PlanGeometry.intersection(
-                        point + arm.wall.normal(arm.turningSide) * arm.wall.thickness / 2, arm.direction,
-                        point + next.wall.normal(next.otherSide) * next.wall.thickness / 2, next.direction),
+                        point + arm.wall.faceShift(arm.turningSide), arm.direction,
+                        point + next.wall.faceShift(next.otherSide), next.direction),
                     (corner - point).length < limit  // Very sharp corners stay square instead of spiking.
                 else { continue }
                 result[arm.wall.id]?.set(corner, side: arm.turningSide, atStart: arm.leavesFromStart)
@@ -62,8 +67,9 @@ struct WallFootprint: Equatable {
     }
 
     private static func square(_ wall: Wall, at point: PlanPoint) -> End {
-        let offset = wall.normal(.positive) * wall.thickness / 2
-        return End(positive: point + offset, negative: point - offset, node: point)
+        End(
+            positive: point + wall.faceShift(.positive), negative: point + wall.faceShift(.negative),
+            node: point)
     }
 
     private mutating func set(_ corner: PlanPoint, side: Wall.Side, atStart: Bool) {

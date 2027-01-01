@@ -1,0 +1,278 @@
+import SDCapture
+import SDCore
+import SDPersistence
+import SDScan
+import SDSolve
+import SDUIKit
+import SwiftUI
+
+/// Scans a whole home, room by room.
+struct ScanScreen: View {
+    static var isSupported: Bool { ScanController.isSupported }
+
+    let store: ScanStore
+    let onFinish: (Building) -> Void
+
+    @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var controller: ScanController?
+    @State private var confirmsClose = false
+    @State private var confirmsStartOver = false
+
+    var body: some View {
+        Group {
+            if let controller {
+                if controller.flow.phase == .finished, let result = controller.result {
+                    summary(result, controller)
+                } else {
+                    scanner(controller)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .task {
+            guard controller == nil, let driver = ScanController.makeDriver() else { return }
+            let new = ScanController(store: store, driver: driver, splitsAtDoorways: splitsAtDoorways)
+            controller = new
+            new.begin()
+        }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            controller?.end()
+        }
+        .onChange(of: scenePhase) { if scenePhase == .background { controller?.send(.interrupted) } }
+        .sensoryFeedback(.success, trigger: controller?.flow.readyCount) { old, new in
+            (new ?? 0) > (old ?? 0)
+        }
+        .confirmationDialog("Stop scanning?", isPresented: $confirmsClose, titleVisibility: .visible) {
+            Button("Stop", role: .destructive) { dismiss() }
+        } message: {
+            Text("The room you are scanning now is lost. Finished rooms are kept.")
+        }
+        .confirmationDialog(
+            "Delete all scanned rooms?", isPresented: $confirmsStartOver, titleVisibility: .visible
+        ) {
+            Button("Delete and Start Over", role: .destructive) { controller?.startOver() }
+        } message: {
+            Text("This can't be undone.")
+        }
+    }
+
+    // MARK: Scanning
+
+    private func scanner(_ controller: ScanController) -> some View {
+        VStack(spacing: 0) {
+            CaptureView(view: controller.view)
+                .ignoresSafeArea(edges: .top)
+                .overlay(alignment: .top) { banner(controller) }
+            panel(controller)
+        }
+        .background(.background)
+    }
+
+    private func banner(_ controller: ScanController) -> some View {
+        HStack(alignment: .top) {
+            Button("Close", systemImage: "xmark") {
+                if controller.flow.phase == .scanning { confirmsClose = true } else { dismiss() }
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.glass)
+            Spacer(minLength: 12)
+            if let text = message(controller) {
+                Text(text)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 18))
+                    .accessibilityIdentifier("scan-message")
+            }
+            Spacer(minLength: 12)
+            // Keeps the message centred.
+            Color.clear.frame(width: 44, height: 44)
+        }
+        .padding()
+        .animation(.default, value: message(controller))
+    }
+
+    private func panel(_ controller: ScanController) -> some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 14) {
+                PlanThumbnail(building: controller.preview).frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("^[\(controller.flow.readyCount) room](inflect: true) done")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                    if controller.saveFailed {
+                        Label(
+                            "Storage is full. New rooms aren't saved.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .foregroundStyle(.red)
+                    } else if controller.flow.isProcessing {
+                        Label("Processing the last room", systemImage: "gearshape.2")
+                    } else if let part = controller.flow.current {
+                        Text(
+                            "This room: \(Duration.seconds(part.seconds).formatted(.time(pattern: .minuteSecond)))"
+                        )
+                        .monospacedDigit()
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+            }
+            buttons(controller)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+        }
+        .padding()
+    }
+
+    @ViewBuilder private func buttons(_ controller: ScanController) -> some View {
+        let flow = controller.flow
+        HStack(spacing: 12) {
+            switch flow.phase {
+            case .locating:
+                if !flow.parts.isEmpty {
+                    Button("Start Over") { confirmsStartOver = true }.buttonStyle(.bordered)
+                    finishButton(controller)
+                } else {
+                    ProgressView()
+                }
+            case .scanning:
+                Button("Pause", systemImage: "pause.fill") { controller.send(.pauseTapped) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.bordered)
+                Button("Next Room") { controller.send(.nextRoomTapped) }.buttonStyle(.bordered)
+                finishButton(controller)
+            case .closing:
+                ProgressView()
+            case .paused(let reason):
+                if reason == .positionLost {
+                    Button("Start Over") { confirmsStartOver = true }.buttonStyle(.bordered)
+                } else {
+                    Button("Continue") { controller.send(.resumeTapped) }
+                        .buttonStyle(.bordered)
+                        .disabled(flow.heat == .critical)
+                }
+                finishButton(controller)
+            case .finishing, .finished:
+                ProgressView("Building your home")
+            }
+        }
+    }
+
+    private func finishButton(_ controller: ScanController) -> some View {
+        Button("Finish") { controller.send(.finishTapped) }
+            .buttonStyle(.borderedProminent)
+            .disabled(controller.flow.parts.isEmpty)
+    }
+
+    private func message(_ controller: ScanController) -> LocalizedStringKey? {
+        if case .paused(let reason) = controller.flow.phase {
+            return switch reason {
+            case .user: "Paused. Stay close to where you stopped."
+            case .heat: "The phone is too hot. Let it cool down, then continue."
+            case .interruption: "The scan was interrupted. Finished rooms are saved."
+            case .problem(.tracking):
+                "The phone lost its position. Go back to a finished room, then continue."
+            case .problem(.tooLarge): "This room is too large for one scan. Continue with the rest of it."
+            case .problem(.tooHot): "The phone is too hot. Let it cool down, then continue."
+            case .problem(.unsupported), .problem(.other):
+                "Scanning stopped unexpectedly. Finished rooms are saved."
+            case .positionLost: "New rooms can't be lined up with the earlier ones. Finish, or start over."
+            }
+        }
+        return switch controller.tip {
+        case .findPosition: "Move the phone slowly"
+        case .findPositionAgain: "Stand in a room you already scanned and look around"
+        case .cooling: "The phone is too hot. Let it cool down."
+        case .gettingHot: "The phone is getting hot. Take a break after this room."
+        case .trackingLost: "Position lost. Point back at where you were."
+        case .plainWalls: "Plain walls are hard to follow. Keep a door, window or corner in view."
+        case .showCorners: "Point at the corners where walls meet the floor and ceiling"
+        case .longRoom: "This room is taking long. Finish it soon for the best accuracy."
+        case .keepGoing:
+            splitsAtDoorways ? "Walk to the next room when this one is complete" : nil
+        }
+    }
+
+    // MARK: Result
+
+    private func summary(_ result: HomeAssembler.Result, _ controller: ScanController) -> some View {
+        NavigationStack {
+            if result.building.isEmpty {
+                ContentUnavailableView {
+                    Label("No Rooms Found", systemImage: "square.dashed")
+                } description: {
+                    Text(
+                        "The scan didn't show enough walls. Go around each room slowly, keeping the walls in view."
+                    )
+                } actions: {
+                    Button("Close") { dismiss() }.buttonStyle(.borderedProminent)
+                }
+            } else {
+                List {
+                    Section {
+                        PlanThumbnail(building: result.building).frame(height: 220)
+                        LabeledContent("Rooms", value: "\(result.building.roomCount)")
+                        LabeledContent("Floor Area", value: result.building.area.squareMetres)
+                    } footer: {
+                        Text(
+                            "Sizes are estimates. Measure before you order anything."
+                        )
+                    }
+                    let notes = notes(result.issues)
+                    if !notes.isEmpty {
+                        Section("Worth Checking") { ForEach(notes, id: \.self) { Text($0) } }
+                    }
+                }
+                .navigationTitle("Scan Complete")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Open Home") {
+                            onFinish(result.building)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func notes(_ issues: [HomeAssembler.Issue]) -> [String] {
+        var counts = (unusable: 0, overlapping: 0, open: 0, curved: 0, dropped: 0)
+        for issue in issues {
+            switch issue {
+            case .unusableRoom: counts.unusable += 1
+            case .overlappingRooms: counts.overlapping += 1
+            case .openSide: counts.open += 1
+            case .curvedWall: counts.curved += 1
+            case .openingDropped: counts.dropped += 1
+            }
+        }
+        return [
+            (counts.unusable, String(localized: "Parts with too few walls to use: \(counts.unusable)")),
+            (
+                counts.overlapping,
+                String(localized: "Some rooms overlap, so their walls may be out of place.")
+            ),
+            (counts.open, String(localized: "Rooms with a side where no wall was found: \(counts.open)")),
+            (counts.curved, String(localized: "Curved walls are shown straight.")),
+            (
+                counts.dropped,
+                String(localized: "Doors or windows that could not be placed: \(counts.dropped)")
+            ),
+        ].filter { $0.0 > 0 }.map(\.1)
+    }
+}
+
+private struct CaptureView: UIViewRepresentable {
+    let view: UIView
+    func makeUIView(context: Context) -> UIView { view }
+    func updateUIView(_ view: UIView, context: Context) {}
+}

@@ -1,0 +1,97 @@
+import Foundation
+import SDCore
+
+/// The scan inside a project package. Every part is saved as soon as it ends, so a crash or an
+/// expired signature costs at most the room being scanned.
+///
+/// - `scan/<part>/raw.json`: RoomPlan's raw data, never changed
+/// - `scan/<part>/captured.json`: RoomPlan's processed room
+/// - `scan/<part>/room.json`: the same room in SpaceDraft's own format
+/// - `scan/<part>/part.json`: when and how well it was scanned
+/// - `scan/finished`: present once the home was built from all parts
+/// - `maps/home.worldmap`: lets the phone find its position again
+public struct ScanStore: Sendable {
+    public struct PartInfo: Codable, Sendable, Equatable, Identifiable {
+        public let id: UUID
+        public var startedAt: Date
+        public var seconds: Double
+        /// From 0 to 1.
+        public var goodTracking: Double
+        public init(id: UUID, startedAt: Date, seconds: Double, goodTracking: Double) {
+            self.id = id
+            self.startedAt = startedAt
+            self.seconds = seconds
+            self.goodTracking = goodTracking
+        }
+    }
+
+    private let scan: URL
+    public let worldMapURL: URL
+    private var finishedURL: URL { scan.appendingPathComponent("finished") }
+
+    public init(package: URL) {
+        scan = package.appendingPathComponent("scan", isDirectory: true)
+        worldMapURL = package.appendingPathComponent("maps/home.worldmap")
+    }
+
+    private func file(_ name: String, _ part: UUID) -> URL {
+        scan.appendingPathComponent(part.uuidString, isDirectory: true).appendingPathComponent(name)
+    }
+
+    private static func write(_ data: Data, to url: URL) throws {
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url, options: .atomic)
+    }
+
+    // MARK: Writing
+
+    /// Call before processing starts, so a failure there can be retried later.
+    public func saveRaw(_ data: Data, for part: PartInfo) throws {
+        try Self.write(data, to: file("raw.json", part.id))
+        // Last: a folder counts as a part only once this exists.
+        try Self.write(JSONEncoder().encode(part), to: file("part.json", part.id))
+        try? FileManager.default.removeItem(at: finishedURL)
+    }
+
+    public func saveRoom(_ room: ScannedRoom, captured: Data, for part: UUID) throws {
+        try Self.write(captured, to: file("captured.json", part))
+        try Self.write(JSONEncoder().encode(room), to: file("room.json", part))
+    }
+
+    public func saveWorldMap(_ data: Data) throws { try Self.write(data, to: worldMapURL) }
+
+    public func discard(_ part: UUID) {
+        try? FileManager.default.removeItem(at: scan.appendingPathComponent(part.uuidString))
+    }
+
+    public func markFinished() throws { try Self.write(Data(), to: finishedURL) }
+
+    // MARK: Reading
+
+    /// In the order they were scanned.
+    public func parts() -> [PartInfo] {
+        let folders =
+            (try? FileManager.default.contentsOfDirectory(at: scan, includingPropertiesForKeys: nil)) ?? []
+        return folders.compactMap { folder in
+            guard let data = try? Data(contentsOf: folder.appendingPathComponent("part.json")) else {
+                return nil
+            }
+            return try? JSONDecoder().decode(PartInfo.self, from: data)
+        }.sorted { ($0.startedAt, $0.id.uuidString) < ($1.startedAt, $1.id.uuidString) }
+    }
+
+    /// Nil while the part hasn't been processed.
+    public func room(_ part: UUID) -> ScannedRoom? {
+        guard let data = try? Data(contentsOf: file("room.json", part)) else { return nil }
+        return try? JSONDecoder().decode(ScannedRoom.self, from: data)
+    }
+
+    public func raw(_ part: UUID) throws -> Data { try Data(contentsOf: file("raw.json", part)) }
+    public func captured(_ part: UUID) throws -> Data { try Data(contentsOf: file("captured.json", part)) }
+    public var hasWorldMap: Bool { FileManager.default.fileExists(atPath: worldMapURL.path) }
+    /// True when rooms were scanned but never turned into a home.
+    public var isUnfinished: Bool {
+        !FileManager.default.fileExists(atPath: finishedURL.path) && !parts().isEmpty
+    }
+}

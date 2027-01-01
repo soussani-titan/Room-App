@@ -1,6 +1,21 @@
-# Device checklist: 0.2.0
+# Device checklist: 0.2.1
 
-**If you haven't run the Device Lab yet, do that first** (second half of this page). Its results decide how scanning is built.
+If you have time for only one thing, do the home scan below. The Device Lab (end of this page) still matters for AR.
+
+## New in 0.2.1: scan your home (15 minutes)
+
+Before you start: lights on, inside doors open, phone charged and not hot.
+
+1. **+** > New Home, name it, then **Scan Home**. Allow the camera.
+2. Scan the first room slowly, keeping the corners of floor and ceiling in view. Is the camera picture smooth, and do white lines appear on the walls?
+3. Walk through the doorway into the next room. About one step later the phone should start a new room by itself. **Did it start too early, too late, or not at all?**
+4. Scan at least three rooms, including one you reach through the hallway. Does the small floor plan at the bottom grow correctly?
+5. In the middle of a room, lock the phone for ten seconds. Unlock, tap **Continue** and look around a finished room. Does it find its position?
+6. **Finish**. Is the floor plan right? Note anything listed under Worth Checking.
+7. **Open Home**. Measure two room lengths and one inside wall's thickness with a tape, and write down both numbers next to the app's room areas.
+8. Close the app fully, reopen the project and tap **Add Rooms**. Does it find its position again?
+
+Report: what you noted above, plus Settings > Prepare Diagnostics. The file contains no floor plan unless you turn that on.
 
 ## New in 0.2.0 (5 minutes)
 

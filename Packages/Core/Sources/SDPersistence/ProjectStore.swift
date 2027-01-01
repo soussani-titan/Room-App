@@ -91,6 +91,23 @@ public struct ProjectStore: Sendable {
         try handle.synchronize()
     }
 
+    /// Copies a project with its scan, so rooms can be added to the copy too.
+    public func duplicate(_ id: UUID, named name: String, now: Date = Date()) throws -> Project {
+        let copy = try load(id).copy(named: name, now: now)
+        let files = FileManager.default
+        let target = packageURL(for: copy.id)
+        try files.createDirectory(at: target, withIntermediateDirectories: true)
+        for folder in ["scan", "maps"] {
+            let source = packageURL(for: id).appendingPathComponent(folder)
+            guard files.fileExists(atPath: source.path) else { continue }
+            try files.copyItem(at: source, to: target.appendingPathComponent(folder))
+        }
+        try save(copy)  // Last: without it the copy isn't listed.
+        return copy
+    }
+
+    public func scan(of id: UUID) -> ScanStore { ScanStore(package: packageURL(for: id)) }
+
     // MARK: Loading
 
     public func load(_ id: UUID) throws -> Project { try Self.load(package: packageURL(for: id)) }

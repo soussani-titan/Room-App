@@ -73,12 +73,12 @@ final class LibraryUITests: XCTestCase {
     func testDeletedProjectsCanBeRestored() {
         let app = launch()
         app.navigationBars.buttons["New Project"].tap()
-        app.buttons["Empty Project"].tap()
+        app.buttons["New Home"].tap()
         let alert = app.alerts["New Project"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.textFields.firstMatch.typeText("Test Home")
         alert.buttons["Create"].tap()
-        XCTAssertTrue(app.staticTexts["Nothing Here Yet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Ready to Scan"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let row = text(app, containing: "Test Home")

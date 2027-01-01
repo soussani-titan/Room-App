@@ -15,8 +15,8 @@ enum WallMesher {
         func along(_ point: PlanPoint) -> Double { direction.dot(point - wall.start) }
         func cut(at distance: Double) -> Cut {
             let center = wall.start + direction * distance
-            let offset = positiveNormal * wall.thickness / 2
-            return Cut(positive: center + offset, negative: center - offset)
+            return Cut(
+                positive: center + wall.faceShift(.positive), negative: center + wall.faceShift(.negative))
         }
 
         // Openings stay clear of the mitred ends.
@@ -119,8 +119,10 @@ enum WallMesher {
     /// A thin panel in the middle of an opening: a door leaf or a pane of glass.
     static func panel(_ opening: Opening, in wall: Wall, thickness: Double, elevation: Double) -> MeshData {
         var leaf = wall
-        leaf.start = wall.start + wall.direction * (opening.center - opening.width / 2)
-        leaf.end = wall.start + wall.direction * (opening.center + opening.width / 2)
+        let middle = wall.start + wall.normal(.positive) * wall.shift
+        leaf.start = middle + wall.direction * (opening.center - opening.width / 2)
+        leaf.end = middle + wall.direction * (opening.center + opening.width / 2)
+        leaf.shift = 0
         leaf.thickness = thickness
         leaf.height = opening.height
         leaf.openings = []

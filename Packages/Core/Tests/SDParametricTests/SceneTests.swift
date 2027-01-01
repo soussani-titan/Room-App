@@ -128,6 +128,26 @@ func demoScenesAreWellFormed(home: DemoHome) throws {
     #expect(camera.target.z < before.z, "Dragging down brings the far side closer")
 }
 
+@Test func shiftedWallsKeepTheirVolumeAndPosition() throws {
+    var floor = try FloorBuilder().build(
+        name: "F",
+        rooms: [.init("A", .living, x: 0...4, y: 0...3), .init("B", .living, x: 4...7, y: 0...3)])
+    let plain = volume(of: floor)
+    let before = floor.rooms.map { floor.area(of: $0) }
+    let shared = try #require(floor.walls.firstIndex { floor.exteriorSides()[$0.id] == nil })
+    floor.walls[shared].shift = 0.03
+    let change = zip(floor.rooms, before).map { floor.area(of: $0) - $1 }
+    #expect(close(abs(change[0]), 0.03 * 2.7, 1e-9))
+    #expect(close(change[0] + change[1], 0, 1e-9), "One room gains what the other loses")
+    #expect(close(volume(of: floor), plain, 1e-3), "Moving a wall sideways doesn't change its volume")
+    let mesh = try #require(
+        HomeScene.parts(for: Building(floors: [floor])).first { $0.role == .interiorWall }?.mesh)
+    let x = mesh.positions.map { Double($0.x) }
+    // The ends reach into the junction, so look at the middle of the wall's faces.
+    let side = floor.walls[shared].normal(.positive).x
+    #expect(close((x.min()! + x.max()!) / 2, 4 + 0.03 * side, 1e-6))
+}
+
 @Test(arguments: DemoHome.allCases, [0.46, 1, 2.1])
 func theWholeHomeFitsOnScreenFromEverySide(home: DemoHome, aspect: Double) {
     let building = home.makeProject().building

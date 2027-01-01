@@ -20,6 +20,20 @@ final class ProjectSession {
         self.store = store
     }
 
+    var scan: ScanStore { store.scan(of: project.id) }
+
+    /// Takes over a scanned home. The scan counts as finished only once the home is saved.
+    func finishScan(with building: Building) {
+        apply(.replaceBuilding(building.adoptingRoomDetails(from: project.building)))
+        save()
+        guard !saveFailed else { return }
+        do {
+            try scan.markFinished()
+        } catch {
+            Log.error(.storage, "Scan not marked as finished: \(error)")
+        }
+    }
+
     func apply(_ edit: Edit) {
         project.apply(edit, at: .now)
         do {

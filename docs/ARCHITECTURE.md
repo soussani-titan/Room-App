@@ -6,7 +6,7 @@ There is no Mac and no device in the development loop. So: **as much logic as po
 
 | Tier | Modules | May import | Tested by |
 |---|---|---|---|
-| **Pure** (`Packages/Core`) | SDCore, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
+| **Pure** (`Packages/Core`) | SDCore, SDScan, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
 | **Platform** (`Packages/Platform`) | SDCapture, SDRender, SDAR, SDPlatformExport, SDDiagnostics, SDUIKit | Apple frameworks | macOS CI: compile, Simulator tests |
 | **App** | App | everything | Simulator UI tests, then your phone |
 
@@ -56,11 +56,11 @@ Output: adjusted geometry, a residual per measurement, and a warning naming any 
 
 ## 5. Scanning (SDCapture)
 
-State machine: `idle > tracking > scanningRoom > processing > checkpointed > (next room | paused | merging) > done`, with recovery states for overheating, tracking loss and size limits. The state machine is pure and tested with scripted events.
+`SDScan.ScanFlow` decides everything: `locating > scanning > closing > (scanning | paused | finishing) > finished`. Events go in, actions come out, so heat, tracking loss, interruptions and size limits are tested with scripted events. `ScanController` carries the actions out through a `CaptureDriver`: RoomPlan on the phone, a simulated home in the Simulator.
 
-One `ARSession` is owned by the app and passed to RoomPlan. After each room, raw data, `CapturedRoom` and `ARWorldMap` are written before the next room can start. Resume relocalizes to the last map; if that fails, the new rooms are aligned manually.
+One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data is written first, then it is processed while the next room is scanned. Resuming relocalizes to the last `ARWorldMap`. If that fails, the user can finish with the rooms they have or start over; manual alignment comes in M2.
 
-If merging fails, unmerged rooms are kept in shared coordinates and remain usable.
+`HomeAssembler` (SDSolve) joins the rooms. It pairs wall faces that look at each other across 5-50 cm, puts one reference line through them, and cuts walls where rooms meet. It assembles both the raw rooms and RoomPlan's own alignment, and keeps the one whose walls fit best.
 
 ## 6. Rendering (SDRender)
 
@@ -94,7 +94,8 @@ project.json       last full save, with a revision number
 project.previous.json  the save before it
 journal.ndjson     edits since, one per line, each with its revision
 versions/          labelled snapshots
-scan/<room>/       raw.json, captured.json
+scan/<part>/       raw.json, captured.json, room.json, part.json
+scan/finished      present once the home was built from all parts
 maps/              world maps
 assets/ photos/ thumb.jpg
 ```

@@ -21,6 +21,8 @@ enum Migration {
             case 1:  // 0.1.0 had no geometry and no journal.
                 json["revision"] = 0
                 json["building"] = ["floors": [Any]()]
+            case 2:  // 0.2.0 walls were always centred on their line.
+                json["building"] = centringWalls(json["building"] as? JSON ?? [:])
             default:
                 throw CocoaError(.propertyListReadCorrupt)
             }
@@ -28,5 +30,17 @@ enum Migration {
             json["schemaVersion"] = version
         }
         return try JSONSerialization.data(withJSONObject: json)
+    }
+
+    private static func centringWalls(_ building: JSON) -> JSON {
+        var building = building
+        building["floors"] = (building["floors"] as? [JSON] ?? []).map { floor in
+            var floor = floor
+            floor["walls"] = (floor["walls"] as? [JSON] ?? []).map { wall in
+                wall.merging(["shift": 0.0]) { current, _ in current }
+            }
+            return floor
+        }
+        return building
     }
 }

@@ -99,6 +99,22 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
     }
 }
 
+@Test func version2HomesLoadWithCentredWalls() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        let project = DemoHome.apartment.makeProject(now: date(1))
+        try store.save(project)
+        // Version 2 is the same file without the walls' shift.
+        let file = store.packageURL(for: project.id).appendingPathComponent("project.json")
+        var text = try String(contentsOf: file, encoding: .utf8)
+        text = text.replacingOccurrences(of: #""schemaVersion" : 3"#, with: #""schemaVersion" : 2"#)
+        text = text.split(separator: "\n").filter { !$0.contains(#""shift""#) }.joined(separator: "\n")
+        #expect(!text.contains("shift") && text.contains(#""schemaVersion" : 2"#))
+        try Data(text.utf8).write(to: file)
+        #expect(try store.load(project.id) == project)
+    }
+}
+
 @Test func deletedProjectsCanBeRestoredUntilTheyExpire() throws {
     try withTemporaryDirectory { root in
         let store = try ProjectStore(root: root)
@@ -179,5 +195,48 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
         let empty = try ProjectStore(root: root.appendingPathComponent("c"))
         #expect(try Backup(store: empty).restore(from: file) == .init(failed: 1))
         #expect(try empty.list().projects.isEmpty)
+    }
+}
+
+@Test func scannedPartsSurviveACrashAtEveryStep() throws {
+    try withTemporaryDirectory { root in
+        let scan = ScanStore(package: root.appendingPathComponent("home.spacedraft"))
+        #expect(scan.parts().isEmpty && !scan.isUnfinished && !scan.hasWorldMap)
+        let first = ScanStore.PartInfo(id: UUID(), startedAt: date(2), seconds: 40, goodTracking: 0.9)
+        let second = ScanStore.PartInfo(id: UUID(), startedAt: date(1), seconds: 30, goodTracking: 1)
+        try scan.saveRaw(Data("raw".utf8), for: first)
+        try scan.saveRaw(Data("raw 2".utf8), for: second)
+        #expect(scan.parts() == [second, first], "In scanning order")
+        #expect(scan.room(first.id) == nil, "Crashed before processing: the raw data is there to retry")
+        #expect(try scan.raw(first.id) == Data("raw".utf8))
+
+        let room = ScannedRoom(
+            id: first.id, walls: [.init(start: [0, 0], end: [3, 0], bottom: 0, top: 2.5)])
+        try scan.saveRoom(room, captured: Data("captured".utf8), for: first.id)
+        #expect(scan.room(first.id) == room)
+        #expect(scan.isUnfinished)
+        try scan.markFinished()
+        #expect(!scan.isUnfinished)
+        // Adding a room opens the scan again.
+        try scan.saveRaw(Data("raw".utf8), for: first)
+        #expect(scan.isUnfinished)
+        scan.discard(first.id)
+        #expect(scan.parts() == [second])
+    }
+}
+
+@Test func copiesKeepTheirOwnScan() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        let project = Project(name: "Home", createdAt: date(1))
+        try store.save(project)
+        let part = ScanStore.PartInfo(id: UUID(), startedAt: date(1), seconds: 9, goodTracking: 1)
+        try store.scan(of: project.id).saveRaw(Data("raw".utf8), for: part)
+        try store.scan(of: project.id).saveWorldMap(Data("map".utf8))
+        let copy = try store.duplicate(project.id, named: "Home Copy", now: date(2))
+        store.scan(of: project.id).discard(part.id)
+        #expect(try store.load(copy.id).name == "Home Copy")
+        #expect(store.scan(of: copy.id).parts() == [part])
+        #expect(store.scan(of: copy.id).hasWorldMap)
     }
 }

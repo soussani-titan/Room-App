@@ -11,12 +11,13 @@ let package = Package(
         .library(
             name: "Core",
             targets: [
-                "SDCore", "SDSolve", "SDParametric", "SDDesign",
+                "SDCore", "SDScan", "SDSolve", "SDParametric", "SDDesign",
                 "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence",
             ])
     ],
     targets: [
         .target(name: "SDCore"),
+        .target(name: "SDScan", dependencies: ["SDCore"]),
         .target(name: "SDSolve", dependencies: ["SDCore"]),
         .target(name: "SDParametric", dependencies: ["SDCore"]),
         .target(name: "SDDesign", dependencies: ["SDCore"]),
@@ -27,6 +28,8 @@ let package = Package(
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport"]),
         .testTarget(name: "SDParametricTests", dependencies: ["SDParametric"]),
+        .testTarget(name: "SDScanTests", dependencies: ["SDScan"]),
+        .testTarget(name: "SDSolveTests", dependencies: ["SDSolve"]),
         .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence", "SDExport"]),
     ],
     swiftLanguageModes: [.v6]

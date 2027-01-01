@@ -54,7 +54,7 @@ struct LibraryView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("New Project", systemImage: "plus") {
-                        Button("Empty Project", systemImage: "square.dashed") { startNaming() }
+                        Button("New Home", systemImage: "camera.metering.matrix") { startNaming() }
                         demoButtons
                     }
                 }
@@ -85,10 +85,11 @@ struct LibraryView: View {
         ContentUnavailableView {
             Label("No Projects Yet", systemImage: "square.split.bottomrightquarter")
         } description: {
-            Text("Open a demo home to look around. Room scanning arrives in the next version.")
+            Text("Scan your home, or open a demo home to look around.")
         } actions: {
-            Menu("Open a Demo Home") { demoButtons }
+            Button("New Project") { startNaming() }
                 .buttonStyle(.borderedProminent)
+            Menu("Open a Demo Home") { demoButtons }
         }
     }
 
