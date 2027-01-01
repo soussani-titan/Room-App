@@ -1,0 +1,120 @@
+# SpaceDraft: architecture
+
+## 1. The rule everything follows
+
+There is no Mac and no device in the development loop. So: **as much logic as possible lives in pure Swift that compiles and tests on Linux in seconds**, and the Apple-framework layer is kept thin.
+
+| Tier | Modules | May import | Tested by |
+|---|---|---|---|
+| **Pure** | SDCore, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
+| **Platform** | SDCapture, SDRender, SDAR, SDPlatformExport, SDDiagnostics, SDUIKit | Apple frameworks | macOS CI: compile, Simulator tests |
+| **App** | App | everything | Simulator UI tests, then your phone |
+
+Pure modules must not import `simd`, `CoreGraphics`, `RealityKit` or `UIKit`. The Linux CI job enforces this by failing to compile.
+
+Changes from the brief's module list: `SDConversion` becomes **SDSolve** (pure: square-up, calibration, room adjacency) plus a small RoomPlan adapter in SDCapture. **SDPlatformExport** holds PDF, PNG, video and printing.
+
+## 2. Data flow
+
+```
+RoomPlan / ARKit -> SDCapture adapter -> RawScan (immutable, archived)
+                                            |
+                                   SDSolve: clean, calibrate
+                                            v
+User edits -> Command -> SDCore.Project (single source of truth)
+                              |            |              |
+                       SDRender diff   SDPlan2D IR    SDExport
+                              |            |              |
+                       RealityKit     SVG/DXF/PDF   USDZ/OBJ/CSV/XLSX
+```
+
+- **RawScan is never changed.** Adjusted geometry is derived from raw data + measurements + user edits, so any solver improvement can be re-run on old scans.
+- **Every edit is a Command** with an inverse. That gives undo, the crash journal and AR/3D sync from one mechanism.
+- **Rendering is a function of the model.** A pure differ emits entity add/update/remove operations; the RealityKit side only applies them. The differ is tested on Linux.
+
+## 3. Domain model (SDCore)
+
+`Project > Floor > Room, Wall, Opening` and `Project > DesignVariant > Item, Finish, ConstructionPoint`. Variants share the building shell, so "Kitchen A vs B" does not duplicate walls.
+
+- Units: metres, `Double`. Right-handed, Y up, matching ARKit. Centimetres or inches only at the UI edge.
+- Walls are centre lines with thickness and two faces. RoomPlan reports surfaces, so thickness comes from paired faces of adjacent rooms, otherwise a flagged default.
+- Each face has **raw** position and planned **build-up**; finished = raw + build-up. Both are available to plans and builders.
+- Every dimension carries provenance: `scanned`, `calibrated`, `measured` or `manual`. This drives the "(estimated)" flag.
+- Stable UUIDs throughout. Snapping and export never depend on array order.
+
+## 4. Calibration (SDSolve)
+
+Minimise, over wall offsets and optional scale *s*:
+
+- measured distances (strong weight, from tape precision)
+- staying near the scanned position (weak, weighted by RoomPlan confidence)
+- near-parallel and near-perpendicular walls (only if square-up is on and within tolerance)
+- *s* fixed at 1 unless at least 3 measurements over long baselines agree on it
+
+Output: adjusted geometry, a residual per measurement, and a warning naming any measurement that conflicts with the others (usually a typo or wrong wall).
+
+## 5. Scanning (SDCapture)
+
+State machine: `idle > tracking > scanningRoom > processing > checkpointed > (next room | paused | merging) > done`, with recovery states for overheating, tracking loss and size limits. The state machine is pure and tested with scripted events.
+
+One `ARSession` is owned by the app and passed to RoomPlan. After each room, raw data, `CapturedRoom` and `ARWorldMap` are written before the next room can start. Resume relocalizes to the last map; if that fails, the new rooms are aligned manually.
+
+If merging fails, unmerged rooms are kept in shared coordinates and remain usable.
+
+## 6. Rendering (SDRender)
+
+- `RealityView` for dollhouse, walkthrough and AR. One scene builder, three camera modes.
+- Instancing via `MeshInstancesComponent` for repeated items, with one `MeshResource` per catalog item.
+- Cutaway: walls whose outward normal faces the camera are hidden, decided by a pure function.
+- Few shadow-casting lights; other fixtures contribute without shadows.
+- Stills and video through `RealityRenderer`, offscreen.
+- Simulator and CI: geometry and entity counts are asserted; pixels are not.
+
+## 7. Plans and exports
+
+`SDPlan2D` produces a **drawing display list**: lines, arcs, text, hatches and layers in real-world units. Backends:
+
+| Backend | Where |
+|---|---|
+| SVG, DXF R12 | Pure, snapshot-tested as text |
+| PDF, PNG, on-screen plan | Core Graphics, same display list |
+
+`SDExport` holds the USDZ, OBJ/MTL, GLB, CSV and XLSX writers, with one shared zip writer. CI on macOS additionally loads each generated USDZ in RealityKit.
+
+Export Studio is a pure planner (project + preset -> suggested sections + warnings) with a SwiftUI front end, so "suggest a kitchen section only if a kitchen exists" is unit-tested.
+
+## 8. Persistence (SDPersistence)
+
+`.spacedraft` is a directory package:
+
+```
+manifest.json      schema version, app version, ids
+project.json       current model
+journal.ndjson     commands since project.json was written
+versions/          labelled snapshots
+scan/<room>/       raw.json, captured.json
+maps/              world maps
+assets/ photos/ thumb.jpg
+```
+
+Save: append to the journal per command; every few seconds write `project.json` to a temp file, atomically replace, then truncate the journal. Launch: load, replay the journal, and fall back to the newest valid snapshot if anything fails to parse. Migrations are pure functions from version N to N+1, each with a frozen fixture.
+
+Backups are a zip of whole packages, restorable into a fresh install under any bundle ID.
+
+## 9. Concurrency
+
+Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh building and exporters are `Sendable` value-in, value-out functions run off the main actor, cancellable, reporting progress by `AsyncStream`. Capture delegates hop into the state machine in one place.
+
+## 10. CI
+
+| Workflow | Jobs |
+|---|---|
+| `ci.yml` (PR, main) | **core** (Linux: test all pure modules) / **app** (`macos-26`, Xcode 26.6: generate, Simulator tests, unsigned device build, IPA artifact) / **next** (`xcode-27`, compile only, non-blocking) |
+| `release.yml` | On `v*` tag **or manual dispatch** with a version (creates the tag itself, in case tags cannot be pushed from the cloud session) |
+| `assets.yml` | Linux Blender pipeline, then macOS USDZ load check |
+
+Third-party actions are pinned by commit SHA. Workflows get read-only tokens, except release.
+
+## 11. Privacy
+
+No analytics and no network calls except user-started pack downloads. Logs contain no geometry, names or location. Diagnostics include project data only through an explicit switch that is off by default.

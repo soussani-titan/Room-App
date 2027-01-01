@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+DerivedData/
+*.xcodeproj
+*.ipa
+# Real homes never go in a public repo
+*.spacedraft
+*.spacedraft/
+diagnostics*.zip
+*.worldmap
