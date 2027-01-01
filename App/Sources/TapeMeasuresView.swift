@@ -4,7 +4,7 @@ import SDSolve
 import SDUIKit
 import SwiftUI
 
-/// Everything measured by hand on a floor, and how well the scan matched it.
+/// Everything measured by hand on a floor, and how well the plan matched it.
 struct TapeMeasuresView: View {
     let session: ProjectSession
     let floorID: Floor.ID
@@ -20,7 +20,7 @@ struct TapeMeasuresView: View {
                     ContentUnavailableView(
                         "No Tape Measures Yet", systemImage: "ruler",
                         description: Text(
-                            "Measure one long side of each room, tap that wall on the plan and enter the length. The scan is corrected to match."
+                            "Measure one long side of each room, tap that wall on the plan and enter the length. The plan is corrected to match."
                         ))
                 }
             }
@@ -52,10 +52,10 @@ struct TapeMeasuresView: View {
                         .foregroundStyle(.red)
                     }
                     Text(
-                        "Where you measured, the scan was off by about \(units.smallLength(result.typicalScanError)). Expect about the same everywhere else."
+                        "Where you measured, the plan was off by about \(units.smallLength(result.typicalScanError)). Expect about the same everywhere else."
                     )
                     if result.scale != 1 {
-                        Text("The whole scan was slightly too small or too large. That was corrected too.")
+                        Text("The whole plan was slightly too small or too large. That was corrected too.")
                     }
                 }
             }
@@ -71,7 +71,7 @@ struct TapeMeasuresView: View {
                     Text("Off by \(units.smallLength(abs(fit.misfit))) from the others")
                         .font(.footnote).foregroundStyle(.red)
                 } else {
-                    Text("Scan: \(show(fit.scanned, measurement))").font(.footnote)
+                    Text("Before: \(show(fit.scanned, measurement))").font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }

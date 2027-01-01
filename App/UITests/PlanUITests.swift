@@ -53,7 +53,7 @@ final class PlanUITests: XCTestCase {
 
         app.buttons["Plan Options"].tap()
         app.buttons["Tape Measures"].tap()
-        XCTAssertTrue(text(app, containing: "the scan was off by about").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "the plan was off by about").waitForExistence(timeout: 5))
         sleep(1)
         capture("tape-measures")
         app.buttons["Done"].tap()

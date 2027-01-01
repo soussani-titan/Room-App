@@ -11,14 +11,20 @@ struct ProjectView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var session: ProjectSession?
     @State private var visibleFloor: Floor.ID?
-    @State private var showsRooms = false
-    @State private var isScanning = false
+    @State private var sheet: Sheet?
+    @State private var scan: ScanRequest?
+    /// Waits for a sheet to close.
+    @State private var nextScan: ScanRequest?
     @State private var scanState = ScanState.none
-    @State private var confirmsRescan = false
-    @State private var showsTapeMeasures = false
+    @State private var isWalking = false
     @State private var mode = Mode.model
     @State private var editor = PlanEditor()
     @State private var planOptions = PlanCanvas.Options()
+    @State private var showsFloorBelow = false
+    /// What the room being drawn will be.
+    @State private var drawnType = RoomType.other
+    /// The floor of a home that is being drawn from nothing. Saved with its first room.
+    @State private var newFloor: Floor?
 
     /// Zero while no card is shown.
     @State private var cardHeight: CGFloat = 0
@@ -26,11 +32,23 @@ struct ProjectView: View {
     private enum Mode { case model, plan }
     private enum ScanState { case none, unfinished, finished }
 
+    private struct ScanRequest: Identifiable {
+        let id = UUID()
+        /// Nil to look for new rooms.
+        var room: Room?
+    }
+
+    private enum Sheet: Identifiable {
+        case rooms, tapeMeasures, versions
+        case wall(Room.ID, Wall.ID?)
+        var id: String { "\(self)" }
+    }
+
     var body: some View {
         Group {
             if let session {
-                if session.project.building.isEmpty {
-                    empty
+                if session.project.building.isEmpty, newFloor == nil {
+                    empty(session)
                 } else {
                     home(session)
                 }
@@ -46,27 +64,32 @@ struct ProjectView: View {
             visibleFloor = session?.project.building.floors.first?.id
             refreshScanState()
         }
-        .fullScreenCover(isPresented: $isScanning, onDismiss: refreshScanState) {
+        .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
-                ScanScreen(store: session.scan) { building in
-                    session.finishScan(with: building)
-                    visibleFloor = session.project.building.floors.first?.id
+                ScanScreen(store: session.scan, home: session.project.building, replacing: request.room) {
+                    session.finishScan(with: $0, $1)
+                    let floors = session.project.building.floors
+                    if !floors.contains(where: { $0.id == visibleFloor }) { visibleFloor = floors.first?.id }
                 }
             }
+        }
+        .fullScreenCover(isPresented: $isWalking) {
+            if let session { WalkScreen(building: session.project.building, floor: visibleFloor) }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .onDisappear { session?.flush() }
     }
 
     private func refreshScanState() {
-        guard let scan = session?.scan, !scan.parts().isEmpty else {
+        guard let scan = session?.scan, !scan.parts().isEmpty || scan.built?.isForNewHome == true else {
             scanState = .none
             return
         }
-        scanState = scan.isUnfinished ? .unfinished : .finished
+        let startsOver = scan.built?.isForNewHome == true
+        scanState = scan.isUnfinished || startsOver ? .unfinished : .finished
     }
 
-    @ViewBuilder private var empty: some View {
+    @ViewBuilder private func empty(_ session: ProjectSession) -> some View {
         if ScanScreen.isSupported {
             ContentUnavailableView {
                 Label("Ready to Scan", systemImage: "camera.metering.matrix")
@@ -75,19 +98,37 @@ struct ProjectView: View {
                     "Turn on the lights and open the inside doors. On bare walls, a few strips of tape help the phone keep its position."
                 )
             } actions: {
-                Button(scanState == .unfinished ? "Continue Scan" : "Scan Home") { isScanning = true }
+                Button(scanState == .unfinished ? "Continue Scan" : "Scan Home") { scan = .init() }
                     .buttonStyle(.borderedProminent)
+                otherStarts(session)
             }
         } else {
-            ContentUnavailableView(
-                "Scanning Needs LiDAR", systemImage: "square.dashed",
-                description: Text("This iPhone has no LiDAR sensor. You can still open the demo homes."))
+            ContentUnavailableView {
+                Label("Scanning Needs LiDAR", systemImage: "square.dashed")
+            } description: {
+                Text("This iPhone has no LiDAR sensor. You can draw your home instead.")
+            } actions: {
+                otherStarts(session)
+            }
         }
+    }
+
+    @ViewBuilder private func otherStarts(_ session: ProjectSession) -> some View {
+        Button("Draw Plan") {
+            newFloor = Floor(name: Building().floorName(at: 0))
+            mode = .plan
+            draw(.other)
+        }
+        if session.canUndo { Button("Undo") { session.undo() } }
     }
 
     /// The floor on the plan, which can only show one at a time.
     private func planFloor(_ building: Building) -> Floor? {
-        building.floors.first { $0.id == visibleFloor } ?? building.floors.first
+        building.floors.first { $0.id == visibleFloor } ?? building.floors.first ?? newFloor
+    }
+
+    private func floorBelow(_ floor: Floor, in building: Building) -> Floor? {
+        showsFloorBelow || editor.tool == .moveFloor ? building.floor(below: floor.id) : nil
     }
 
     private func home(_ session: ProjectSession) -> some View {
@@ -96,6 +137,7 @@ struct ProjectView: View {
             if mode == .plan, let floor = planFloor(building) {
                 PlanCanvas(
                     floor: floor, editor: $editor, options: planOptions,
+                    underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
                     onEdit: { session.commit($0) })
             } else {
@@ -104,37 +146,80 @@ struct ProjectView: View {
         }
         .ignoresSafeArea()
         .safeAreaInset(edge: .bottom) { controls(session) }
-        .onChange(of: building) { if let floor = planFloor(building) { editor.refresh(for: floor) } }
-        .onChange(of: visibleFloor) { editor.select(nil) }
+        .onChange(of: building) {
+            // Undo can take the visible floor away.
+            if let id = visibleFloor, !building.floors.contains(where: { $0.id == id }) {
+                visibleFloor = building.floors.first?.id
+            }
+            if let floor = planFloor(building) { editor.refresh(for: floor) }
+        }
+        .onChange(of: visibleFloor) { if let floor = planFloor(building) { editor.refresh(for: floor) } }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Rooms", systemImage: "list.bullet") { showsRooms = true }
+                Button("Rooms", systemImage: "list.bullet") { sheet = .rooms }
             }
-            // Only homes with their own scan: in a demo home, new rooms have nothing to line up with.
+            // Only homes with their own scan: elsewhere, new rooms have nothing to line up with.
             if scanState != .none, ScanScreen.isSupported {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(
                         scanState == .unfinished ? "Continue Scan" : "Add Rooms",
                         systemImage: "camera.metering.matrix"
-                    ) { confirmsRescan = true }
+                    ) { scan = .init() }
                 }
             }
         }
-        .confirmationDialog("Scan More Rooms?", isPresented: $confirmsRescan, titleVisibility: .visible) {
-            Button("Scan") { isScanning = true }
-        } message: {
-            Text(
-                "The home is then built from the scan again. Room names stay, but moved walls, edited doors and tape measures are lost."
-            )
-        }
-        .sheet(isPresented: $showsRooms) {
-            RoomListView(session: session).presentationDetents([.medium, .large])
-        }
-        .sheet(isPresented: $showsTapeMeasures) {
-            if let floor = planFloor(building) {
-                TapeMeasuresView(session: session, floorID: floor.id).presentationDetents([.medium, .large])
+        .sheet(item: $sheet, onDismiss: startNextScan) { sheet in
+            switch sheet {
+            case .rooms:
+                RoomListView(session: session, onRescan: rescan, onShowFloor: show)
+                    .presentationDetents([.medium, .large])
+            case .versions: VersionsView(session: session).presentationDetents([.medium, .large])
+            case .tapeMeasures:
+                if let floor = planFloor(building) {
+                    TapeMeasuresView(session: session, floorID: floor.id)
+                        .presentationDetents([.medium, .large])
+                }
+            case .wall(let id, let wall):
+                if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
+                    WallSheet(floor: floor, room: room, wall: wall)
+                }
             }
         }
+    }
+
+    /// Nil when a room can't be scanned again: the phone must be able to find its position, and
+    /// earlier rooms must be in the home already.
+    private var rescan: ((Room) -> Void)? {
+        guard ScanScreen.isSupported, scanState == .finished, session?.scan.hasWorldMap == true else {
+            return nil
+        }
+        return { room in
+            if sheet == nil {
+                scan = .init(room: room)
+            } else {
+                nextScan = .init(room: room)
+                sheet = nil
+            }
+        }
+    }
+
+    private func startNextScan() {
+        scan = nextScan
+        nextScan = nil
+    }
+
+    private func show(_ floor: Floor.ID?) {
+        visibleFloor = floor
+        // In 3D there is nothing to see of an empty floor.
+        if let floor, session?.floor(floor)?.walls.isEmpty == true {
+            mode = .plan
+            showsFloorBelow = true
+        }
+    }
+
+    private func draw(_ type: RoomType) {
+        drawnType = type
+        editor.use(.drawRoom)
     }
 
     private func controls(_ session: ProjectSession) -> some View {
@@ -149,23 +234,21 @@ struct ProjectView: View {
                         if !Task.isCancelled { session.notice = nil }
                     }
             }
-            if mode == .plan, editor.isMeasuring {
-                banner(
-                    editor.ruler?.end == nil
-                        ? "Tap two points to measure between them." : "Drag an end, or tap to start again.",
-                    isWarning: false)
-            }
+            if mode == .plan, let hint { banner(hint, isWarning: false) }
             if mode == .plan, let floor = planFloor(session.project.building), editor.selection != nil {
                 if editor.preview == nil {  // Out of the way while something is being dragged.
-                    PlanCard(session: session, floor: floor, editor: $editor)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            cardHeight = $0
-                        }
-                        .onDisappear { cardHeight = 0 }
+                    PlanCard(
+                        session: session, floor: floor, editor: $editor, onRescan: rescan,
+                        onShowWall: { sheet = .wall($0, $1) }
+                    )
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        cardHeight = $0
+                    }
+                    .onDisappear { cardHeight = 0 }
                 }
-            } else if floors.count > 1 {
+            } else if floors.count > 1, !isDrawing {
                 Picker("Floor", selection: $visibleFloor) {
                     ForEach(floors) { Text($0.name).tag(Floor.ID?.some($0.id)) }
                     if mode == .model { Text("All").tag(Floor.ID?.none) }
@@ -173,11 +256,41 @@ struct ProjectView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
             }
-            toolbar(session)
+            if isDrawing, let floor = planFloor(session.project.building) {
+                DrawingTools(session: session, floor: floor, editor: $editor, type: drawnType) { saved in
+                    if let saved { visibleFloor = saved }
+                    newFloor = nil
+                }
+            } else {
+                toolbar(session)
+            }
         }
         .padding(.bottom, 8)
         .animation(.snappy, value: editor.selection)
         .animation(.snappy, value: session.notice)
+    }
+
+    /// True while the plan's usual buttons make way for those of a tool.
+    private var isDrawing: Bool {
+        mode == .plan && (editor.tool == .drawRoom || editor.tool == .moveFloor)
+    }
+
+    private var hint: String? {
+        switch editor.tool {
+        case .select: nil
+        case .measure:
+            editor.ruler?.end == nil
+                ? "Tap two points to measure between them." : "Drag an end, or tap to start again."
+        case .drawRoom:
+            if editor.sketch.isClosed {
+                "Add this, or drag to draw it again."
+            } else if editor.sketch.corners.isEmpty {
+                "Drag to draw a rectangle, or tap each corner of the room."
+            } else {
+                "Tap the next corner. Tap the first one again to finish."
+            }
+        case .moveFloor: "Drag this floor until it sits right on the one below."
+        }
     }
 
     private func toolbar(_ session: ProjectSession) -> some View {
@@ -199,10 +312,15 @@ struct ProjectView: View {
                         .disabled(!session.canUndo)
                     Button("Redo", systemImage: "arrow.uturn.forward") { session.redo() }
                         .disabled(!session.canRedo)
-                    if mode == .plan {
-                        Button("Measure", systemImage: "ruler") { editor.setMeasuring(!editor.isMeasuring) }
-                            .tint(editor.isMeasuring ? Color.accentColor : nil)
-                            .accessibilityAddTraits(editor.isMeasuring ? .isSelected : [])
+                    if mode == .model {
+                        Button("Walk Through", systemImage: "figure.walk") { isWalking = true }
+                        modelMenu
+                    } else {
+                        Button("Measure", systemImage: "ruler") {
+                            editor.use(editor.isMeasuring ? .select : .measure)
+                        }
+                        .tint(editor.isMeasuring ? Color.accentColor : nil)
+                        .accessibilityAddTraits(editor.isMeasuring ? .isSelected : [])
                         planMenu(session)
                     }
                 }
@@ -214,12 +332,35 @@ struct ProjectView: View {
     }
 
     private func planMenu(_ session: ProjectSession) -> some View {
-        Menu("Plan Options", systemImage: "ellipsis") {
-            Button("Tape Measures", systemImage: "ruler") { showsTapeMeasures = true }
-            Button("Straighten Walls", systemImage: "square.dashed") { straighten(session) }
-            Toggle("Finished Sizes", isOn: $planOptions.finished)
-            Toggle("Show Lengths", isOn: $planOptions.showsDimensions)
+        let building = session.project.building
+        let below = planFloor(building).flatMap { building.floor(below: $0.id) }
+        return Menu("Plan Options", systemImage: "ellipsis") {
+            Section {
+                Button("Draw Room", systemImage: "plus.rectangle") { draw(.other) }
+                Button("Draw Balcony", systemImage: "sun.max") { draw(.balcony) }
+            }
+            Section {
+                Button("Tape Measures", systemImage: "ruler") { sheet = .tapeMeasures }
+                Button("Straighten Walls", systemImage: "square.dashed") { straighten(session) }
+                if let below {
+                    Button("Line Up With Floor Below", systemImage: "square.2.layers.3d") {
+                        editor.use(.moveFloor, below: below)
+                    }
+                }
+            }
+            Section {
+                Toggle("Finished Sizes", isOn: $planOptions.finished)
+                Toggle("Show Lengths", isOn: $planOptions.showsDimensions)
+                if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
+            }
+            versionsButton
         }
+    }
+
+    private var modelMenu: some View { Menu("More", systemImage: "ellipsis") { versionsButton } }
+
+    private var versionsButton: some View {
+        Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
     }
 
     private func straighten(_ session: ProjectSession) {
@@ -241,65 +382,5 @@ struct ProjectView: View {
             .background(.regularMaterial, in: .rect(cornerRadius: 18))
             .padding(.horizontal)
             .transition(.opacity)
-    }
-}
-
-struct RoomListView: View {
-    let session: ProjectSession
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.units) private var units
-    @State private var renaming: Room?
-    @State private var name = ""
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(session.project.building.floors) { floor in
-                    Section(floor.name) {
-                        ForEach(floor.rooms) { room in row(room, in: floor) }
-                    }
-                }
-                Section {
-                    LabeledContent("Total", value: units.area(session.project.building.area))
-                } footer: {
-                    Text("Areas are estimates. Measure on site before ordering.")
-                }
-            }
-            .navigationTitle("Rooms")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .alert("Rename Room", isPresented: .init(presenting: $renaming), presenting: renaming) { room in
-                TextField("Name", text: $name)
-                Button("Cancel", role: .cancel) {}
-                Button("Rename") {
-                    if let name = Project.validatedName(name) { session.apply(.renameRoom(room.id, name)) }
-                }
-            }
-        }
-    }
-
-    private func row(_ room: Room, in floor: Floor) -> some View {
-        Menu {
-            Button("Rename", systemImage: "pencil") {
-                name = room.name
-                renaming = room
-            }
-            Picker(
-                "Room Type",
-                selection: .init(get: { room.type }, set: { session.apply(.setRoomType(room.id, $0)) })
-            ) {
-                ForEach(RoomType.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
-            }
-            .pickerStyle(.menu)
-        } label: {
-            HStack {
-                Label(room.name, systemImage: room.type.symbol)
-                Spacer()
-                Text(units.area(floor.area(of: room))).foregroundStyle(.secondary)
-            }
-            .contentShape(.rect)
-        }
-        .tint(.primary)
-        .accessibilityHint("Rename or change the room type")
     }
 }

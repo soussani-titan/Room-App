@@ -128,6 +128,38 @@ final class AppModel {
         }
     }
 
+    /// One project as a file that can be sent to another phone.
+    func exportFile(of project: Project) async -> URL? {
+        guard let store else { return nil }
+        let name = project.name.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(
+            separator: "-")
+        let url = URL.temporaryDirectory.appending(path: "\(name).\(ProjectStore.packageExtension)")
+        do {
+            try await Self.write(Backup(store: store), only: [project.id], to: url)
+            return url
+        } catch {
+            report(error, "The project file could not be created.")
+            return nil
+        }
+    }
+
+    /// Opens a project file, a backup, or a project's folder in Files.
+    /// - Returns: the project to show, when there is exactly one.
+    func open(_ url: URL) async -> Project.ID? {
+        if let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+            projects.contains(where: { $0.id == id })
+        {
+            return id
+        }
+        let summary = await restoreBackup(from: url)
+        // iOS leaves a copy of files that come from other apps.
+        let inbox = URL.documentsDirectory.appending(path: "Inbox").standardizedFileURL.path
+        if url.standardizedFileURL.path.hasPrefix(inbox + "/") {
+            try? FileManager.default.removeItem(at: url)
+        }
+        return summary?.projects.count == 1 ? summary?.projects.first : nil
+    }
+
     func restoreBackup(from url: URL) async -> Backup.RestoreSummary? {
         guard let store else { return nil }
         defer { reload() }
@@ -136,17 +168,19 @@ final class AppModel {
             Log.info(.storage, "Backup restored: \(summary)")
             return summary
         } catch Backup.BackupError.notABackup {
-            errorMessage = "That file isn't a SpaceDraft backup."
+            errorMessage = "That file isn't a SpaceDraft project or backup."
         } catch Backup.BackupError.newerFormat {
-            errorMessage = "That backup was made by a newer version of SpaceDraft."
+            errorMessage = "That file was made by a newer version of SpaceDraft."
         } catch {
-            report(error, "The backup could not be read.")
+            report(error, "The file could not be read.")
         }
         return nil
     }
 
-    @concurrent private static func write(_ backup: Backup, to url: URL) async throws {
-        try backup.write(to: url)
+    @concurrent private static func write(_ backup: Backup, only ids: Set<UUID>? = nil, to url: URL)
+        async throws
+    {
+        try backup.write(ids, to: url)
     }
 
     @concurrent private static func restore(
