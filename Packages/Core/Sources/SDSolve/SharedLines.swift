@@ -117,15 +117,23 @@ struct SharedLines {
         case (nil, let below?): position = below + half
         case (nil, nil): position = 0
         }
-        func usual(_ distances: [Double]) -> Double {
-            max(distances.sorted().dropFirst(distances.count / 2).first ?? half, thinnestWall / 2)
+        // Only real walls say anything about thickness; an open stretch has none.
+        func seen(_ sign: Double) -> Double? {
+            let distances = edges.filter { $0.height != nil && $0.direction.dot(direction) * sign > 0 }
+                .map { (normal.dot($0.middle) - position) * sign }.sorted()
+            return distances.isEmpty ? nil : max(distances[distances.count / 2], thinnestWall / 2)
         }
+        // A side nobody saw: assume the whole wall has the default thickness.
+        func unseen(opposite: Double?) -> Double {
+            max(defaultThickness - (opposite ?? defaultThickness / 2), thinnestWall / 2)
+        }
+        let (above, below) = (seen(1), seen(-1))
         let center = edges.reduce(PlanPoint.zero) { $0 + $1.middle } / Double(edges.count)
         return Line(
             point: direction * direction.dot(center) + normal * position, direction: direction,
             usual: [
-                .positive: usual(positive.map { $0 - position }),
-                .negative: usual(negative.map { position - $0 }),
+                .positive: above ?? unseen(opposite: below),
+                .negative: below ?? unseen(opposite: above),
             ])
     }
 }

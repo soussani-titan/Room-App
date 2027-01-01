@@ -196,3 +196,14 @@ func driftingScansKeepRoomSizesAndLayout(demo: DemoHome, seed: Int) throws {
     #expect(new.floors[0].rooms.map(\.name) == ["Den", "Kitchen", "Bathroom"])
     #expect(new.floors[0].rooms[0].type == .office)
 }
+
+@Test func wallsSeenFromOneSideGetTheDefaultThickness() throws {
+    // The bathroom behind the living area's side wall wasn't scanned. The kitchen's open side
+    // lies on the same line and must not make that wall thin.
+    let scans = Array(SimulatedScan().rooms(of: home(.studio)).prefix(2))
+    let floor = HomeAssembler().assemble(scans).building.floors[0]
+    let exterior = floor.exteriorSides()
+    let walls = floor.walls.filter { $0.kind == .solid && exterior[$0.id] != nil }
+    #expect(!walls.isEmpty)
+    for wall in walls { #expect(abs(wall.thickness - 0.3) < 0.01, "\(wall.start) to \(wall.end)") }
+}
