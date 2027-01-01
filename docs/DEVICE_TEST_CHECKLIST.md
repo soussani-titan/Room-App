@@ -1,6 +1,22 @@
-# Device checklist: 0.4.0
+# Device checklist: 0.4.1
 
-If you have time for only one thing, do the home scan below. The Device Lab (end of this page) still matters for AR.
+If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.4.1: your design in the real home (15 minutes)
+
+You need a home you scanned or drew to size, with some furniture in it. Be in that home.
+
+1. First open a demo home in **3D**, go back, then open your own home and tap the **AR cube**. **Is the camera picture there?** If the background is black or empty, stop and tell me: other apps have this problem after a 3D view.
+2. Walk slowly and point the phone at the walls, in two rooms. Does the design appear by itself? **Is it in the right place, and not turned around?** Note the number after "Walls fit within".
+3. Walk through every room and come back. Does the furniture stay where it was, or does it slide? By how much, roughly?
+4. Hold your hand, then a real chair, in front of a virtual sofa. Is the sofa hidden behind it? Look through a doorway: is furniture in other rooms hidden by the walls?
+5. Drag a sofa along the real wall. Add a chair from the catalog: does it appear where you look?
+6. **...** > **Place Again With Corners**. Aim at the marked corners. Was it clear which corner was meant?
+7. **Measure** something you can check with a tape, once along a wall and once in height. Write down both numbers.
+8. Close AR and open it again in the same room. Is it faster the second time?
+9. **...** > **Finished Home**: do floor and walls sit on the real ones?
+
+Report: steps 1, 2, 3 and 7 above all, plus Settings > Prepare Diagnostics.
 
 ## New in 0.4.0: furniture (10 minutes)
 

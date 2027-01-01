@@ -102,7 +102,16 @@ Export Studio is a pure planner (project + preset -> suggested sections + warnin
 - `ItemEditor` is the furniture counterpart of `PlanEditor`, and the plan and the 3D view share it. Items change in a preview and are saved when the finger lifts.
 - `ItemFollower` puts furniture back against its wall after the walls changed.
 
-## 9. Persistence (SDPersistence)
+## 9. AR (SDSolve, SDAR)
+
+`HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.
+
+- `HomeAligner` (SDSolve) finds placements from the walls ARKit has detected. It keeps only those where no seen wall contradicts the plan, and treats wall pieces in one line as one wall, so a long wall isn't counted as two proofs.
+- `PlacementGuide` (SDSolve) is the state machine: looking, asking, pointing at corners, placed. Once placed, it follows drift in small steps and notices when a saved map put the home in the wrong place. Both are pure and tested with made-up walks through the demo homes.
+- `ARDriver` (SDAR) is the thin part that needs a phone: session, planes, rays, world map. `SimulatedARDriver` plays a bare home somewhere else and turned, so UI tests can go through the whole flow.
+- `DesignOverlay` shows the design in one of three looks. Invisible walls from the plan hide what is in other rooms.
+
+## 10. Persistence (SDPersistence)
 
 `.spacedraft` is a directory package:
 
@@ -114,7 +123,7 @@ versions/<id>/     project.json, version.json
 scan/<part>/       raw.json, captured.json, room.json, part.json
 scan/finished      present once the home was built from all parts
 scan/home.json     which parts it was built from, and how it looked then
-maps/              world maps
+maps/              world maps of the scan, and design.worldmap with design.json for AR
 assets/ photos/ thumb.jpg
 ```
 
@@ -122,11 +131,11 @@ Save: append each edit to the journal and sync it; two seconds after editing pau
 
 Backups are a zip of whole packages, and a shared project is the same with one package. Both are restorable into a fresh install under any bundle ID.
 
-## 10. Concurrency
+## 11. Concurrency
 
 Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh building and exporters are `Sendable` value-in, value-out functions run off the main actor, cancellable, reporting progress by `AsyncStream`. Capture delegates hop into the state machine in one place.
 
-## 11. CI
+## 12. CI
 
 | Workflow | Jobs |
 |---|---|
@@ -137,6 +146,6 @@ Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh 
 
 Third-party actions are pinned by commit SHA. Workflows get read-only tokens, except release.
 
-## 12. Privacy
+## 13. Privacy
 
 No analytics and no network calls except user-started pack downloads. Logs contain no geometry, names or location. Diagnostics include project data only through an explicit switch that is off by default.
