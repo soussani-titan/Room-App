@@ -1,7 +1,7 @@
 {
   "colors": [{
     "idiom": "universal",
-    "color": { "color-space": "srgb", "components": { "red": "0.13", "green": "0.42", "blue": "0.45", "alpha": "1" } }
+    "color": { "color-space": "srgb", "components": { "red": "0.130", "green": "0.420", "blue": "0.450", "alpha": "1.000" } }
   }],
   "info": { "author": "xcode", "version": 1 }
 }
