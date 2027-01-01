@@ -182,7 +182,9 @@ public struct ProjectStore: Sendable {
     /// Removes projects deleted more than 30 days ago. One without a readable date is kept.
     public func purgeExpired(now: Date = Date()) throws {
         for package in try Self.packages(in: trash) {
-            if let date = Self.deletionDate(package), now.timeIntervalSince(date) > Self.deletedProjectLifetime {
+            if let date = Self.deletionDate(package),
+                now.timeIntervalSince(date) > Self.deletedProjectLifetime
+            {
                 try FileManager.default.removeItem(at: package)
             }
         }

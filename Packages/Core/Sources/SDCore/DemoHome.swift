@@ -55,7 +55,9 @@ public enum DemoHome: String, CaseIterable, Sendable, Identifiable {
                 .init("Kitchen", .kitchen, x: 4.6...7.6, y: 0...3),
                 .init("Bedroom", .bedroom, x: 7.6...11, y: 0...4.4),
                 // L-shaped hallway.
-                .init("Hallway", .hallway, [[4.6, 3], [7.6, 3], [7.6, 6.2], [6.2, 6.2], [6.2, 4.4], [4.6, 4.4]]),
+                .init(
+                    "Hallway", .hallway,
+                    [[4.6, 3], [7.6, 3], [7.6, 6.2], [6.2, 6.2], [6.2, 4.4], [4.6, 4.4]]),
                 .init("Second Bedroom", .kids, x: 7.6...11, y: 4.4...7.6),
                 .init("Bathroom", .bathroom, [[3.6, 4.4], [6.2, 4.4], [6.2, 7.6], [3.6, 7.6]]),
                 .init("Entry", .hallway, x: 6.2...7.6, y: 6.2...7.6),

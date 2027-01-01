@@ -6,8 +6,11 @@ import SDExport
 ///
 /// They restore under any bundle ID, because changing the signing method or Apple ID
 /// can leave the app with an empty container.
-public struct Backup {
-    public enum BackupError: Error, Equatable { case notABackup, newerFormat(Int) }
+public struct Backup: Sendable {
+    public enum BackupError: Error, Equatable {
+        case notABackup
+        case newerFormat(Int)
+    }
 
     public struct RestoreSummary: Sendable, Equatable {
         public var added = 0

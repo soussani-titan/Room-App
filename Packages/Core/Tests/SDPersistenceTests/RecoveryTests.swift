@@ -7,7 +7,9 @@ import Testing
 
 private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 
-private func rename(_ name: String, _ project: inout Project, in store: ProjectStore, at seconds: Double) throws {
+private func rename(_ name: String, _ project: inout Project, in store: ProjectStore, at seconds: Double)
+    throws
+{
     let edit = Edit.renameProject(name)
     project.apply(edit, at: date(seconds))
     try store.append(edit, to: project)
@@ -159,7 +161,8 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
         try hostile.add("\(UUID().uuidString).spacedraft/../../escaped.txt", data: Data("x".utf8))
         try hostile.finish()
         #expect(try Backup(store: store).restore(from: file) == .init())
-        #expect(try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() == ["bad.zip", "store"])
+        #expect(
+            try FileManager.default.subpathsOfDirectory(atPath: root.path).sorted() == ["bad.zip", "store"])
     }
 }
 

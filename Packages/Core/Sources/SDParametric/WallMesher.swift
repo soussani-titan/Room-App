@@ -32,7 +32,8 @@ enum WallMesher {
         let full: [Band] = [0...wall.height]
         var columns: [Column] = []
         var previous = Cut(
-            positive: footprint.start.positive, negative: footprint.start.negative, node: footprint.start.node)
+            positive: footprint.start.positive, negative: footprint.start.negative, node: footprint.start.node
+        )
         for opening in wall.openings.sorted(by: { $0.center < $1.center }) {
             let from = max(opening.center - opening.width / 2, firstFree)
             let to = min(opening.center + opening.width / 2, lastFree)
@@ -67,7 +68,9 @@ enum WallMesher {
         }
         func addEnd(_ cut: Cut, outward: PlanPoint, bands: [Band]) {
             for band in bands {
-                for (a, b) in [(cut.positive, cut.node ?? cut.negative), (cut.node ?? cut.negative, cut.negative)] {
+                for (a, b) in [
+                    (cut.positive, cut.node ?? cut.negative), (cut.node ?? cut.negative, cut.negative),
+                ] {
                     let perpendicular = (b - a).normalized.perpendicular
                     addVertical(
                         a, b, band, normal: perpendicular.dot(outward) >= 0 ? perpendicular : -perpendicular)
@@ -77,8 +80,10 @@ enum WallMesher {
 
         for (index, column) in columns.enumerated() {
             let outline =
-                [column.from.positive, column.to.positive, column.to.node, column.to.negative,
-                    column.from.negative, column.from.node].compactMap(\.self)
+                [
+                    column.from.positive, column.to.positive, column.to.node, column.to.negative,
+                    column.from.negative, column.from.node,
+                ].compactMap(\.self)
             for band in column.solid {
                 addVertical(column.from.positive, column.to.positive, band, normal: positiveNormal)
                 addVertical(column.from.negative, column.to.negative, band, normal: -positiveNormal)

@@ -10,6 +10,7 @@ import SDPersistence
 @Observable
 final class AppModel {
     private(set) var projects: [Project] = []
+    private(set) var deleted: [ProjectStore.DeletedProject] = []
     private(set) var unreadableCount = 0
     var errorMessage: String?
 
@@ -29,7 +30,22 @@ final class AppModel {
             Log.error(.storage, "Cannot open project folder: \(error)")
         }
         Log.info(.app, "Launched \(DeviceEnvironment.appVersion) \(DeviceEnvironment.commit)")
+        perform("Old deleted projects could not be cleared.") { try $0.purgeExpired() }
+    }
+
+    /// Runs a storage change, then reloads. Returns false and tells the user if it fails.
+    @discardableResult
+    private func perform(_ failure: String, _ action: (ProjectStore) throws -> Void) -> Bool {
+        guard let store else { return false }
+        var succeeded = true
+        do {
+            try action(store)
+        } catch {
+            succeeded = false
+            report(error, failure)
+        }
         reload()
+        return succeeded
     }
 
     func reload() {
@@ -38,28 +54,107 @@ final class AppModel {
             let listing = try store.list()
             projects = listing.projects
             unreadableCount = listing.unreadable.count
+            deleted = try store.deletedProjects()
         } catch {
             report(error, "Your projects could not be loaded.")
         }
     }
 
-    func createProject(named rawName: String) {
-        guard let store, let name = Project.validatedName(rawName) else { return }
-        do {
-            try store.save(Project(name: name))
-            reload()
-        } catch {
-            report(error, "The project could not be saved.")
+    /// Returns the new project's id, or nil when the name is empty or saving failed.
+    @discardableResult
+    func createProject(named rawName: String) -> Project.ID? {
+        guard let name = Project.validatedName(rawName) else { return nil }
+        return add(Project(name: name))
+    }
+
+    @discardableResult
+    func open(_ demo: DemoHome) -> Project.ID? { add(demo.makeProject()) }
+
+    private func add(_ project: Project) -> Project.ID? {
+        perform("The project could not be saved.") { try $0.save(project) } ? project.id : nil
+    }
+
+    func duplicate(_ project: Project) {
+        perform("The project could not be duplicated.") {
+            try $0.save($0.load(project.id).copy(named: "\(project.name) Copy"))
+        }
+    }
+
+    func rename(_ project: Project, to rawName: String) {
+        guard let name = Project.validatedName(rawName), name != project.name else { return }
+        perform("The project could not be renamed.") {
+            var current = try $0.load(project.id)
+            let edit = Edit.renameProject(name)
+            current.apply(edit, at: .now)
+            try $0.append(edit, to: current)
         }
     }
 
     func delete(_ project: Project) {
+        perform("The project could not be deleted.") { try $0.delete(project.id) }
+    }
+
+    func restore(_ id: Project.ID) {
+        perform("The project could not be restored.") { try $0.restore(id) }
+    }
+
+    func deletePermanently(_ id: Project.ID) {
+        perform("The project could not be deleted.") { try $0.deletePermanently(id) }
+    }
+
+    func session(for id: Project.ID) -> ProjectSession? {
+        guard let store else { return nil }
         do {
-            try store?.delete(project.id)
-            reload()
+            return ProjectSession(project: try store.load(id), store: store)
         } catch {
-            report(error, "The project could not be deleted.")
+            report(error, "The project could not be opened.")
+            return nil
         }
+    }
+
+    // MARK: Backup
+
+    func makeBackup() async -> URL? {
+        guard let store else { return nil }
+        let date = Date.now.formatted(.iso8601.year().month().day())
+        let url = URL.temporaryDirectory.appending(path: "SpaceDraft Backup \(date).zip")
+        do {
+            try await Self.write(Backup(store: store), to: url)
+            Log.info(.storage, "Backup created")
+            return url
+        } catch {
+            report(error, "The backup could not be created.")
+            return nil
+        }
+    }
+
+    func restoreBackup(from url: URL) async -> Backup.RestoreSummary? {
+        guard let store else { return nil }
+        defer { reload() }
+        do {
+            let summary = try await Self.restore(Backup(store: store), from: url)
+            Log.info(.storage, "Backup restored: \(summary)")
+            return summary
+        } catch Backup.BackupError.notABackup {
+            errorMessage = "That file isn't a SpaceDraft backup."
+        } catch Backup.BackupError.newerFormat {
+            errorMessage = "That backup was made by a newer version of SpaceDraft."
+        } catch {
+            report(error, "The backup could not be read.")
+        }
+        return nil
+    }
+
+    @concurrent private static func write(_ backup: Backup, to url: URL) async throws {
+        try backup.write(to: url)
+    }
+
+    @concurrent private static func restore(
+        _ backup: Backup, from url: URL
+    ) async throws -> Backup.RestoreSummary {
+        let isScoped = url.startAccessingSecurityScopedResource()
+        defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+        return try backup.restore(from: url)
     }
 
     private func report(_ error: any Error, _ message: String) {

@@ -53,7 +53,9 @@ public struct FloorBuilder {
             for index in corners.indices {
                 let points = Self.split(corners[index], corners[(index + 1) % corners.count], at: vertices)
                 for (start, end) in zip(points, points.dropFirst()) {
-                    if let existing = walls.first(where: { Self.same($0.start, start) && Self.same($0.end, end) }) {
+                    if let existing = walls.first(where: {
+                        Self.same($0.start, start) && Self.same($0.end, end)
+                    }) {
                         boundary.append(.init(wall: existing.id, side: .positive))
                     } else if let existing = walls.first(where: {
                         Self.same($0.start, end) && Self.same($0.end, start)

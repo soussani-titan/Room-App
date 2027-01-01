@@ -45,7 +45,9 @@ func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
         var project = Project(name: "Future")
         project.schemaVersion = 99
         try store.save(project)
-        #expect(throws: ProjectStore.StoreError.newerSchema(found: 99, supported: Project.currentSchemaVersion)) {
+        #expect(
+            throws: ProjectStore.StoreError.newerSchema(found: 99, supported: Project.currentSchemaVersion)
+        ) {
             try store.load(project.id)
         }
     }

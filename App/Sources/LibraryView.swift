@@ -1,16 +1,44 @@
 import SDCore
+import SDUIKit
 import SwiftUI
 
 struct LibraryView: View {
+    enum SortOrder: String, CaseIterable, Identifiable {
+        case recent, name, size
+        var id: String { rawValue }
+        var title: LocalizedStringKey {
+            switch self {
+            case .recent: "Last Modified"
+            case .name: "Name"
+            case .size: "Size"
+            }
+        }
+    }
+
     @Environment(AppModel.self) private var model
+    @AppStorage("librarySort") private var sortOrder = SortOrder.recent
+    @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
+    @State private var path: [Project.ID] = []
+    @State private var search = ""
     @State private var isNaming = false
-    @State private var newName = ""
+    @State private var renaming: Project?
+    @State private var name = ""
     @State private var showsSettings = false
-    @State private var pendingDeletion: Project?
+
+    private var visibleProjects: [Project] {
+        let found =
+            search.isEmpty
+            ? model.projects : model.projects.filter { $0.name.localizedStandardContains(search) }
+        return switch sortOrder {
+        case .recent: found
+        case .name: found.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .size: found.sorted { $0.building.area > $1.building.area }
+        }
+    }
 
     var body: some View {
         @Bindable var model = model
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if model.projects.isEmpty {
                     empty
@@ -19,60 +47,72 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Projects")
+            .navigationDestination(for: Project.ID.self) { ProjectView(id: $0) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { showsSettings = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("New Project", systemImage: "plus") { startNaming() }
+                    Menu("New Project", systemImage: "plus") {
+                        Button("Empty Project", systemImage: "square.dashed") { startNaming() }
+                        demoButtons
+                    }
                 }
             }
         }
+        .onChange(of: path) { if path.isEmpty { model.reload() } }
         .sheet(isPresented: $showsSettings) { SettingsView() }
+        .fullScreenCover(isPresented: .init(get: { !hasSeenOnboarding }, set: { hasSeenOnboarding = !$0 })) {
+            OnboardingView { hasSeenOnboarding = true }
+        }
         .alert("New Project", isPresented: $isNaming) {
-            TextField("Name", text: $newName)
+            TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
-            Button("Create") { model.createProject(named: newName) }
+            Button("Create") { show(model.createProject(named: name)) }
+        }
+        .alert("Rename Project", isPresented: .init(presenting: $renaming), presenting: renaming) { project in
+            TextField("Name", text: $name)
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") { model.rename(project, to: name) }
         }
         .alert(
             "Something went wrong", isPresented: .init(presenting: $model.errorMessage),
             actions: { Button("OK") {} }, message: { Text(model.errorMessage ?? "") }
         )
-        .confirmationDialog(
-            "Delete this project?", isPresented: .init(presenting: $pendingDeletion),
-            titleVisibility: .visible, presenting: pendingDeletion
-        ) { project in
-            Button("Delete \(project.name)", role: .destructive) { model.delete(project) }
-        } message: { _ in
-            Text("This can't be undone.")
-        }
     }
 
     private var empty: some View {
         ContentUnavailableView {
             Label("No Projects Yet", systemImage: "square.split.bottomrightquarter")
         } description: {
-            Text("Create a project for your home. Room scanning arrives in version 0.2.")
+            Text("Open a demo home to look around. Room scanning arrives in the next version.")
         } actions: {
-            Button("New Project") { startNaming() }
+            Menu("Open a Demo Home") { demoButtons }
                 .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private var demoButtons: some View {
+        ForEach(DemoHome.allCases) { demo in
+            Button(demo.title, systemImage: "house") { show(model.open(demo)) }
         }
     }
 
     private var list: some View {
         List {
-            ForEach(model.projects) { project in
-                VStack(alignment: .leading) {
-                    Text(project.name).font(.headline)
-                    Text(project.modifiedAt, format: .dateTime.day().month().year())
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
-                .swipeActions {
-                    Button("Delete", systemImage: "trash") { pendingDeletion = project }
-                        .tint(.red)
-                }
+            ForEach(visibleProjects) { project in
+                NavigationLink(value: project.id) { ProjectRow(project: project) }
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { model.delete(project) }
+                    }
+                    .contextMenu {
+                        Button("Rename", systemImage: "pencil") {
+                            name = project.name
+                            renaming = project
+                        }
+                        Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate(project) }
+                        Button("Delete", systemImage: "trash", role: .destructive) { model.delete(project) }
+                    }
             }
             if model.unreadableCount > 0 {
                 Label(
@@ -83,11 +123,63 @@ struct LibraryView: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .overlay {
+            if visibleProjects.isEmpty { ContentUnavailableView.search(text: search) }
+        }
+        .searchable(text: $search)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu("Sort", systemImage: "arrow.up.arrow.down") {
+                    Picker("Sort", selection: $sortOrder) {
+                        ForEach(SortOrder.allCases) { Text($0.title).tag($0) }
+                    }
+                }
+            }
+        }
     }
 
     private func startNaming() {
-        newName = ""
+        name = ""
         isNaming = true
+    }
+
+    private func show(_ id: Project.ID?) { if let id { path = [id] } }
+}
+
+private struct ProjectRow: View {
+    let project: Project
+
+    var body: some View {
+        HStack(spacing: 14) {
+            PlanThumbnail(building: project.building).frame(width: 72, height: 72)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(project.name).font(.headline)
+                if project.building.isEmpty {
+                    Text("Not scanned yet").font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Text(
+                        "^[\(project.building.roomCount) room](inflect: true), \(project.building.area.squareMetres)"
+                    )
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+                Text(project.modifiedAt, format: .dateTime.day().month().year())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension Double {
+    /// Whole square metres are as precise as a phone scan deserves for a full home.
+    var squareMetres: String {
+        Measurement(value: self, unit: UnitArea.squareMeters)
+            .formatted(
+                .measurement(
+                    width: .abbreviated, usage: .asProvided,
+                    numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 }
 
