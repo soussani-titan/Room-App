@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("developerMenu") private var showsDeveloperMenu = false
+    @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
     @State private var includesScan = false
     @State private var bundle: URL?
     @State private var failure: String?
@@ -22,6 +23,13 @@ struct SettingsView: View {
                     Section("Developer") {
                         NavigationLink("Device Lab") { DeviceLabView() }
                     }
+                }
+                Section {
+                    Toggle("Start a New Room at Doorways", isOn: $splitsAtDoorways)
+                } header: {
+                    Text("Scanning")
+                } footer: {
+                    Text("When this is off, tap Next Room each time you enter another room.")
                 }
                 projects
                 diagnostics

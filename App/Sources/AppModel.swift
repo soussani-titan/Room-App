@@ -76,7 +76,7 @@ final class AppModel {
 
     func duplicate(_ project: Project) {
         perform("The project could not be duplicated.") {
-            try $0.save($0.load(project.id).copy(named: "\(project.name) Copy"))
+            _ = try $0.duplicate(project.id, named: "\(project.name) Copy")
         }
     }
 

@@ -10,14 +10,16 @@ struct ProjectView: View {
     @State private var session: ProjectSession?
     @State private var visibleFloor: Floor.ID?
     @State private var showsRooms = false
+    @State private var isScanning = false
+    @State private var scanState = ScanState.none
+
+    private enum ScanState { case none, unfinished, finished }
 
     var body: some View {
         Group {
             if let session {
                 if session.project.building.isEmpty {
-                    ContentUnavailableView(
-                        "Nothing Here Yet", systemImage: "square.dashed",
-                        description: Text("Room scanning arrives in the next version."))
+                    empty
                 } else {
                     home(session)
                 }
@@ -31,9 +33,45 @@ struct ProjectView: View {
             guard session == nil else { return }
             session = model.session(for: id)
             visibleFloor = session?.project.building.floors.first?.id
+            refreshScanState()
+        }
+        .fullScreenCover(isPresented: $isScanning, onDismiss: refreshScanState) {
+            if let session {
+                ScanScreen(store: session.scan) { building in
+                    session.finishScan(with: building)
+                    visibleFloor = session.project.building.floors.first?.id
+                }
+            }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .onDisappear { session?.flush() }
+    }
+
+    private func refreshScanState() {
+        guard let scan = session?.scan, !scan.parts().isEmpty else {
+            scanState = .none
+            return
+        }
+        scanState = scan.isUnfinished ? .unfinished : .finished
+    }
+
+    @ViewBuilder private var empty: some View {
+        if ScanScreen.isSupported {
+            ContentUnavailableView {
+                Label("Ready to Scan", systemImage: "camera.metering.matrix")
+            } description: {
+                Text(
+                    "Turn on the lights and open the inside doors. On bare walls, a few strips of tape help the phone keep its position."
+                )
+            } actions: {
+                Button(scanState == .unfinished ? "Continue Scan" : "Scan Home") { isScanning = true }
+                    .buttonStyle(.borderedProminent)
+            }
+        } else {
+            ContentUnavailableView(
+                "Scanning Needs LiDAR", systemImage: "square.dashed",
+                description: Text("This iPhone has no LiDAR sensor. You can still open the demo homes."))
+        }
     }
 
     private func home(_ session: ProjectSession) -> some View {
@@ -65,6 +103,15 @@ struct ProjectView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Rooms", systemImage: "list.bullet") { showsRooms = true }
+                }
+                // Only homes with their own scan: in a demo home, new rooms have nothing to line up with.
+                if scanState != .none, ScanScreen.isSupported {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(
+                            scanState == .unfinished ? "Continue Scan" : "Add Rooms",
+                            systemImage: "camera.metering.matrix"
+                        ) { isScanning = true }
+                    }
                 }
             }
             .sheet(isPresented: $showsRooms) {
