@@ -1,8 +1,7 @@
 name: CI
+# Pull requests run this directly. On main, release.yml calls it.
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
 
 permissions:
