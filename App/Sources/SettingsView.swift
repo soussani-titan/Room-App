@@ -1,5 +1,7 @@
+import SDCore
 import SDDiagnostics
 import SDPersistence
+import SDUIKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -8,6 +10,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("developerMenu") private var showsDeveloperMenu = false
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
+    @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.systemDefault
     @State private var includesScan = false
     @State private var bundle: URL?
     @State private var failure: String?
@@ -22,6 +25,12 @@ struct SettingsView: View {
                 if showsDeveloperMenu {
                     Section("Developer") {
                         NavigationLink("Device Lab") { DeviceLabView() }
+                    }
+                }
+                Section("Measurements") {
+                    Picker("Units", selection: $units) {
+                        Text("Metres").tag(UnitSystem.metric)
+                        Text("Feet and Inches").tag(UnitSystem.imperial)
                     }
                 }
                 Section {

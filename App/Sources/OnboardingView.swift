@@ -44,8 +44,17 @@ struct OnboardingView: View {
                     .tag(page.id)
                 }
             }
-            .tabViewStyle(.page)
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            // The system's dots are white and can't be seen on a white screen.
+            HStack(spacing: 8) {
+                ForEach(Self.pages) { item in
+                    Circle()
+                        .fill(item.id == page ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                        .frame(width: 8, height: 8)
+                }
+            }
+            .accessibilityHidden(true)
 
             Button {
                 if page == Self.pages.count - 1 { onFinish() } else { withAnimation { page += 1 } }

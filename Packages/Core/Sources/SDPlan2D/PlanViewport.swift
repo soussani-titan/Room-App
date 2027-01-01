@@ -34,6 +34,14 @@ public struct PlanViewport: Sendable, Equatable {
         center = (bounds.min + bounds.max) / 2 - (margins.0 - margins.1) / 2 / scale
     }
 
+    /// Slides the plan just far enough to bring a point out from under the controls.
+    public mutating func reveal(_ point: PlanPoint, margins: (PlanPoint, PlanPoint)) {
+        let place = toScreen(point)
+        let low = margins.0
+        let high = pointwiseMax(size - margins.1, low)
+        center += (place - pointwiseMin(pointwiseMax(place, low), high)) / scale
+    }
+
     public mutating func pan(by movement: PlanPoint) {
         let moved = center - movement / scale
         center = pointwiseMin(pointwiseMax(moved, limits.min), limits.max)

@@ -148,6 +148,16 @@ func plansMatchTheirSnapshots(demo: DemoHome) throws {
     #expect(view.scale.isFinite)
 }
 
+@Test func selectedThingsComeOutFromUnderTheControls() {
+    var view = PlanViewport()
+    view.fit(home(.apartment), in: [400, 800], margins: ([20, 100], [20, 200]))
+    let before = view
+    view.reveal([5, 3], margins: ([20, 100], [20, 200]))
+    #expect(view == before, "Already visible")
+    view.reveal([5, 7.6], margins: ([20, 100], [20, 400]))
+    #expect(abs(view.toScreen([5, 7.6]).y - 400) < 1e-9)
+}
+
 @Test func roomNamesCannotBreakTheFile() {
     #expect(SVGWriter.escape("A & B <\"x\">\u{1}") == "A &amp; B &lt;&quot;x&quot;&gt;")
 }

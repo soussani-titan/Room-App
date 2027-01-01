@@ -149,6 +149,7 @@ struct LibraryView: View {
 
 private struct ProjectRow: View {
     let project: Project
+    @Environment(\.units) private var units
 
     var body: some View {
         HStack(spacing: 14) {
@@ -159,7 +160,7 @@ private struct ProjectRow: View {
                     Text("Not scanned yet").font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Text(
-                        "^[\(project.building.roomCount) room](inflect: true), \(project.building.area.squareMetres)"
+                        "^[\(project.building.roomCount) room](inflect: true), \(units.area(project.building.area))"
                     )
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -170,17 +171,6 @@ private struct ProjectRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-extension Double {
-    /// Whole square metres are as precise as a phone scan deserves for a full home.
-    var squareMetres: String {
-        Measurement(value: self, unit: UnitArea.squareMeters)
-            .formatted(
-                .measurement(
-                    width: .abbreviated, usage: .asProvided,
-                    numberFormatStyle: .number.precision(.fractionLength(0))))
     }
 }
 

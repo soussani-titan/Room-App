@@ -1,8 +1,10 @@
 import Foundation
 import Observation
 import SDCore
+import SDDesign
 import SDDiagnostics
 import SDPersistence
+import SDSolve
 
 /// One open project. Each edit is on disk before this returns; the full file follows
 /// once editing pauses.
@@ -11,9 +13,22 @@ import SDPersistence
 final class ProjectSession {
     private(set) var project: Project
     private(set) var saveFailed = false
+    /// Something the user should know about the last edit. Shown for a moment.
+    var notice: Notice?
+
+    private var undoStack: [Building] = []
+    private var redoStack: [Building] = []
 
     @ObservationIgnored private let store: ProjectStore
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+
+    private static let undoLimit = 200
+
+    struct Notice: Equatable {
+        let id = UUID()
+        let text: String
+        var isWarning = false
+    }
 
     init(project: Project, store: ProjectStore) {
         self.project = project
@@ -34,7 +49,87 @@ final class ProjectSession {
         }
     }
 
+    // MARK: Editing
+
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+
     func apply(_ edit: Edit) {
+        let before = project.building
+        record(edit)
+        guard project.building != before else { return }
+        undoStack.append(before)
+        if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
+        redoStack = []
+    }
+
+    func undo() {
+        guard let previous = undoStack.popLast() else { return }
+        redoStack.append(project.building)
+        record(.replaceBuilding(previous))
+    }
+
+    func redo() {
+        guard let next = redoStack.popLast() else { return }
+        undoStack.append(project.building)
+        record(.replaceBuilding(next))
+    }
+
+    func floor(_ id: Floor.ID) -> Floor? { project.building.floors.first { $0.id == id } }
+
+    /// Saves a changed floor, and says so when the change made a tape measure useless.
+    func commit(_ floor: Floor) {
+        let lost = (self.floor(floor.id)?.measurements.count ?? 0) - floor.measurements.count
+        apply(.replaceFloor(floor))
+        if lost > 0 {
+            notice = .init(
+                text: lost == 1
+                    ? "One tape measure no longer fits and was removed. Undo brings it back."
+                    : "\(lost) tape measures no longer fit and were removed. Undo brings them back.")
+        }
+    }
+
+    /// Changes a floor. Shows `failure` when the change isn't possible.
+    func edit(_ id: Floor.ID, orSay failure: String, _ change: (inout Floor) -> Bool) {
+        guard var floor = floor(id) else { return }
+        if change(&floor) {
+            commit(floor)
+        } else {
+            notice = .init(text: failure, isWarning: true)
+        }
+    }
+
+    // MARK: Tape measures
+
+    func measure(_ target: TapeMeasure.Target, _ distance: Double, on id: Floor.ID, units: UnitSystem) {
+        guard var floor = floor(id) else { return }
+        let measurement = TapeMeasure(target: target, distance: distance)
+        floor.record(measurement)
+        let result = Calibrator().fit(floor)
+        apply(.replaceFloor(result.floor))
+        guard let fit = result.fits.first(where: { $0.id == measurement.id }) else { return }
+        if result.largestMisfit > Calibrator.conflict {
+            notice = .init(
+                text: "Your tape measures don't agree. Open Tape Measures to see which one is off.",
+                isWarning: true)
+        } else {
+            let off = abs(fit.measured - fit.scanned)
+            notice = .init(
+                text: off < 0.005
+                    ? "The scan was right here."
+                    : "Corrected. The scan was off by \(units.smallLength(off)) here.")
+        }
+    }
+
+    func removeMeasurement(_ id: TapeMeasure.ID, on floorID: Floor.ID) {
+        guard var floor = floor(floorID) else { return }
+        floor.measurements.removeAll { $0.id == id }
+        apply(.replaceFloor(Calibrator().fit(floor).floor))
+    }
+
+    // MARK: Saving
+
+    private func record(_ edit: Edit) {
         project.apply(edit, at: .now)
         do {
             try store.append(edit, to: project)
