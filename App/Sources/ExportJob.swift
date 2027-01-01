@@ -95,7 +95,10 @@ final class ExportJob {
             let name = "\(base) \(index + 1) \(ExportFiles.fileName(page.title)).png"
             let url = folder.appending(path: name)
             try autoreleasepool {
-                try PageRenderer.picture(of: page, side: plan.imageSize).pngData()?.write(to: url)
+                guard let data = PageRenderer.picture(of: page, side: plan.imageSize).pngData() else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                try data.write(to: url)
             }
             return url
         }

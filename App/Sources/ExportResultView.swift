@@ -38,7 +38,10 @@ struct ExportResultView: View {
             await job.run(project, plan) { await model.exportFile(of: project) }
         }
         .quickLookPreview($shown)
+        .sensoryFeedback(.success, trigger: isFinished) { $1 }
     }
+
+    private var isFinished: Bool { if case .finished = job.state { true } else { false } }
 
     private func result(_ urls: [URL]) -> some View {
         let document = urls.first { $0.pathExtension == "pdf" }
@@ -58,7 +61,6 @@ struct ExportResultView: View {
             .controlSize(.large)
             .padding()
         }
-        .sensoryFeedback(.success, trigger: urls, condition: { _, _ in true })
     }
 }
 

@@ -8,10 +8,9 @@ struct ExportScreen: View {
     let project: Project
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
-    @State private var path: [ExportPlan.Preset] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             List(ExportPlan.Preset.allCases) { preset in
                 NavigationLink(value: preset) {
                     Label {

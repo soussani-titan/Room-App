@@ -33,7 +33,7 @@ struct PagePainter {
         switch shape {
         case .polygon(let corners, let fill, let line):
             let path = CGMutablePath()
-            path.addLines(between: corners.map(CGPoint.init))
+            path.addLines(between: corners.map { CGPoint($0) })
             path.closeSubpath()
             if let fill {
                 context.setFillColor(Self.color(fill).cgColor)
