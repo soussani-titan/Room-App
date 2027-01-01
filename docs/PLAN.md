@@ -70,7 +70,7 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.2.0 M1a** | Domain model + migrations, 3 demo homes, dollhouse, library, autosave + journal, **backup/restore**, onboarding | Demo home opens in a Simulator UI test |
 | **v0.2.1 M1b** | Guided scan, coaching, **per-room checkpoints + resume**, merge, conversion | You scan at least 2 rooms and they line up |
 | **v0.3.0 M2a** | 2D plan, measure, wall/opening editor, calibration solver, **finish build-up**, units | Solver tests; your tape check |
-| **v0.3.1 M2b** | Quality score, room rescan **that keeps edits**, multi-floor, manual rooms/balconies, sections, walkthrough, versions, document type | Device checklist |
+| **v0.3.1 M2b** | Quality score, room rescan **that keeps edits**, multi-floor, manual rooms/balconies, wall views, walkthrough, versions, document type | Device checklist |
 | **v0.4.0 M3a** | Placement, snapping, undo, parametric core, asset pipeline, catalog >= 120 | Furnish a demo home in a UI test |
 | **v0.4.1 M3b** | AR placement, relocalization, manual alignment, measuring in 3D and AR, as-built mesh *if the lab test passes* | AR drift readout on device |
 | **v0.4.2 M3c** | Export Studio v1 and all its writers | Exporter tests; USDZ opens in Quick Look |

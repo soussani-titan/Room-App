@@ -1,6 +1,20 @@
-# Device checklist: 0.3.0
+# Device checklist: 0.3.1
 
 If you have time for only one thing, do the home scan below. The Device Lab (end of this page) still matters for AR.
+
+## New in 0.3.1: whole homes (15 minutes)
+
+Do this after the home scan and the tape measures below.
+
+1. In your scanned home, rename a room and move one wall. Then **Rooms** > another room > **Scan Again**. Scan it and tap Finish. **Is your change still there, and does the new room fit its neighbours?**
+2. Look at the scan quality of each room (tap a room on the plan). Does "Fair" or "Poor" match the rooms you found hard to scan? The limits are my guess until you tell me.
+3. **Plan** > **...** > **Draw Balcony**. Drag a rectangle beside an outside wall. Does it snap to the wall? Set its railing height.
+4. In **3D**, tap the walking person. Walk with the stick while looking around with the other thumb. **Do both work at the same time?** Can you get through every door? Is it smooth, and is it bright enough?
+5. Tap a room on the plan > **Walls From Inside**, and go around the room with the arrows.
+6. **...** > **Versions** > Save This Version, change something, and go back.
+7. In the library, hold a project > **Share Project File** > Save to Files. Delete the project, then **+** > **Open File**. In LiveContainer, opening the file from Files itself probably won't start the app; **Open File** should work.
+
+Report: steps 1, 2 and 4 above all.
 
 ## New in 0.3.0: correct the plan (10 minutes)
 
