@@ -42,7 +42,14 @@ public struct OrbitCamera: Sendable, Equatable {
         let halfAngle = Self.fieldOfViewDegrees * .pi / 360
         // The narrower side of the screen decides.
         let narrow = atan(tan(halfAngle) * min(max(aspect, 0.1), 1))
-        distance = span / 2 / sin(narrow) * 1.05
+        // A ball around the target that holds the outside of the walls up to their top.
+        let walls = floors.flatMap { floor in
+            floor.walls.map { (floor.elevation - bottom + $0.height, $0.thickness) }
+        }
+        let height = walls.map(\.0).max() ?? 0
+        let thickness = walls.map(\.1).max() ?? 0
+        let radius = (pow(span / 2 + thickness, 2) + height * height).squareRoot()
+        distance = radius / sin(narrow) * 1.02
     }
 
     public mutating func orbit(horizontal: Double, vertical: Double) {
