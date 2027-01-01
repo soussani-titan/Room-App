@@ -82,6 +82,8 @@ struct ARScreen: View {
                 Color.clear.frame(width: 44, height: 44)  // Keeps the text centred.
             }
         }
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
         .padding()
     }
 
@@ -117,7 +119,7 @@ struct ARScreen: View {
     }
 
     private var menu: some View {
-        Menu("More", systemImage: "ellipsis") {
+        Menu("View Options", systemImage: "ellipsis") {
             Picker("Show", selection: $look) {
                 Label("Furniture", systemImage: "sofa").tag(RealityLook.furniture)
                 Label("Finished Home", systemImage: "house").tag(RealityLook.finished)

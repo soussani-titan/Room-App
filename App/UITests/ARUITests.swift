@@ -17,28 +17,28 @@ final class ARUITests: XCTestCase {
         sleep(2)
         capture("ar-furniture")
 
-        app.buttons["More"].tap()
+        app.buttons["View Options"].tap()
         app.buttons["Finished Home"].tap()
         sleep(2)
         capture("ar-finished")
 
-        app.buttons["Measure"].tap()
+        front(app, "Measure").tap()
         let set = app.buttons["Set First Point"]
         XCTAssertTrue(set.waitForExistence(timeout: 5))
         sleep(1)
         set.tap()
         XCTAssertTrue(app.buttons["Set Second Point"].waitForExistence(timeout: 5))
-        app.buttons["Done"].tap()
+        front(app, "Done").tap()
 
-        app.buttons["Add Furniture"].tap()
+        front(app, "Add Furniture").tap()
         text(app, containing: "Two-Seat Sofa").tap()
         app.buttons["Add to Home"].tap()
         XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
         sleep(2)
         capture("ar-added")
-        app.buttons["Delete"].tap()
+        front(app, "Delete").tap()
 
-        app.buttons["More"].tap()
+        app.buttons["View Options"].tap()
         app.buttons["Place Again With Corners"].tap()
         let mark = app.buttons["Mark Corner"]
         XCTAssertTrue(mark.waitForExistence(timeout: 10))

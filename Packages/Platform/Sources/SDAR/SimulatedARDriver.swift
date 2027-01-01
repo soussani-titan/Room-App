@@ -32,7 +32,8 @@
             let room = floor.rooms.max { floor.area(of: $0) < floor.area(of: $1) }
             let outline = room.map { floor.outline(of: $0) } ?? []
             let middle = PlanGeometry.labelPoint(in: outline)
-            let far = outline.max { ($0 - middle).length < ($1 - middle).length } ?? [1, 0]
+            // The corner up and left on the plan, where the demo homes have furniture.
+            let far = outline.min { $0.x + $0.y < $1.x + $1.y } ?? [1, 0]
             // One step back from the middle, looking down a little.
             let back = middle - (far - middle).normalized * 0.8
             eye = [back.x, floor.elevation + 1.5, back.y]
