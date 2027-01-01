@@ -192,9 +192,11 @@ func driftingScansKeepRoomSizesAndLayout(demo: DemoHome, seed: Int) throws {
     var old = HomeAssembler().assemble(Array(scans.prefix(1))).building
     old.floors[0].rooms[0].name = "Den"
     old.floors[0].rooms[0].type = .office
+    old.floors[0].rooms[0].floorBuildUp = 0.06
     let new = HomeAssembler().assemble(scans).building.adoptingRoomDetails(from: old)
     #expect(new.floors[0].rooms.map(\.name) == ["Den", "Kitchen", "Bathroom"])
     #expect(new.floors[0].rooms[0].type == .office)
+    #expect(new.floors[0].rooms[0].floorBuildUp == 0.06)
 }
 
 @Test func wallsSeenFromOneSideGetTheDefaultThickness() throws {

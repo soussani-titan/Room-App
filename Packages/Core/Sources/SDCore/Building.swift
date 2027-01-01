@@ -8,7 +8,7 @@ public struct Building: Codable, Sendable, Equatable {
 
     public var isEmpty: Bool { floors.allSatisfy { $0.walls.isEmpty } }
     public var roomCount: Int { floors.reduce(0) { $0 + $1.rooms.count } }
-    /// Keeps the names and types the user gave to rooms that are in both buildings.
+    /// Keeps what the user said about rooms that are in both buildings.
     public func adoptingRoomDetails(from other: Building) -> Building {
         let known = Dictionary(
             other.floors.flatMap(\.rooms).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -18,6 +18,8 @@ public struct Building: Codable, Sendable, Equatable {
                 guard let old = known[result.floors[floor].rooms[room].id] else { continue }
                 result.floors[floor].rooms[room].name = old.name
                 result.floors[floor].rooms[room].type = old.type
+                result.floors[floor].rooms[room].floorBuildUp = old.floorBuildUp
+                result.floors[floor].rooms[room].ceilingBuildUp = old.ceilingBuildUp
             }
         }
         return result

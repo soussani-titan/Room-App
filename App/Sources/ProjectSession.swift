@@ -39,7 +39,9 @@ final class ProjectSession {
 
     /// Takes over a scanned home. The scan counts as finished only once the home is saved.
     func finishScan(with building: Building) {
+        let wasEmpty = project.building.isEmpty
         apply(.replaceBuilding(building.adoptingRoomDetails(from: project.building)))
+        if wasEmpty { undoStack = [] }  // Undoing a first scan would only hide the home.
         save()
         guard !saveFailed else { return }
         do {
