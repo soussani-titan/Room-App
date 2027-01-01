@@ -26,6 +26,7 @@ let package = Package(
         .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport"]),
+        .testTarget(name: "SDParametricTests", dependencies: ["SDParametric"]),
         .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence", "SDExport"]),
     ],
     swiftLanguageModes: [.v6]
