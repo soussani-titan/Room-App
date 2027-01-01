@@ -29,6 +29,7 @@ enum Migration {
                 let id = json["id"] as? String ?? UUID().uuidString
                 json["designs"] = [["id": id, "name": "Design 1", "items": [Any]()] as JSON]
                 json["activeDesign"] = id
+            case 5: break  // 0.4 had no kitchens and no built-to-measure furniture. Both are optional.
             default:
                 throw CocoaError(.propertyListReadCorrupt)
             }

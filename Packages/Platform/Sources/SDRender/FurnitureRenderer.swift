@@ -73,7 +73,7 @@ final class FurnitureRenderer {
             if let old = shown[place.id]?.place {
                 if old == place { continue }
                 if MeshKey(old.item) == MeshKey(item), old.item.colors == item.colors,
-                    old.item.catalogID == item.catalogID
+                    old.item.materials == item.materials, old.item.catalogID == item.catalogID
                 {
                     shown[place.id]?.place = place
                     shown[place.id].map { Self.put($0.entity, at: place) }

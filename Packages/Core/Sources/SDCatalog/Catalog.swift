@@ -3,7 +3,8 @@ import SDCore
 /// Everything that can be placed.
 public enum Catalog {
     public static let items: [CatalogItem] =
-        living + storage + dining + kitchen + bedroom + bathroom + office + lighting + decor + outdoor
+        living + storage + dining + kitchen + fitted + bedroom + bathroom + office + lighting + decor
+        + outdoor
         + brands
 
     private static let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })

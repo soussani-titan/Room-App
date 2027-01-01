@@ -6,7 +6,7 @@ extension CatalogItem {
     /// Sits inside other furniture at a height of its own, like an oven in its housing.
     public var isBuiltIn: Bool {
         switch shape {
-        case .hob, .oven: true
+        case .hob, .oven, .insetSink: true
         default: false
         }
     }
@@ -17,7 +17,9 @@ extension CatalogItem {
     /// Small things can stand on top.
     public var carries: Bool {
         switch shape {
-        case .table, .cabinet, .dishwasher, .washer, .ottoman, .bench(hasBack: false), .box, .fridge: true
+        case .table, .cabinet, .worktop, .dishwasher, .washer, .ottoman, .bench(hasBack: false), .box,
+            .fridge:
+            true
         default: false
         }
     }
@@ -52,11 +54,23 @@ extension PlacedItem {
     public var catalogItem: CatalogItem? { Catalog.item(catalogID) }
     public var mount: CatalogItem.Mount { catalogItem?.mount ?? .floor }
     public var name: String { catalogItem?.name ?? "Unknown Item" }
-    public var shape: Shape { catalogItem?.shape ?? .box }
+    public var shape: Shape {
+        switch joinery {
+        case .cabinet(let cabinet): .cabinet(cabinet)
+        case .worktop(let worktop): .worktop(worktop)
+        case nil: catalogItem?.shape ?? .box
+        }
+    }
 
     public func finish(_ slot: Slot) -> Finish {
         var finish = catalogItem?.finishes[slot] ?? Finish(.lacquer, 0xc8c8c8)
         if let tint = colors[slot] { finish.tint = tint }
+        if let material = materials?[slot] { finish.material = material }
         return finish
+    }
+
+    public mutating func setFinish(_ finish: Finish, of slot: Slot) {
+        colors[slot] = finish.tint
+        materials = (materials ?? [:]).merging([slot: finish.material]) { $1 }
     }
 }

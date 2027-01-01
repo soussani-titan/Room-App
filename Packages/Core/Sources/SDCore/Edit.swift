@@ -12,6 +12,8 @@ public enum Edit: Codable, Sendable, Equatable {
     case replaceFloor(Floor)
     /// Adds, changes and removes furniture of the design being shown.
     case changeItems([PlacedItem], removed: [PlacedItem.ID])
+    /// Builds a kitchen in place of an earlier version of it. Without a plan, it is removed.
+    case setKitchen(Kitchen.ID, Kitchen?, [PlacedItem])
     case replaceDesigns([Design], active: Design.ID)
 }
 
@@ -42,6 +44,12 @@ extension Project {
                 }
             }
             self.items = items
+        case .setKitchen(let id, let kitchen, let pieces):
+            guard let index = designs.firstIndex(where: { $0.id == activeDesign }) else { break }
+            designs[index].items = designs[index].items.filter { $0.group != id } + pieces
+            let others = (designs[index].kitchens ?? []).filter { $0.id != id }
+            let all = others + (kitchen.map { [$0] } ?? [])
+            designs[index].kitchens = all.isEmpty ? nil : all
         case .replaceDesigns(let designs, let active):
             guard let first = designs.first else { break }
             self.designs = designs

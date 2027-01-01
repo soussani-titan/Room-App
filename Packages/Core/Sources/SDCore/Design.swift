@@ -16,6 +16,10 @@ public struct PlacedItem: Codable, Sendable, Equatable, Identifiable {
     public var size: SIMD3<Double>
     /// Colours that differ from the catalog's.
     public var colors: [Slot: Tint]
+    /// Materials that differ from the catalog's.
+    public var materials: [Slot: Finish.Material]?
+    /// What was built to measure, instead of the catalog's shape.
+    public var joinery: Joinery?
     /// Left and right swapped, for example the long seat of a corner sofa.
     public var isMirrored: Bool
     public var isLocked: Bool
@@ -26,7 +30,7 @@ public struct PlacedItem: Codable, Sendable, Equatable, Identifiable {
     public init(
         id: UUID = UUID(), catalogID: String, floor: Floor.ID, position: PlanPoint, elevation: Double = 0,
         angle: Double = 0, size: SIMD3<Double>, colors: [Slot: Tint] = [:], isMirrored: Bool = false,
-        isLocked: Bool = false, isHidden: Bool = false, group: UUID? = nil
+        isLocked: Bool = false, isHidden: Bool = false, group: UUID? = nil, joinery: Joinery? = nil
     ) {
         self.id = id
         self.catalogID = catalogID
@@ -40,6 +44,7 @@ public struct PlacedItem: Codable, Sendable, Equatable, Identifiable {
         self.isLocked = isLocked
         self.isHidden = isHidden
         self.group = group
+        self.joinery = joinery
     }
 
     /// The way the front faces.
@@ -80,6 +85,8 @@ public struct Design: Codable, Sendable, Equatable, Identifiable {
     public let id: UUID
     public var name: String
     public var items: [PlacedItem]
+    /// Plans of the kitchens whose pieces are among the items, so they can be changed later.
+    public var kitchens: [Kitchen]?
 
     public init(id: UUID = UUID(), name: String, items: [PlacedItem] = []) {
         self.id = id

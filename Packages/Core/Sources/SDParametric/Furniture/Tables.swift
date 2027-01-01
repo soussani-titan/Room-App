@@ -114,16 +114,22 @@ extension Shaper {
         let front = d / 2 - handle
         let caseFront = hasFronts ? front - board : front
         let lid = cabinet.hasTop ? 0.025 : 0
-        let base =
+        let usual =
             switch cabinet.base {
             case .none: 0.0
             case .plinth: min(h * 0.08, 0.08)
             case .legs: min(h * 0.28, 0.15)
             case .castors: 0.055
             }
+        let base = min(cabinet.baseHeight ?? usual, h * 0.5)
         switch cabinet.base {
         case .none: break
-        case .plinth: box(.body, -w / 2 + 0.01...w / 2 - 0.01, 0...base, -d / 2...caseFront - 0.03)
+        case .plinth:
+            // Plinths of cabinets in a row look like one.
+            let inset = cabinet.baseHeight == nil ? 0.01 : 0
+            box(
+                cabinet.baseHeight == nil ? .body : .legs, -w / 2 + inset...w / 2 - inset, 0...base,
+                -d / 2...caseFront - (cabinet.baseHeight == nil ? 0.03 : 0.045), round: 0.001)
         case .legs:
             legs(
                 width: w, depth: d - handle, height: base, inset: 0.05, radius: 0.016, foot: 0.01,
@@ -144,9 +150,15 @@ extension Shaper {
         let low = base + board
         let high = top - board
         box(.body, -side...side, base...low, -d / 2...caseFront, round: 0.001)
-        box(.body, -side...side, high...top, -d / 2...caseFront, round: 0.001)
+        if cabinet.isOpenAbove == true {
+            box(.body, -side...side, high...top, caseFront - 0.06...caseFront, round: 0.001)
+        } else {
+            box(.body, -side...side, high...top, -d / 2...caseFront, round: 0.001)
+        }
         for x in [-side, side - board] {
-            box(.body, x...x + board, low...high, -d / 2...caseFront, round: 0.001)
+            box(
+                .body, x...x + board, low...high + (cabinet.isOpenAbove == true ? board : 0),
+                -d / 2...caseFront, round: 0.001)
         }
         if cabinet.hasBack {
             box(.body, -side + board...side - board, low...high, -d / 2...(-d / 2 + 0.006), round: 0)
@@ -183,7 +195,7 @@ extension Shaper {
         _ cabinet: Shape.Cabinet, _ fill: Shape.Cabinet.Fill, x: Span, y: Span, z: Span, opensRight: Bool
     ) {
         let width = x.upperBound - x.lowerBound
-        let leaves = fill != .drawer && width > 0.62 ? 2 : 1
+        let leaves = (fill == .door || fill == .glassDoor) && width > 0.62 ? 2 : 1
         for leaf in 0..<leaves {
             let left = x.lowerBound + Double(leaf) * width / Double(leaves)
             let x = left + 0.0015...left + width / Double(leaves) - 0.0015
@@ -201,7 +213,7 @@ extension Shaper {
             } else {
                 box(.front, x, y, z, round: 0.002)
             }
-            guard cabinet.handle != .none else { continue }
+            guard cabinet.handle != .none, fill != .panel else { continue }
             let center = (x.lowerBound + x.upperBound) / 2
             let out = z.upperBound + 0.018
             if fill == .drawer {

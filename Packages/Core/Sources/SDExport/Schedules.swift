@@ -99,6 +99,8 @@ public enum Schedules {
             let name: String
             let size: SIMD3<Int>
             let colors: [Slot: Tint]
+            let materials: [Slot: Finish.Material]?
+            let joinery: Joinery?
         }
         var table = Table(
             title: "Furniture",
@@ -115,7 +117,10 @@ public enum Schedules {
                     let size = SIMD3<Int>(
                         Int((item.size.x * 1000).rounded()), Int((item.size.y * 1000).rounded()),
                         Int((item.size.z * 1000).rounded()))
-                    counts[Key(name: item.name, size: size, colors: item.colors), default: 0] += 1
+                    let key = Key(
+                        name: item.name, size: size, colors: item.colors, materials: item.materials,
+                        joinery: item.joinery)
+                    counts[key, default: 0] += 1
                 }
                 guard !counts.isEmpty else { continue }
                 let sorted = counts.sorted {

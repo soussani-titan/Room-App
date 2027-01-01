@@ -298,7 +298,13 @@ struct ItemColors: View {
                         }
                     }
                     Section {
-                        Button("Original Colors") { paint { $0.colors = [:] } }.disabled(item.colors.isEmpty)
+                        Button("Original Colors") {
+                            paint {
+                                $0.colors = [:]
+                                $0.materials = nil
+                            }
+                        }
+                        .disabled(item.colors.isEmpty && item.materials == nil)
                     }
                 }
             }
