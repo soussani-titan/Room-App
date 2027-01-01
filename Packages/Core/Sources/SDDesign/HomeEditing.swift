@@ -37,10 +37,17 @@ extension Building {
 
     public mutating func deleteFloor(_ id: Floor.ID) { floors.removeAll { $0.id == id } }
 
-    public mutating func setElevation(_ id: Floor.ID, _ elevation: Double) {
-        guard let index = floors.firstIndex(where: { $0.id == id }), elevation.isFinite else { return }
-        floors[index].elevation = elevation
-        sortFloors()
+    /// Sets the distance from the floor below, surface to surface. Higher floors move along.
+    @discardableResult
+    public mutating func setHeight(of id: Floor.ID, aboveFloorBelow height: Double) -> Bool {
+        guard let floor = floors.first(where: { $0.id == id }), let below = self.floor(below: id),
+            (1...10).contains(height)
+        else { return false }
+        let change = below.elevation + height - floor.elevation
+        for index in floors.indices where floors[index].elevation >= floor.elevation {
+            floors[index].elevation += change
+        }
+        return true
     }
 
     /// The next floor down, to line `id` up with.

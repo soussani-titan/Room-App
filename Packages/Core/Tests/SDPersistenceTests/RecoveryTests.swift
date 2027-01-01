@@ -7,6 +7,11 @@ import Testing
 
 private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 
+/// Added, unchanged, copied, failed.
+private func counts(_ summary: Backup.RestoreSummary) -> [Int] {
+    [summary.added, summary.unchanged, summary.copied, summary.failed]
+}
+
 private func rename(_ name: String, _ project: inout Project, in store: ProjectStore, at seconds: Double)
     throws
 {
@@ -154,14 +159,14 @@ func olderHomesLoad(version: Int, missing: [String]) throws {
 
         let new = try ProjectStore(root: root.appendingPathComponent("new"))
         let backup = Backup(store: new)
-        #expect(try backup.restore(from: file) == .init(added: 2))
+        #expect(try counts(backup.restore(from: file)) == [2, 0, 0, 0])
         #expect(try new.list().projects == [other, edited])
-        #expect(try backup.restore(from: file) == .init(unchanged: 2))
+        #expect(try counts(backup.restore(from: file)) == [0, 2, 0, 0])
 
         var changed = other
         changed.apply(.renameProject("Changed here"), at: date(9))
         try new.save(changed)
-        #expect(try backup.restore(from: file, now: date(10)) == .init(unchanged: 1, copied: 1))
+        #expect(try counts(backup.restore(from: file, now: date(10))) == [0, 1, 1, 0])
         #expect(
             try Set(new.list().projects.map(\.name)) == ["Իմ տունը", "Changed here", "Other (Restored)"])
     }
@@ -261,5 +266,65 @@ func olderHomesLoad(version: Int, missing: [String]) throws {
         #expect(try store.load(copy.id).name == "Home Copy")
         #expect(store.scan(of: copy.id).parts() == [part])
         #expect(store.scan(of: copy.id).hasWorldMap)
+    }
+}
+
+@Test func versionsBringBackAnEarlierHome() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        var project = DemoHome.studio.makeProject(now: date(1))
+        try store.save(project)
+        let versions = store.versions(of: project.id)
+        #expect(versions.list().isEmpty)
+        let first = try #require(
+            try versions.save(project, origin: .saved, label: "Before the kitchen", now: date(2)))
+        #expect(first.roomCount == 3 && abs(first.area - project.building.area) < 1e-9)
+
+        // The app doesn't repeat itself, but the user may.
+        #expect(try versions.save(project, origin: .beforeScan, now: date(3)) == nil)
+        #expect(try versions.save(project, origin: .saved, now: date(3)) != nil)
+
+        let studio = project.building
+        for number in 1...13 {
+            project.building.floors[0].elevation = Double(number)
+            try versions.save(project, origin: .beforeScan, now: date(Double(10 + number)))
+        }
+        let list = versions.list()
+        #expect(list.count == VersionStore.automaticLimit + 2)
+        #expect(list.first?.date == date(23) && list.last == first)
+        #expect(try versions.load(first.id).building == studio)
+        #expect(try versions.load(list[0].id).building == project.building)
+
+        // A copy takes them along, and deleting one leaves the others.
+        let copy = try store.duplicate(project.id, named: "Copy", now: date(30))
+        try versions.delete(first.id)
+        #expect(versions.list().count == list.count - 1)
+        #expect(store.versions(of: copy.id).list() == list)
+    }
+}
+
+@Test func oneProjectTravelsAsAFile() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root.appendingPathComponent("A"))
+        let projects = DemoHome.allCases.map { $0.makeProject(now: date(1)) }
+        for project in projects { try store.save(project) }
+        try store.versions(of: projects[1].id).save(projects[1], origin: .saved, now: date(2))
+        let file = root.appendingPathComponent("Flat.spacedraft")
+        try Backup(store: store).write([projects[1].id], to: file)
+
+        let other = try ProjectStore(root: root.appendingPathComponent("B"))
+        #expect(
+            try Backup(store: other).restore(from: file) == .init(added: 1, projects: [projects[1].id]))
+        #expect(try other.list().projects == [projects[1]])
+        #expect(other.versions(of: projects[1].id).list().count == 1)
+
+        // Opening it where it came from finds it, or adds a copy once it has changed.
+        #expect(
+            try Backup(store: store).restore(from: file) == .init(unchanged: 1, projects: [projects[1].id]))
+        var changed = projects[1]
+        try rename("New Name", &changed, in: store, at: 3)
+        let summary = try Backup(store: store).restore(from: file)
+        #expect(summary.copied == 1)
+        #expect(try store.load(#require(summary.projects.first)).building == projects[1].building)
     }
 }

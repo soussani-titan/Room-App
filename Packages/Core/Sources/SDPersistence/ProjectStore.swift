@@ -7,6 +7,8 @@ import SDCore
 /// - `project.json`: the last full save
 /// - `project.previous.json`: the full save before that, used if the newest is damaged
 /// - `journal.ndjson`: edits made since, one per line
+/// - `scan`, `maps`: see `ScanStore`
+/// - `versions`: see `VersionStore`
 public struct ProjectStore: Sendable {
     public enum StoreError: Error, Equatable {
         /// Saved by a newer app version; opening it could lose data.
@@ -91,13 +93,13 @@ public struct ProjectStore: Sendable {
         try handle.synchronize()
     }
 
-    /// Copies a project with its scan, so rooms can be added to the copy too.
+    /// Copies a project with its scan and versions, so rooms can be added to the copy too.
     public func duplicate(_ id: UUID, named name: String, now: Date = Date()) throws -> Project {
         let copy = try load(id).copy(named: name, now: now)
         let files = FileManager.default
         let target = packageURL(for: copy.id)
         try files.createDirectory(at: target, withIntermediateDirectories: true)
-        for folder in ["scan", "maps"] {
+        for folder in ["scan", "maps", VersionStore.folder] {
             let source = packageURL(for: id).appendingPathComponent(folder)
             guard files.fileExists(atPath: source.path) else { continue }
             try files.copyItem(at: source, to: target.appendingPathComponent(folder))
@@ -107,6 +109,7 @@ public struct ProjectStore: Sendable {
     }
 
     public func scan(of id: UUID) -> ScanStore { ScanStore(package: packageURL(for: id)) }
+    public func versions(of id: UUID) -> VersionStore { VersionStore(package: packageURL(for: id)) }
 
     // MARK: Loading
 
@@ -159,7 +162,7 @@ public struct ProjectStore: Sendable {
         return project
     }
 
-    private static func decode(_ data: Data) throws -> Project {
+    static func decode(_ data: Data) throws -> Project {
         try decoder().decode(Project.self, from: Migration.upgrade(data))
     }
 
@@ -220,14 +223,14 @@ public struct ProjectStore: Sendable {
         let edit: Edit
     }
 
-    private static func encoder(_ formatting: JSONEncoder.OutputFormatting) -> JSONEncoder {
+    static func encoder(_ formatting: JSONEncoder.OutputFormatting) -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
         encoder.outputFormatting = formatting
         return encoder
     }
 
-    private static func decoder() -> JSONDecoder {
+    static func decoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         return decoder

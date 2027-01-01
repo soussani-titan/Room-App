@@ -79,7 +79,10 @@ func demoScenesAreWellFormed(home: DemoHome) throws {
         #expect(mesh.positions.count == mesh.textureCoordinates.count)
         #expect(mesh.indices.allSatisfy { $0 < mesh.positions.count })
         #expect(mesh.positions.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
-        if case .floor = part.role {} else { #expect(mesh.volume > 0) }
+        switch part.role {
+        case .floor, .ceiling: break
+        default: #expect(mesh.volume > 0)
+        }
     }
     #expect(parts.count { if case .floor = $0.role { true } else { false } } == building.roomCount)
     #expect(HomeScene.parts(for: building) == parts, "Same input must give the same scene")

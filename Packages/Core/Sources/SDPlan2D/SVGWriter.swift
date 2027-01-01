@@ -62,8 +62,13 @@ public enum SVGWriter {
                     let turn =
                         text.angle == 0
                         ? "" : #" transform="rotate(\#(number(text.angle * 180 / .pi)) \#(pair(at)))""#
+                    // A white edge around the letters keeps lines behind them away.
+                    let halo =
+                        text.hasBackground
+                        ? ##" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke""##
+                        : ""
                     lines.append(
-                        #"<text x="\#(number(at.x))" y="\#(number(at.y))" font-size="\#(number(text.size))" text-anchor="middle" dominant-baseline="central" fill="\#(color(text.ink))"\#(text.isBold ? #" font-weight="bold""# : "")\#(turn)>\#(escape(text.string))</text>"#
+                        #"<text x="\#(number(at.x))" y="\#(number(at.y))" font-size="\#(number(text.size))" text-anchor="middle" dominant-baseline="central" fill="\#(color(text.ink))"\#(text.isBold ? #" font-weight="bold""# : "")\#(halo)\#(turn)>\#(escape(text.string))</text>"#
                     )
                 }
             }

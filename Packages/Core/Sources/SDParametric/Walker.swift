@@ -1,0 +1,169 @@
+import Foundation
+import SDCore
+
+/// Someone walking through a floor. Walls, windows and railings are in the way; doors and
+/// passages aren't.
+public struct Walker: Sendable, Equatable {
+    public static let eyeHeights = 1.0...2.1
+    public static let fieldOfViewDegrees = 65.0
+    /// Metres per second at full speed, a slow walk.
+    public static let speed = 1.5
+    /// Half a person's width, small enough for a 60 cm door.
+    static let radius = 0.2
+
+    public private(set) var position: PlanPoint = .zero
+    /// Radians. Zero looks along plan -y, and growing values turn right.
+    public private(set) var heading = 0.0
+    /// Radians above the horizon.
+    public private(set) var pitch = 0.0
+    public private(set) var floor: Floor.ID?
+    public var eyeHeight: Double
+
+    private var walls: [Obstacle] = []
+    /// How far one can go outside.
+    private var limits = Limits(min: .zero, max: .zero)
+    /// Height of the surface to stand on.
+    private var ground = 0.0
+
+    private struct Limits: Equatable {
+        let min: PlanPoint
+        let max: PlanPoint
+    }
+
+    /// A stretch of wall without a way through.
+    private struct Obstacle: Equatable {
+        let start: PlanPoint
+        let end: PlanPoint
+        let halfThickness: Double
+    }
+
+    public init(eyeHeight: Double = 1.65) {
+        self.eyeHeight = min(max(eyeHeight, Self.eyeHeights.lowerBound), Self.eyeHeights.upperBound)
+    }
+
+    /// Plan direction of a step straight ahead.
+    public var ahead: PlanPoint { [sin(heading), -cos(heading)] }
+
+    public var eye: SIMD3<Double> { [position.x, ground + eyeHeight, position.y] }
+
+    /// A point in front of the eyes.
+    public var gaze: SIMD3<Double> {
+        let flat = ahead * cos(pitch)
+        return eye + [flat.x, sin(pitch), flat.y]
+    }
+
+    /// Goes to a floor: straight up or down if there is a room, otherwise into its largest room.
+    public mutating func enter(_ floor: Floor, at place: PlanPoint? = nil) {
+        refresh(floor)
+        let canStay = place != nil || self.floor != nil
+        self.floor = floor.id
+        if let place { position = place }
+        let outlines = floor.rooms.map { floor.outline(of: $0) }
+        if canStay, outlines.contains(where: { PlanGeometry.contains($0, position) }) { return push() }
+        let rooms = zip(floor.rooms, outlines).filter { !$0.0.type.isOutdoor }.map(\.1)
+        let areas = (rooms.isEmpty ? outlines : rooms).map { ($0, abs(PlanGeometry.signedArea($0))) }
+        guard let largest = areas.max(by: { $0.1 < $1.1 })?.0, largest.count > 2 else { return }
+        position = PlanGeometry.labelPoint(in: largest)
+        push()
+        // Towards the farthest corner, where there is most to see.
+        if let far = largest.max(by: { ($0 - position).length < ($1 - position).length }) {
+            let way = far - position
+            heading = atan2(way.x, -way.y)
+        }
+        pitch = 0
+    }
+
+    /// Takes over changes to the floor's walls.
+    public mutating func refresh(_ floor: Floor) {
+        ground = floor.elevation
+        walls = floor.walls.filter { $0.kind == .solid }.flatMap(Self.obstacles)
+        let bounds = PlanGeometry.bounds(floor.walls.flatMap { [$0.start, $0.end] }) ?? (.zero, .zero)
+        let garden = PlanPoint(repeating: 5)
+        limits = .init(min: bounds.min - garden, max: bounds.max + garden)
+    }
+
+    public mutating func turn(right: Double, up: Double) {
+        heading = (heading + right).remainder(dividingBy: 2 * .pi)
+        pitch = min(max(pitch + up, -1.3), 1.3)
+    }
+
+    /// Walks for a moment.
+    /// - Parameter direction: x to the right and y ahead, at most 1 long for full speed.
+    public mutating func walk(_ direction: PlanPoint, seconds: Double) {
+        guard seconds > 0, direction != .zero else { return }
+        let push = direction.length > 1 ? direction.normalized : direction
+        let right: PlanPoint = [-ahead.y, ahead.x]
+        // After a pause the app may report a long time. Nobody walks on meanwhile.
+        let way = (right * push.x + ahead * push.y) * (Self.speed * min(seconds, 0.25))
+        // Steps shorter than any wall is thick, so none can be skipped.
+        let steps = max(Int((way.length / 0.04).rounded(.up)), 1)
+        for _ in 0..<steps {
+            let (before, wasBlocked) = (position, isBlocked)
+            position = pointwiseMin(pointwiseMax(position + way / Double(steps), limits.min), limits.max)
+            self.push()
+            if isBlocked, !wasBlocked { position = before }  // Too narrow to get through.
+        }
+    }
+
+    /// Moves out of walls by the shortest way, so walking into a wall at an angle slides along it.
+    private mutating func push() {
+        for _ in 0..<4 {
+            var isFree = true
+            for wall in walls {
+                guard let way = Self.way(out: wall, from: position, clearance: Self.radius) else { continue }
+                position += way
+                isFree = false
+            }
+            if isFree { return }
+        }
+    }
+
+    private var isBlocked: Bool {
+        walls.contains { Self.way(out: $0, from: position, clearance: Self.radius - 0.01) != nil }
+    }
+
+    /// Nil when there is room enough.
+    private static func way(out wall: Obstacle, from point: PlanPoint, clearance: Double) -> PlanPoint? {
+        let line = wall.end - wall.start
+        let length = line.length
+        guard length > 0 else { return nil }
+        let direction = line / length
+        let normal = direction.perpendicular
+        let along = direction.dot(point - wall.start)
+        let across = normal.dot(point - wall.start)
+        // The nearest point of the wall's outline seen from above.
+        let nearest: PlanPoint = [
+            min(max(along, 0), length), min(max(across, -wall.halfThickness), wall.halfThickness),
+        ]
+        let offset = PlanPoint(x: along, y: across) - nearest
+        let distance = offset.length
+        guard distance < clearance - 1e-9 else { return nil }
+        if distance > 1e-9 {
+            let way = offset * ((clearance - distance) / distance)
+            return direction * way.x + normal * way.y
+        }
+        // Inside the wall: out through the nearer face.
+        let side: Double = across < 0 ? -1 : 1
+        return normal * (side * (wall.halfThickness + clearance) - across)
+    }
+
+    private static func obstacles(_ wall: Wall) -> [Obstacle] {
+        let offset = wall.normal(.positive) * wall.shift
+        var obstacles: [Obstacle] = []
+        var from = 0.0
+        func add(_ to: Double) {
+            guard to - from > PlanGeometry.tolerance else { return }
+            obstacles.append(
+                Obstacle(
+                    start: wall.start + wall.direction * from + offset,
+                    end: wall.start + wall.direction * to + offset, halfThickness: wall.thickness / 2))
+        }
+        let ways = wall.openings.filter { $0.kind != .window && $0.sill < 0.3 }
+        for way in ways.sorted(by: { $0.center < $1.center }) {
+            add(way.range.lowerBound)
+            from = max(from, way.range.upperBound)
+        }
+        add(wall.length)
+        return obstacles
+    }
+}

@@ -5,6 +5,8 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
     public enum Role: Sendable, Equatable {
         case exteriorWall, interiorWall, door, glass
         case floor(RoomType)
+        /// Only for views from inside.
+        case ceiling
     }
 
     public let id: String
@@ -52,13 +54,23 @@ public enum HomeScene {
                 ScenePart(
                     id: "floor-\(room.id)", floor: floor.id, role: .floor(room.type), mesh: mesh,
                     outward: nil))
+            guard !room.type.isOutdoor else { continue }
+            let height = floor.elevation + room.ceilingHeight
+            var ceiling = MeshData()
+            ceiling.addTriangles(
+                outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
+                normal: [0, -1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+            parts.append(
+                ScenePart(
+                    id: "ceiling-\(room.id)", floor: floor.id, role: .ceiling, mesh: ceiling, outward: nil))
         }
         return parts
     }
 
-    /// Hides exterior walls that stand between the camera and the rooms.
+    /// Hides ceilings, and exterior walls that stand between the camera and the rooms.
     /// - Parameter towardCamera: plan direction from the home to the camera.
     public static func isCutAway(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
+        if part.role == .ceiling { return true }
         guard let outward = part.outward else { return false }
         return outward.dot(towardCamera.normalized) > 0.1
     }

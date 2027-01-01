@@ -244,7 +244,8 @@ public struct PlanEditor: Sendable {
             let fit = pairs.min { ($0 - offset).length < ($1 - offset).length }
             offset =
                 fit ?? [
-                    (offset.x / Self.step).rounded() * Self.step, (offset.y / Self.step).rounded() * Self.step,
+                    (offset.x / Self.step).rounded() * Self.step,
+                    (offset.y / Self.step).rounded() * Self.step,
                 ]
             note(snapped: fit != nil)
             preview = floor.moved(by: offset)

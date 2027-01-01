@@ -2,7 +2,9 @@ import Foundation
 import SDCore
 import SDExport
 
-/// Full backups: one archive with every project package.
+/// One archive with every project package, or with just some of them.
+///
+/// A single project is shared as the same kind of archive, named `.spacedraft`.
 ///
 /// They restore under any bundle ID, because changing the signing method or Apple ID
 /// can leave the app with an empty container.
@@ -19,6 +21,8 @@ public struct Backup: Sendable {
         /// Here with different content, so the backup's version came in as a copy.
         public var copied = 0
         public var failed = 0
+        /// The IDs under which the archive's projects can be opened now.
+        public var projects: [UUID] = []
     }
 
     private struct Manifest: Codable {
@@ -32,8 +36,9 @@ public struct Backup: Sendable {
 
     public init(store: ProjectStore) { self.store = store }
 
-    public func write(to url: URL, now: Date = Date()) throws {
-        let projects = try store.list().projects
+    /// - Parameter ids: which projects to include. Nil for all of them.
+    public func write(_ ids: Set<UUID>? = nil, to url: URL, now: Date = Date()) throws {
+        let projects = try store.list().projects.filter { ids?.contains($0.id) ?? true }
         let zip = try ZipWriter(url: url)
         try zip.add(
             Self.manifestName,
@@ -86,14 +91,17 @@ public struct Backup: Sendable {
                 if !FileManager.default.fileExists(atPath: destination.path) {
                     try FileManager.default.moveItem(at: source, to: destination)
                     summary.added += 1
+                    summary.projects.append(project.id)
                 } else if (try? store.load(project.id)) == project {
                     summary.unchanged += 1
+                    summary.projects.append(project.id)
                 } else {
                     let copy = project.copy(named: "\(project.name) (Restored)", now: now)
                     let target = store.packageURL(for: copy.id)
                     try FileManager.default.moveItem(at: source, to: target)
                     try store.save(copy)
                     summary.copied += 1
+                    summary.projects.append(copy.id)
                 }
             } catch {
                 summary.failed += 1

@@ -33,8 +33,11 @@ func aCopiedFloorHasTheSameOuterWalls(demo: DemoHome) throws {
     #expect(home.floors[0].elevation == -3)
     #expect(home.floor(below: home.floors[1].id)?.id == basement)
     #expect(home.floor(below: basement) == nil)
-    home.setElevation(basement, 7)
-    #expect(home.floors.last?.id == basement)
+    // A new height between two floors takes the floors above along.
+    #expect(result(home.setHeight(of: home.floors[1].id, aboveFloorBelow: 2.6)))
+    #expect(home.floors.map(\.elevation).map { ($0 * 10).rounded() } == [-30, -4, 26])
+    #expect(!result(home.setHeight(of: basement, aboveFloorBelow: 3)), "Nothing is below it")
+    #expect(!result(home.setHeight(of: home.floors[1].id, aboveFloorBelow: 0.2)))
     home.deleteFloor(basement)
     #expect(home.floors.count == 2)
 }

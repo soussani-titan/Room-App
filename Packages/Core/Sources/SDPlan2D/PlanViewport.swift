@@ -25,18 +25,24 @@ public struct PlanViewport: Sendable, Equatable {
     /// Shows a whole floor.
     /// - Parameter margins: points kept free at the top-left and bottom-right.
     public mutating func fit(_ floor: Floor, in size: PlanPoint, margins: (PlanPoint, PlanPoint)) {
-        guard size.x > 0, size.y > 0,
-            // An empty floor shows enough ground to draw a room on.
-            let bounds = PlanGeometry.bounds(
-                floor.walls.isEmpty ? [.zero, [8, 8]] : floor.walls.flatMap { [$0.start, $0.end] })
-        else { return }
+        // An empty floor shows enough ground to draw a room on.
+        let bounds =
+            PlanGeometry.bounds(floor.walls.flatMap { [$0.start, $0.end] }) ?? (.zero, [8, 8])
+        // The bounds are of the walls' lines; half of each wall stands outside.
+        let edge = PlanPoint(repeating: (floor.walls.map(\.thickness).max() ?? 0) / 2)
+        fit((bounds.min - edge, bounds.max + edge), in: size, margins: margins)
+    }
+
+    public mutating func fit(
+        _ bounds: (min: PlanPoint, max: PlanPoint), in size: PlanPoint, margins: (PlanPoint, PlanPoint)
+    ) {
+        guard size.x > 0, size.y > 0 else { return }
         self.size = size
         limits = (
             bounds.min - PlanPoint(repeating: Self.surroundings),
             bounds.max + PlanPoint(repeating: Self.surroundings)
         )
-        let thickness = floor.walls.map(\.thickness).max() ?? 0
-        let extent = bounds.max - bounds.min + PlanPoint(repeating: thickness)
+        let extent = bounds.max - bounds.min
         let free = pointwiseMax(size - margins.0 - margins.1, [50, 50])
         scale = min(max((free / pointwiseMax(extent, [1, 1])).min(), 5), 400)
         center = (bounds.min + bounds.max) / 2 - (margins.0 - margins.1) / 2 / scale
