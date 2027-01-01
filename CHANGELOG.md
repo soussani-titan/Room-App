@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.2
+
+Take your design out of the app.
+
+- **Export**, in the **...** menu of a project. Say who it is for, and the app suggests what to include: a design book, plans for a builder, a shopping list, or 3D and CAD files. Turn parts on or off, drag them into order, and see a picture of each before anything is made. Your choices are remembered.
+- **PDF** with a cover, plans to scale (1:50 where it fits), furnished plans, every wall of every room with its doors, windows and sizes, and lists of rooms, openings and furniture. Plans stay sharp at any size. A4, A3 or Letter.
+- **3D**: USDZ, which opens on any iPhone or Mac, also in AR. OBJ for Blender and SketchUp, and GLB for browsers.
+- **CAD and drawings**: DXF in full size with layers, and SVG.
+- **Lists** as an Excel workbook or CSV, and pictures of the plans as PNG.
+- Export everything, or only some rooms.
+- The app warns before you export something that could mislead, such as plans without a single wall measured by hand. Every page says that sizes come from a scan.
+
 ## 0.4.1
 
 Your design in the real home.

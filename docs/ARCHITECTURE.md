@@ -86,11 +86,17 @@ One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data
 | SVG, DXF R12 | Pure, snapshot-tested as text |
 | PDF, PNG, on-screen plan | Core Graphics, same display list |
 
-`SDExport` holds the USDZ, OBJ/MTL, GLB, CSV and XLSX writers, with one shared zip writer. CI on macOS additionally loads each generated USDZ in RealityKit.
+`SDExport` holds everything that leaves the app:
+
+- `ExportModel` turns a project into named parts with plain materials. `USDWriter`, `OBJWriter` and `GLBWriter` write it. The 3D view uses the same material table.
+- `Schedules` makes `Table`s of rooms, openings and furniture, for PDF, CSV and XLSX alike.
+- `ExportPlan` is what the user chose: parts in order, paper, scale, rooms. It knows which parts a home has something for, and what to warn about.
+- `DocumentLayout` turns a project and a plan into pages. A page is a drawing in points. `PagePainter` (SDPlatformExport) paints it into a PDF or a picture.
+- One zip writer serves USDZ, OBJ, XLSX and backups.
+
+Set `EXPORT_SAMPLES` to a folder when running the Core tests to keep the files and look at them.
 
 On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEditor` (SDDesign), a value type that owns selection, dragging, snapping and the ruler. It only changes a preview; the floor is saved when the finger lifts.
-
-Export Studio is a pure planner (project + preset -> suggested sections + warnings) with a SwiftUI front end, so "suggest a kitchen section only if a kitchen exists" is unit-tested.
 
 ## 8. Furniture (SDCatalog, SDDesign)
 

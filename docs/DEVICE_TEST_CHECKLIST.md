@@ -1,6 +1,16 @@
-# Device checklist: 0.4.1
+# Device checklist: 0.4.2
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.4.2: export (5 minutes)
+
+1. Open your home > **...** > **Export** > **Design Book**. Do the small pictures appear quickly? Hold and drag a part to another place.
+2. **Create**. Look through the pages. Is anything cut off, too small to read, or missing?
+3. **Share** > Save to Files, and send it to someone. In LiveContainer, **does the share sheet open and save?**
+4. **3D and CAD** > Create, then tap the USDZ. Does it open, and does the AR tab show your home standing on the table?
+5. If you can print: print a plan at 100 % and measure the small ruler at its foot. Is 2 m at 1:50 exactly 4 cm?
+
+Report: steps 3 and 4 above all.
 
 ## New in 0.4.1: your design in the real home (15 minutes)
 

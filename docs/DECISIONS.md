@@ -44,3 +44,9 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 38 | The app places the design by itself only when a single position fits the walls it has seen. Otherwise it asks, or takes corners by hand | Rooms repeat and are symmetric. A design turned by 180° looks plausible and is useless | Accepted |
 | 39 | Walls of the plan hide what is in other rooms, even where the phone has not seen the wall yet | Without this you see the whole home's furniture through the walls until LiDAR has covered them | Accepted |
 | 40 | The world map for AR is saved when leaving AR, apart from the scan's maps | It knows the room as it looks now, and a bad one can't harm the scan | Accepted |
+| 41 | Pages are laid out in `Core` as drawings in points; UIKit only paints them | The whole document can be tested and looked at on Linux. PDF, PNG and preview can't differ | Accepted |
+| 42 | Plans use the usual scales (1:20 to 1:1000). One that doesn't fit at the chosen scale gets the next that does, with a warning | A plan you can't put a ruler on is a picture. Splitting one over several sheets is not worth it for homes | Accepted |
+| 43 | USDZ holds a text layer (`.usda`), not a binary one | The format allows both, the checker accepts it, and the writer stays small and testable. Files are larger: about 5 MB for a furnished apartment | Accepted; check Quick Look on the phone |
+| 44 | Own XLSX writer, about 150 lines on top of our zip writer | The brief allows XLSX only with a small free writer. Numbers stay numbers, which CSV can't promise in every language | Accepted |
+| 45 | Presets show only what exists: no kitchen maker, electrician or video yet | An empty promise in the first screen is worse than a short list. They come with their contents in M4 and M5 | Accepted; the brief lists them for M3 |
+| 46 | No HTML viewer yet | USDZ opens without an app on Apple devices. A bundled viewer adds about 1 MB and a second renderer to keep working | Revisit in M5 |
