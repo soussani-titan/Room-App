@@ -129,3 +129,20 @@ public enum ItemFollower {
 extension PlacedItem {
     fileprivate var carriesThings: Bool { catalogItem?.carries == true }
 }
+
+extension Project {
+    /// What keeps the furniture of every design in place after the home changed. Nil when nothing moves.
+    public func furnitureFollowing(_ old: Building) -> Edit? {
+        var designs = designs
+        var moved: [PlacedItem] = []
+        for index in designs.indices {
+            let changed = ItemFollower.follow(designs[index].items, from: old, to: building)
+            if designs[index].id == activeDesign { moved = changed }
+            let new = Dictionary(changed.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+            designs[index].items = designs[index].items.map { new[$0.id] ?? $0 }
+        }
+        guard designs != self.designs else { return nil }
+        let othersStay = zip(designs, self.designs).allSatisfy { $0 == $1 || $0.id == activeDesign }
+        return othersStay ? .changeItems(moved, removed: []) : .replaceDesigns(designs, active: activeDesign)
+    }
+}

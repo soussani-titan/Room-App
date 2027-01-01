@@ -103,15 +103,15 @@ public enum ItemArranging {
         return contacts.restore(changed, in: around)
     }
 
-    /// Turns items around their common middle.
-    public static func turn(_ items: [PlacedItem], by angle: Double) -> [PlacedItem] {
-        let bounds = PlanGeometry.bounds(items.flatMap(\.footprint)) ?? (.zero, .zero)
-        let middle = items.count == 1 ? items[0].position : (bounds.min + bounds.max) / 2
-        return items.map { item in
-            var item = item
-            item.position = middle + PlanFrame.turn(item.position - middle, by: angle)
-            item.angle = (item.angle + angle).remainder(dividingBy: 2 * .pi)
-            return item
-        }
+    /// Turns items around their common middle, with what stands on them. An item on its own stays
+    /// out of the walls.
+    public static func turn(
+        _ items: [PlacedItem], by angle: Double, in floor: Floor, all: [PlacedItem]
+    ) -> [PlacedItem] {
+        var editor = ItemEditor()
+        editor.select(Set(items.map(\.id)))
+        guard editor.beginTurn(towards: 0, in: floor, all) else { return [] }
+        editor.turn(towards: angle)
+        return editor.end()
     }
 }

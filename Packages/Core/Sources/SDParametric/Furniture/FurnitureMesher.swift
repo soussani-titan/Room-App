@@ -20,6 +20,12 @@ public enum FurnitureMesher {
         }
     }
 
+    /// The shape of a placed item.
+    public static func parts(_ item: PlacedItem) -> [Part] {
+        let parts = parts(item.shape, size: item.size)
+        return item.isMirrored ? parts.map { Part(slot: $0.slot, mesh: $0.mesh.mirrored) } : parts
+    }
+
     static func rough(_ shape: Shape, size: SIMD3<Double>) -> [Part] {
         var shaper = Shaper()
         shaper.build(shape, size)

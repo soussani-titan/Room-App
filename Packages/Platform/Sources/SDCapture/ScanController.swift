@@ -32,6 +32,8 @@ public final class ScanController {
     @ObservationIgnored private var captured: CapturedPart?
     /// The home as the user left it.
     @ObservationIgnored private var home: Building
+    /// Furniture stands against the walls as they are, so they must not be built again.
+    private let isFurnished: Bool
     /// What the home was built from.
     @ObservationIgnored private var built: ScanStore.Built
     /// The room each part shows.
@@ -58,9 +60,10 @@ public final class ScanController {
     }
 
     public init(
-        store: ScanStore, driver: any CaptureDriver, home: Building, replacing: Room.ID? = nil,
-        splitsAtDoorways: Bool
+        store: ScanStore, driver: any CaptureDriver, home: Building, isFurnished: Bool,
+        replacing: Room.ID? = nil, splitsAtDoorways: Bool
     ) {
+        self.isFurnished = isFurnished
         self.store = store
         self.driver = driver
         let home = store.built?.isForNewHome == true ? Building() : home
@@ -219,7 +222,8 @@ public final class ScanController {
         let (home, built) = (home, built)
         let old = readyParts.filter(built.parts.contains).compactMap { rooms[$0] }
         let new = readyParts.filter { !built.parts.contains($0) }.compactMap { rooms[$0] }
-        let isUntouched = HomeUpdater.isUntouched(home, since: built.home)
+        let isUntouched =
+            home.isEmpty || !isFurnished && HomeUpdater.isUntouched(home, since: built.home)
         let parts = Set(readyParts)
         Task {
             var aligned = isUntouched ? await driver.alignedRooms(currentParts, in: store) : []

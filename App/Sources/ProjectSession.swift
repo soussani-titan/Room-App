@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SDCatalog
 import SDCore
 import SDDesign
 import SDDiagnostics
@@ -17,8 +18,8 @@ final class ProjectSession {
     /// Something the user should know about the last edit. Shown for a moment.
     var notice: Notice?
 
-    private var undoStack: [Building] = []
-    private var redoStack: [Building] = []
+    private var undoStack: [Project.Content] = []
+    private var redoStack: [Project.Content] = []
 
     @ObservationIgnored private let store: ProjectStore
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
@@ -85,7 +86,7 @@ final class ProjectSession {
         do {
             let old = try versions.load(version.id)
             saveVersion(.beforeRestore)
-            apply(.replaceBuilding(old.building))
+            apply(project.edits(reaching: old.content))
             return true
         } catch {
             Log.error(.storage, "Version not restored: \(error)")
@@ -98,10 +99,22 @@ final class ProjectSession {
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
+    /// Makes one change. Furniture stays with the walls it stands against.
     func apply(_ edit: Edit) {
-        let before = project.building
-        record(edit)
-        guard project.building != before else { return }
+        let old = project.building
+        change {
+            record(edit)
+            if project.building != old, let follow = project.furnitureFollowing(old) { record(follow) }
+        }
+    }
+
+    /// Makes several changes that are undone together.
+    func apply(_ edits: [Edit]) { change { edits.forEach(record) } }
+
+    private func change(_ make: () -> Void) {
+        let before = project.content
+        make()
+        guard project.content != before else { return }
         undoStack.append(before)
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
         redoStack = []
@@ -109,14 +122,14 @@ final class ProjectSession {
 
     func undo() {
         guard let previous = undoStack.popLast() else { return }
-        redoStack.append(project.building)
-        record(.replaceBuilding(previous))
+        redoStack.append(project.content)
+        project.edits(reaching: previous).forEach(record)
     }
 
     func redo() {
         guard let next = redoStack.popLast() else { return }
-        undoStack.append(project.building)
-        record(.replaceBuilding(next))
+        undoStack.append(project.content)
+        project.edits(reaching: next).forEach(record)
     }
 
     func floor(_ id: Floor.ID) -> Floor? { project.building.floors.first { $0.id == id } }
@@ -148,6 +161,44 @@ final class ProjectSession {
         } else {
             notice = .init(text: failure, isWarning: true)
         }
+    }
+
+    /// Deletes a room and the furniture in it.
+    func deleteRoom(_ id: Room.ID, on floorID: Floor.ID) {
+        guard var floor = floor(floorID), let room = floor.rooms.first(where: { $0.id == id }) else { return }
+        let outline = floor.outline(of: room, .centerline)
+        let inside = project.items.filter {
+            $0.floor == floorID && PlanGeometry.contains(outline, $0.position)
+        }
+        guard floor.deleteRoom(id) else {
+            notice = .init(text: "This room can't be deleted.", isWarning: true)
+            return
+        }
+        apply([.replaceFloor(floor), .changeItems([], removed: inside.map(\.id))])
+    }
+
+    // MARK: Furniture
+
+    func items(_ ids: Set<PlacedItem.ID>) -> [PlacedItem] { project.items.filter { ids.contains($0.id) } }
+
+    func change(_ items: [PlacedItem]) { apply(.changeItems(items, removed: [])) }
+
+    func delete(_ items: [PlacedItem]) {
+        let locked = items.count { $0.isLocked }
+        if locked > 0 { notice = .init(text: "Locked furniture isn't deleted. Unlock it first.") }
+        apply(.changeItems([], removed: items.filter { !$0.isLocked }.map(\.id)))
+    }
+
+    /// Adds an item at a good free spot.
+    func add(_ item: CatalogItem, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem? {
+        guard let floor = floor(floorID) else { return nil }
+        let spots = ItemSpots(floor, project.items)
+        guard let room = floor.rooms.first(where: { $0.id == room }) ?? spots.room(for: item) else {
+            return nil
+        }
+        let placed = spots.place(item, in: room)
+        apply(.changeItems([placed], removed: []))
+        return placed
     }
 
     // MARK: Tape measures

@@ -1,3 +1,4 @@
+import SDCatalog
 import SDCore
 import SDDesign
 import SDRender
@@ -9,6 +10,7 @@ struct ProjectView: View {
     let id: Project.ID
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.units) private var units
     @State private var session: ProjectSession?
     @State private var visibleFloor: Floor.ID?
     @State private var sheet: Sheet?
@@ -19,6 +21,9 @@ struct ProjectView: View {
     @State private var isWalking = false
     @State private var mode = Mode.model
     @State private var editor = PlanEditor()
+    @State private var itemEditor = ItemEditor()
+    @AppStorage("wallGap") private var wallGap = 0.0
+    @AppStorage("snapGrid") private var snapGrid = 0.05
     @State private var planOptions = PlanCanvas.Options()
     @State private var showsFloorBelow = false
     /// What the room being drawn will be.
@@ -39,7 +44,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions
+        case rooms, tapeMeasures, versions, catalog, items
         case wall(Room.ID, Wall.ID?)
         var id: String { "\(self)" }
     }
@@ -66,7 +71,11 @@ struct ProjectView: View {
         }
         .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
-                ScanScreen(store: session.scan, home: session.project.building, replacing: request.room) {
+                ScanScreen(
+                    store: session.scan, home: session.project.building,
+                    isFurnished: session.project.designs.contains { !$0.items.isEmpty },
+                    replacing: request.room
+                ) {
                     session.finishScan(with: $0, $1)
                     let floors = session.project.building.floors
                     if !floors.contains(where: { $0.id == visibleFloor }) { visibleFloor = floors.first?.id }
@@ -74,7 +83,10 @@ struct ProjectView: View {
             }
         }
         .fullScreenCover(isPresented: $isWalking) {
-            if let session { WalkScreen(building: session.project.building, floor: visibleFloor) }
+            if let session {
+                WalkScreen(
+                    building: session.project.building, items: session.project.items, floor: visibleFloor)
+            }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .onDisappear { session?.flush() }
@@ -88,6 +100,8 @@ struct ProjectView: View {
         let startsOver = scan.built?.isForNewHome == true
         scanState = scan.isUnfinished || startsOver ? .unfinished : .finished
     }
+
+    // MARK: Without a home
 
     @ViewBuilder private func empty(_ session: ProjectSession) -> some View {
         if ScanScreen.isSupported {
@@ -139,9 +153,12 @@ struct ProjectView: View {
                     floor: floor, editor: $editor, options: planOptions,
                     underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
-                    onEdit: { session.commit($0) })
+                    onEdit: { session.commit($0) }, items: session.project.items, itemEditor: $itemEditor,
+                    onEditItems: { session.change($0) })
             } else {
-                DollhouseView(building: building, visibleFloor: visibleFloor)
+                DollhouseView(
+                    building: building, items: session.project.items, visibleFloor: visibleFloor,
+                    editor: $itemEditor, onEdit: { session.change($0) })
             }
         }
         .ignoresSafeArea()
@@ -153,8 +170,17 @@ struct ProjectView: View {
             }
             if let floor = planFloor(building) { editor.refresh(for: floor) }
         }
-        .onChange(of: visibleFloor) { if let floor = planFloor(building) { editor.refresh(for: floor) } }
+        .onChange(of: visibleFloor) {
+            if let floor = planFloor(building) { editor.refresh(for: floor) }
+            itemEditor.select([])
+        }
+        .onChange(of: session.project.items) { itemEditor.refresh(for: session.project.items) }
+        .onChange(of: wallGap, initial: true) { itemEditor.gap = wallGap }
+        .onChange(of: snapGrid, initial: true) { itemEditor.grid = snapGrid }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Add Furniture", systemImage: "sofa") { sheet = .catalog }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Rooms", systemImage: "list.bullet") { sheet = .rooms }
             }
@@ -173,6 +199,14 @@ struct ProjectView: View {
             case .rooms:
                 RoomListView(session: session, onRescan: rescan, onShowFloor: show)
                     .presentationDetents([.medium, .large])
+            case .catalog: catalog(session)
+            case .items:
+                ItemListView(session: session) { item in
+                    visibleFloor = item.floor
+                    self.sheet = nil
+                    select(item)
+                }
+                .presentationDetents([.medium, .large])
             case .versions: VersionsView(session: session).presentationDetents([.medium, .large])
             case .tapeMeasures:
                 if let floor = planFloor(building) {
@@ -208,6 +242,32 @@ struct ProjectView: View {
         nextScan = nil
     }
 
+    // MARK: Furniture
+
+    private func catalog(_ session: ProjectSession) -> some View {
+        let floor = planFloor(session.project.building)
+        return CatalogView(rooms: floor?.rooms ?? [], room: chosenRoom(session)) { item, room in
+            guard let floor, let placed = session.add(item, in: room, on: floor.id) else {
+                session.notice = .init(
+                    text: "Add a room first. Furniture needs one to stand in.", isWarning: true)
+                return
+            }
+            select(placed)
+        }
+    }
+
+    /// The room that is selected, or that the selected furniture stands in.
+    private func chosenRoom(_ session: ProjectSession) -> Room.ID? {
+        if case .room(let id) = editor.selection { return id }
+        guard let item = session.items(itemEditor.selection).first else { return nil }
+        return session.floor(item.floor)?.room(at: item.position)?.id
+    }
+
+    private func select(_ item: PlacedItem) {
+        editor.use(.select)
+        itemEditor.select([item.id])
+    }
+
     private func show(_ floor: Floor.ID?) {
         visibleFloor = floor
         // In 3D there is nothing to see of an empty floor.
@@ -219,6 +279,7 @@ struct ProjectView: View {
 
     private func draw(_ type: RoomType) {
         drawnType = type
+        itemEditor.select([])
         editor.use(.drawRoom)
     }
 
@@ -248,6 +309,16 @@ struct ProjectView: View {
                     }
                     .onDisappear { cardHeight = 0 }
                 }
+            } else if !itemEditor.selection.isEmpty, !isDrawing {
+                if !itemEditor.isDragging {
+                    ItemCard(session: session, editor: $itemEditor)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            cardHeight = $0
+                        }
+                        .onDisappear { cardHeight = 0 }
+                }
             } else if floors.count > 1, !isDrawing {
                 Picker("Floor", selection: $visibleFloor) {
                     ForEach(floors) { Text($0.name).tag(Floor.ID?.some($0.id)) }
@@ -267,9 +338,14 @@ struct ProjectView: View {
         }
         .padding(.bottom, 8)
         .animation(.snappy, value: editor.selection)
+        .animation(.snappy, value: itemEditor.selection)
         .animation(.snappy, value: session.notice)
     }
+}
 
+// MARK: - Tools
+
+extension ProjectView {
     /// True while the plan's usual buttons make way for those of a tool.
     private var isDrawing: Bool {
         mode == .plan && (editor.tool == .drawRoom || editor.tool == .moveFloor)
@@ -317,6 +393,7 @@ struct ProjectView: View {
                         modelMenu
                     } else {
                         Button("Measure", systemImage: "ruler") {
+                            itemEditor.select([])
                             editor.use(editor.isMeasuring ? .select : .measure)
                         }
                         .tint(editor.isMeasuring ? Color.accentColor : nil)
@@ -344,6 +421,7 @@ struct ProjectView: View {
                 Button("Straighten Walls", systemImage: "square.dashed") { straighten(session) }
                 if let below {
                     Button("Line Up With Floor Below", systemImage: "square.2.layers.3d") {
+                        itemEditor.select([])
                         editor.use(.moveFloor, below: below)
                     }
                 }
@@ -351,13 +429,35 @@ struct ProjectView: View {
             Section {
                 Toggle("Finished Sizes", isOn: $planOptions.finished)
                 Toggle("Show Lengths", isOn: $planOptions.showsDimensions)
+                Toggle("Show Furniture", isOn: $planOptions.showsFurniture)
                 if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
             }
+            furnitureMenu
             versionsButton
         }
     }
 
-    private var modelMenu: some View { Menu("More", systemImage: "ellipsis") { versionsButton } }
+    private var modelMenu: some View {
+        Menu("More", systemImage: "ellipsis") {
+            furnitureMenu
+            versionsButton
+        }
+    }
+
+    private var furnitureMenu: some View {
+        Section {
+            Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
+            Picker("Space to Walls", selection: $wallGap) {
+                Text("None").tag(0.0)
+                ForEach([0.01, 0.02, 0.05, 0.1], id: \.self) { Text(units.smallLength($0)).tag($0) }
+            }
+            .pickerStyle(.menu)
+            Picker("Steps When Moving", selection: $snapGrid) {
+                ForEach([0.01, 0.05, 0.1], id: \.self) { Text(units.smallLength($0)).tag($0) }
+            }
+            .pickerStyle(.menu)
+        }
+    }
 
     private var versionsButton: some View {
         Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }

@@ -17,6 +17,8 @@ public struct ItemEditor: Sendable {
     public private(set) var snaps = 0
     /// Free space between walls and furniture.
     public var gap = 0.0
+    /// Distances to walls are multiples of this.
+    public var grid = 0.05
     private var drag: Drag?
     private var isSnapped = false
 
@@ -110,6 +112,7 @@ public struct ItemEditor: Sendable {
         let around = Surroundings(floor, own, without: ids)
         var snapper = ItemSnapper(around)
         snapper.gap = gap
+        snapper.grid = grid
         let isAlone = moving.allSatisfy { $0.id == id || $0.mount == .surface }
         drag = Drag(
             kind: kind(moving), items: moving, lead: lead,

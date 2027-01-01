@@ -69,6 +69,18 @@ public struct MeshData: Sendable, Equatable {
         }
     }
 
+    /// Left and right swapped.
+    var mirrored: MeshData {
+        var mesh = self
+        for index in positions.indices {
+            mesh.positions[index].x.negate()
+            mesh.normals[index].x.negate()
+        }
+        // Mirroring turns triangles inside out.
+        for start in stride(from: 0, to: indices.count, by: 3) { mesh.indices.swapAt(start + 1, start + 2) }
+        return mesh
+    }
+
     /// Enclosed volume. Only meaningful for a closed mesh.
     var volume: Double {
         stride(from: 0, to: indices.count, by: 3).reduce(0) { total, start in

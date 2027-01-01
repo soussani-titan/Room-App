@@ -72,7 +72,7 @@ struct PlanCard: View {
                 Button("Scan Again", systemImage: "camera.metering.matrix") { onRescan(room) }
             }
             Button("Delete Room", systemImage: "trash", role: .destructive) {
-                session.edit(floor.id, orSay: "This room can't be deleted.") { $0.deleteRoom(room.id) }
+                session.deleteRoom(room.id, on: floor.id)
                 editor.select(nil)
             }
         }

@@ -1,4 +1,5 @@
 import RealityKit
+import SDCatalog
 import SDCore
 import SDParametric
 import UIKit
@@ -8,6 +9,7 @@ import UIKit
 final class HomeRenderer {
     let root = Entity()
     private let home = Entity()
+    private let furniture = FurnitureRenderer()
     private let camera = PerspectiveCamera()
     /// What one sees outside the windows.
     private let ground = ModelEntity()
@@ -22,6 +24,7 @@ final class HomeRenderer {
     init(_ style: Style) {
         self.style = style
         root.addChild(home)
+        root.addChild(furniture.root)
         camera.camera.fieldOfViewInDegrees = Float(
             style == .fromOutside ? OrbitCamera.fieldOfViewDegrees : Walker.fieldOfViewDegrees)
         camera.camera.near = 0.05
@@ -55,7 +58,9 @@ final class HomeRenderer {
         camera.look(at: SIMD3<Float>(walker.gaze), from: SIMD3<Float>(walker.eye), relativeTo: nil)
     }
 
-    func show(_ building: Building) {
+    /// - Parameter selection: items that get a frame around them.
+    func show(_ building: Building, _ items: [PlacedItem], selection: Set<PlacedItem.ID> = []) {
+        furniture.show(items, in: building, selection: selection)
         guard building != self.building else { return }
         self.building = building
         ground.position.y = Float(min(building.floors.map(\.elevation).min() ?? 0, 0)) - 0.03
@@ -80,12 +85,16 @@ final class HomeRenderer {
     func look(from orbit: OrbitCamera, visibleFloor: Floor.ID?) {
         camera.look(
             at: SIMD3<Float>(orbit.target), from: SIMD3<Float>(orbit.position), relativeTo: nil)
+        furniture.look(from: orbit, visibleFloor: visibleFloor)
         for (part, entity) in shown.values {
             entity.isEnabled =
                 (visibleFloor == nil || part.floor == visibleFloor)
                 && !HomeScene.isCutAway(part, towardCamera: orbit.towardCamera)
         }
     }
+
+    /// The visible item under a point of the screen, and where it was touched.
+    func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? { furniture.item(along: ray) }
 
     private static func resource(_ mesh: MeshData, name: String) throws -> MeshResource {
         var descriptor = MeshDescriptor(name: name)
