@@ -1,0 +1,153 @@
+import Foundation
+import SDCore
+import SDDesign
+import Testing
+
+@testable import SDPlan2D
+
+private func home(_ demo: DemoHome) -> Floor { demo.makeProject().building.floors[0] }
+
+private func texts(_ drawing: Drawing) -> [Drawing.Text] {
+    drawing.items.compactMap { if case .text(let text) = $0.shape { text } else { nil } }
+}
+
+private func area(_ polygons: [[PlanPoint]]) -> Double {
+    polygons.reduce(0) { $0 + abs(PlanGeometry.signedArea($1)) }
+}
+
+/// Compares with a stored file. Run with UPDATE_SNAPSHOTS=1 to accept a new look.
+private func expectSnapshot(_ text: String, _ name: String) throws {
+    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Snapshots/\(name)")
+    if ProcessInfo.processInfo.environment["UPDATE_SNAPSHOTS"] != nil {
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+    }
+    let stored = try String(contentsOf: file, encoding: .utf8)
+    #expect(text == stored, "\(name) looks different")
+}
+
+@Test(arguments: DemoHome.allCases)
+func plansMatchTheirSnapshots(demo: DemoHome) throws {
+    let drawing = FloorPlan.drawing(of: home(demo), .init(scale: 60))
+    try expectSnapshot(SVGWriter.svg(drawing, scale: 60), "\(demo.rawValue).svg")
+}
+
+@Test func aBusyPlanMatchesItsSnapshot() throws {
+    var floor = home(.apartment)
+    for room in floor.rooms { floor.setWallBuildUp(room.id, room.type == .bathroom ? 0.04 : 0.02) }
+    let side = floor.sides(of: floor.rooms[0])[0]
+    floor.record(
+        .init(target: .side(side.edges[0].wall, side.edges[0].side), distance: side.length))
+    try expectSnapshot(
+        SVGWriter.svg(FloorPlan.drawing(of: floor, .init(scale: 60, units: .imperial)), scale: 60),
+        "apartment-measured.svg")
+    try expectSnapshot(
+        SVGWriter.svg(FloorPlan.drawing(of: floor, .init(scale: 60, finished: true)), scale: 60),
+        "apartment-finished.svg")
+}
+
+@Test func wallsCoverTheirAreaMinusOpenings() {
+    for demo in DemoHome.allCases {
+        let floor = home(demo)
+        let footprints = WallFootprint.all(in: floor)
+        for wall in floor.walls where wall.kind == .solid {
+            let footprint = footprints[wall.id]!
+            let pieces = FloorPlan.solidPieces(of: wall, footprint)
+            var plain = wall
+            plain.openings = []
+            let openings = wall.openings.reduce(0) { $0 + $1.width * wall.thickness }
+            #expect(abs(area(pieces) + openings - area(FloorPlan.solidPieces(of: plain, footprint))) < 1e-6)
+        }
+    }
+}
+
+@Test func labelsOnlyAppearWhereTheyFit() {
+    let floor = home(.apartment)
+    #expect(texts(FloorPlan.drawing(of: floor, .init(scale: 60))).contains { $0.string == "Living Room" })
+    let small = texts(FloorPlan.drawing(of: floor, .init(scale: 3)))
+    #expect(small.isEmpty)
+    #expect(texts(FloorPlan.drawing(of: floor, .init(scale: 60, showsDimensions: false))).count <= 14)
+    for room in floor.rooms {
+        let outline = floor.outline(of: room)
+        #expect(PlanGeometry.contains(outline, PlanGeometry.labelPoint(in: outline)), "\(room.name)")
+    }
+}
+
+@Test func finishedSizesAreSmaller() {
+    var floor = home(.studio)
+    let room = floor.rooms[0]
+    floor.setWallBuildUp(room.id, 0.02)
+    #expect(floor.wallBuildUp(of: room) == 0.02)
+    let raw = floor.sides(of: room).map(\.length)
+    let finished = floor.sides(of: room, .finished).map(\.length)
+    for (a, b) in zip(raw, finished) { #expect(a - b > 0.019 && a - b < 0.041) }
+}
+
+@Test func doorsOpenAwayFromTheHallway() throws {
+    let floor = home(.apartment)
+    let hallway = try #require(floor.rooms.first { $0.name == "Hallway" })
+    var doors = 0
+    for edge in hallway.boundary {
+        let wall = try #require(floor.wall(edge.wall))
+        for door in wall.openings where door.kind == .door {
+            doors += 1
+            #expect(FloorPlan.guessedSwing(of: door, in: wall, floor).opensTo != edge.side)
+        }
+    }
+    #expect(doors == 4)
+}
+
+@Test func tapsFindTheRightThing() throws {
+    let floor = home(.studio)
+    let kitchen = try #require(floor.rooms.first { $0.type == .kitchen })
+    #expect(PlanHit.find(at: [6.2, 1.5], in: floor, reach: 0.2) == .room(kitchen.id))
+    guard case .opening = PlanHit.find(at: [2.5, 0.1], in: floor, reach: 0.2) else {
+        Issue.record("The window wasn't hit")
+        return
+    }
+    guard case .wall = PlanHit.find(at: [0.3, 3], in: floor, reach: 0.2) else {
+        Issue.record("The wall wasn't hit")
+        return
+    }
+    #expect(PlanHit.find(at: [-5, -5], in: floor, reach: 0.2) == nil)
+}
+
+@Test func measuringSnapsToCornersAndStraightAcross() {
+    let floor = home(.studio)
+    let snapper = PlanSnapper(floor, .raw)
+    let corner = snapper.snap([0.22, 0.25], reach: 0.3)
+    #expect(corner.kind == .corner && (corner.point - [0.15, 0.15]).length < 1e-9)
+    let wall = snapper.snap([0.2, 3], reach: 0.3)
+    #expect(wall.kind == .surface && (wall.point - [0.15, 3]).length < 1e-9)
+    let across = snapper.snap([4.8, 4.55], from: [0.15, 4.65], reach: 0.3)
+    #expect(abs(across.point.y - 4.65) < 1e-9, "The line should be square to the wall")
+    #expect(snapper.snap([2.5, 3], reach: 0.3).kind == .free)
+}
+
+@Test func theViewportKeepsFingersOnTheirSpot() {
+    let floor = home(.apartment)
+    var view = PlanViewport()
+    view.fit(floor, in: [400, 800], margins: ([20, 100], [20, 200]))
+    for wall in floor.walls {
+        for point in [wall.start, wall.end] {
+            let screen = view.toScreen(point)
+            #expect(screen.x > 20 && screen.x < 380 && screen.y > 100 && screen.y < 600)
+            #expect((view.toPlan(screen) - point).length < 1e-9)
+        }
+    }
+    let finger: PlanPoint = [150, 300]
+    let under = view.toPlan(finger)
+    view.zoom(by: 1.7, around: finger)
+    #expect((view.toPlan(finger) - under).length < 1e-9)
+    view.pan(by: [10, -20])
+    #expect((view.toPlan(finger + [10, -20]) - under).length < 1e-9)
+    for _ in 0..<50 { view.pan(by: [500, 500]) }
+    #expect(view.center.x >= 0 && view.center.y >= 0, "The plan can't be lost")
+    view.zoom(by: .nan, around: finger)
+    #expect(view.scale.isFinite)
+}
+
+@Test func roomNamesCannotBreakTheFile() {
+    #expect(SVGWriter.escape("A & B <\"x\">\u{1}") == "A &amp; B &lt;&quot;x&quot;&gt;")
+}
