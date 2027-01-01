@@ -1,0 +1,73 @@
+import SDExport
+import SwiftUI
+
+extension ExportPlan.Preset {
+    var title: LocalizedStringKey {
+        switch self {
+        case .book: "Design Book"
+        case .builder: "For a Builder"
+        case .shopping: "Shopping List"
+        case .model: "3D and CAD"
+        case .custom: "Something Else"
+        }
+    }
+
+    var summary: LocalizedStringKey {
+        switch self {
+        case .book: "Plans, walls, rooms and furniture in one PDF"
+        case .builder: "Plans and walls with all sizes, doors and windows"
+        case .shopping: "All furniture with sizes, as a PDF and a spreadsheet"
+        case .model: "For AR, Blender, SketchUp and CAD programs"
+        case .custom: "Choose every part yourself"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .book: "book.closed"
+        case .builder: "hammer"
+        case .shopping: "cart"
+        case .model: "cube"
+        case .custom: "slider.horizontal.3"
+        }
+    }
+}
+
+extension ExportPlan.Part {
+    var title: LocalizedStringKey {
+        switch self {
+        case .cover: "Cover"
+        case .plans: "Floor Plans"
+        case .furnishedPlans: "Furnished Plans"
+        case .rooms: "Rooms"
+        case .elevations: "Walls, Room by Room"
+        case .openings: "Doors and Windows"
+        case .furniture: "Furniture"
+        case .images: "Pictures of Plans"
+        case .usdz: "3D Model (USDZ)"
+        case .obj: "3D Model (OBJ)"
+        case .glb: "3D Model (GLB)"
+        case .dxf: "CAD Plans (DXF)"
+        case .svg: "Drawings (SVG)"
+        case .workbook: "Spreadsheet (XLSX)"
+        case .csv: "Lists (CSV)"
+        case .project: "SpaceDraft Project"
+        }
+    }
+
+    /// What a file is good for.
+    var summary: LocalizedStringKey {
+        switch self {
+        case .images: "PNG"
+        case .usdz: "Opens on any iPhone and Mac, also in AR"
+        case .obj: "For Blender, SketchUp and others, with materials"
+        case .glb: "For browsers and game engines"
+        case .dxf: "Full size in millimetres, one file per floor"
+        case .svg: "For drawing programs, one file per floor"
+        case .workbook: "Rooms, doors, windows and furniture for Excel or Numbers"
+        case .csv: "The same lists as plain text"
+        case .project: "The whole project, to open on another phone"
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture: ""
+        }
+    }
+}

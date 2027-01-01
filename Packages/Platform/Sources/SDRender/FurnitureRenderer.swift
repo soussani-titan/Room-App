@@ -147,40 +147,8 @@ final class FurnitureRenderer {
 
     private func material(for finish: Finish) -> any RealityKit.Material {
         if let material = materials[finish] { return material }
-        let material = Self.material(finish)
+        let material = finish.rendered
         materials[finish] = material
-        return material
-    }
-
-    private static func material(_ finish: Finish) -> any RealityKit.Material {
-        let color = UIColor(red: finish.tint.red, green: finish.tint.green, blue: finish.tint.blue, alpha: 1)
-        if finish.material == .glow { return UnlitMaterial(color: color) }
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(tint: color)
-        material.metallic = 0.0
-        switch finish.material {
-        case .wood: material.roughness = 0.6
-        case .fabric, .plant: material.roughness = 0.95
-        case .leather: material.roughness = 0.45
-        case .lacquer, .plastic: material.roughness = 0.4
-        case .stone: material.roughness = 0.3
-        case .ceramic: material.roughness = 0.15
-        case .screen: material.roughness = 0.12
-        // There is little to reflect yet, so full metal would look black.
-        case .metal:
-            material.roughness = 0.4
-            material.metallic = 0.5
-        case .chrome:
-            material.roughness = 0.15
-            material.metallic = 0.5
-        case .mirror:
-            material.roughness = 0.05
-            material.metallic = 0.4
-        case .glass:
-            material.roughness = 0.05
-            material.blending = .transparent(opacity: 0.25)
-        case .glow: break
-        }
         return material
     }
 }

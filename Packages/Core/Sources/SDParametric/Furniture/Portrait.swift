@@ -392,7 +392,7 @@ private struct Paint {
             let pattern: Float = 1 + 0.1 * grain(point)
             color *= pattern
             color += gloss(30, 0.05) + SIMD3(repeating: edge * 0.04)
-        case .fabric, .plant, .glow:
+        case .fabric, .plant, .plaster, .glow:
             color += base * (edge * 0.25)
         }
         return color

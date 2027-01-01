@@ -131,32 +131,8 @@ package final class HomeRenderer {
     private func material(for role: ScenePart.Role) -> any RealityKit.Material {
         let key = "\(role)"
         if let material = materials[key] { return material }
-        var material = PhysicallyBasedMaterial()
-        material.metallic = 0.0
-        material.roughness = 0.85
-        switch role {
-        case .exteriorWall: material.baseColor = .init(tint: UIColor(white: 0.9, alpha: 1))
-        case .interiorWall: material.baseColor = .init(tint: UIColor(white: 0.95, alpha: 1))
-        case .door:
-            material.baseColor = .init(tint: UIColor(red: 0.62, green: 0.46, blue: 0.32, alpha: 1))
-            material.roughness = 0.5
-        case .glass:
-            material.baseColor = .init(tint: UIColor(red: 0.6, green: 0.78, blue: 0.85, alpha: 1))
-            material.roughness = 0.1
-            material.blending = .transparent(opacity: 0.35)
-        case .ceiling: material.baseColor = .init(tint: UIColor(white: 0.97, alpha: 1))
-        case .floor(let type): material.baseColor = .init(tint: Self.floorColor(type))
-        }
+        let material = role.finish.rendered
         materials[key] = material
         return material
-    }
-
-    private static func floorColor(_ type: RoomType) -> UIColor {
-        switch type {
-        case .kitchen, .bathroom, .toilet, .laundry: UIColor(red: 0.72, green: 0.78, blue: 0.8, alpha: 1)
-        case .hallway, .storage: UIColor(red: 0.74, green: 0.68, blue: 0.6, alpha: 1)
-        case .balcony: UIColor(red: 0.68, green: 0.7, blue: 0.66, alpha: 1)
-        case .living, .bedroom, .office, .kids, .other: UIColor(red: 0.78, green: 0.62, blue: 0.45, alpha: 1)
-        }
     }
 }

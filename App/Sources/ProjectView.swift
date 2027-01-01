@@ -49,7 +49,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items
+        case rooms, tapeMeasures, versions, catalog, items, export
         case wall(Room.ID, Wall.ID?)
         var id: String { "\(self)" }
     }
@@ -217,6 +217,7 @@ struct ProjectView: View {
                 }
                 .presentationDetents([.medium, .large])
             case .versions: VersionsView(session: session).presentationDetents([.medium, .large])
+            case .export: ExportScreen(project: session.project)
             case .tapeMeasures:
                 if let floor = planFloor(building) {
                     TapeMeasuresView(session: session, floorID: floor.id)
@@ -459,7 +460,7 @@ extension ProjectView {
                 if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
             }
             furnitureMenu
-            versionsButton
+            shareSection
         }
     }
 
@@ -474,7 +475,7 @@ extension ProjectView {
                         ruler = $0 ? SpaceRuler() : nil
                     }))
             furnitureMenu
-            versionsButton
+            shareSection
         }
     }
 
@@ -493,8 +494,14 @@ extension ProjectView {
         }
     }
 
-    private var versionsButton: some View {
-        Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
+    private var shareSection: some View {
+        Section {
+            Button("Export", systemImage: "square.and.arrow.up") {
+                session?.flush()  // The project's own file comes from what is saved.
+                sheet = .export
+            }
+            Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
+        }
     }
 
     private func straighten(_ session: ProjectSession) {

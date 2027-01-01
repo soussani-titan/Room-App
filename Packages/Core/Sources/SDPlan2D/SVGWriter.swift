@@ -98,24 +98,32 @@ public enum SVGWriter {
     }
 
     private static func color(_ ink: Drawing.Ink) -> String {
-        switch ink {
+        let digits = String(ink.onPaper, radix: 16)
+        return "#" + String(repeating: "0", count: 6 - digits.count) + digits
+    }
+}
+
+extension Drawing.Ink {
+    /// Its colour on white paper, as 0xRRGGBB.
+    public var onPaper: UInt32 {
+        switch self {
         case .room(let type):
             switch type {
-            case .kitchen, .bathroom, .toilet, .laundry: "#e8eff1"
-            case .hallway, .storage: "#f1eee8"
-            case .balcony: "#ecefe8"
-            case .living, .bedroom, .office, .kids, .other: "#f6efe4"
+            case .kitchen, .bathroom, .toilet, .laundry: 0xe8eff1
+            case .hallway, .storage: 0xf1eee8
+            case .balcony: 0xecefe8
+            case .living, .bedroom, .office, .kids, .other: 0xf6efe4
             }
-        case .wall, .line, .label: "#2b2f33"
-        case .finish: "#b9a68c"
-        case .opening: "#ffffff"
-        case .faint: "#9aa0a6"
-        case .underlay: "#d9dde1"
-        case .furniture: "#fdfdfc"
-        case .furnitureLine: "#7b848c"
-        case .secondary, .estimate: "#6b7177"
-        case .measured, .selection: "#1f6f73"
-        case .warning: "#c0392b"
+        case .wall, .line, .label: 0x2b2f33
+        case .finish: 0xb9a68c
+        case .opening: 0xffffff
+        case .faint: 0x9aa0a6
+        case .underlay: 0xd9dde1
+        case .furniture: 0xfdfdfc
+        case .furnitureLine: 0x7b848c
+        case .secondary, .estimate: 0x6b7177
+        case .measured, .selection: 0x1f6f73
+        case .warning: 0xc0392b
         }
     }
 }

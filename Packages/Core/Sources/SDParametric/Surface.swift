@@ -15,6 +15,7 @@ extension Finish.Material {
         case .leather: Surface(roughness: 0.45)
         case .lacquer, .plastic: Surface(roughness: 0.4)
         case .stone: Surface(roughness: 0.3)
+        case .plaster: Surface(roughness: 0.9)
         case .ceramic: Surface(roughness: 0.15)
         case .screen: Surface(roughness: 0.12)
         // There is little to reflect yet, so full metal would look black.
@@ -31,16 +32,16 @@ extension ScenePart.Role {
     /// What the parts of an undecorated home look like.
     public var finish: Finish {
         switch self {
-        case .exteriorWall: Finish(.stone, 0xe6e6e6)
-        case .interiorWall: Finish(.stone, 0xf2f2f2)
+        case .exteriorWall: Finish(.plaster, 0xe6e6e6)
+        case .interiorWall: Finish(.plaster, 0xf2f2f2)
         case .door: Finish(.wood, 0x9e7552)
         case .glass: Finish(.glass, 0x99c7d9)
-        case .ceiling: Finish(.stone, 0xf7f7f7)
+        case .ceiling: Finish(.plaster, 0xf7f7f7)
         case .floor(let type):
             switch type {
             case .kitchen, .bathroom, .toilet, .laundry: Finish(.ceramic, 0xb8c7cc)
-            case .hallway, .storage: Finish(.stone, 0xbdad99)
-            case .balcony: Finish(.stone, 0xadb3a8)
+            case .hallway, .storage: Finish(.plaster, 0xbdad99)
+            case .balcony: Finish(.plaster, 0xadb3a8)
             case .living, .bedroom, .office, .kids, .other: Finish(.wood, 0xc79e73)
             }
         }
