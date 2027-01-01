@@ -61,11 +61,12 @@ struct RoomListView: View {
         .sheet(item: $request) { LengthSheet(request: $0) }
         .alert(
             isRenamingFloor ? "Rename Floor" : "Rename Room",
-            isPresented: .init(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
-        ) {
+            isPresented: .init(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+            presenting: renaming
+        ) { target in
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
-            Button("Rename", action: rename)
+            Button("Rename") { rename(target) }
         }
         .confirmationDialog(
             "Start With", isPresented: .init(get: { adding != nil }, set: { if !$0 { adding = nil } }),
@@ -136,16 +137,15 @@ struct RoomListView: View {
 
     private var isRenamingFloor: Bool { if case .floor = renaming { true } else { false } }
 
-    private func rename() {
+    private func rename(_ target: Target) {
         guard let name = Project.validatedName(name) else { return }
-        switch renaming {
+        switch target {
         case .room(let room): session.apply(.renameRoom(room.id, name))
         case .floor(let floor):
             session.editHome { home in
                 guard let index = home.floors.firstIndex(where: { $0.id == floor.id }) else { return }
                 home.floors[index].name = name
             }
-        case nil: break
         }
     }
 

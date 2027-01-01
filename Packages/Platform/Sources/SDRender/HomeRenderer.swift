@@ -44,7 +44,7 @@ final class HomeRenderer {
                 mesh: .generatePlane(width: 120, depth: 120),
                 materials: [
                     SimpleMaterial(
-                        color: UIColor(red: 0.62, green: 0.66, blue: 0.58, alpha: 1), roughness: 1,
+                        color: UIColor(red: 0.62, green: 0.66, blue: 0.58, alpha: 1), roughness: 1.0,
                         isMetallic: false)
                 ])
             root.addChild(ground)
