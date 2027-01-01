@@ -82,6 +82,8 @@ jobs:
 
   xcode27:
     name: Xcode 27 compile (advisory)
+    # Only for pull requests: on main a missing runner here would block the release.
+    if: github.event_name == 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 30
     continue-on-error: true
