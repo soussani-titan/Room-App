@@ -41,6 +41,34 @@ public struct MeshData: Sendable, Equatable {
         }
     }
 
+    /// Adds triangles whose corners have their own normals. Each triangle faces the way they point.
+    mutating func addSmooth(
+        _ vertices: [(point: SIMD3<Double>, normal: SIMD3<Double>, uv: SIMD2<Double>)], _ triangles: [Int]
+    ) {
+        let base = UInt32(positions.count)
+        for vertex in vertices {
+            positions.append(SIMD3<Float>(vertex.point))
+            normals.append(SIMD3<Float>(vertex.normal))
+            textureCoordinates.append(SIMD2<Float>(vertex.uv))
+        }
+        for start in stride(from: 0, to: triangles.count, by: 3) {
+            let (a, b, c) = (triangles[start], triangles[start + 1], triangles[start + 2])
+            let facing = cross(
+                vertices[b].point - vertices[a].point, vertices[c].point - vertices[a].point)
+            // Where a cone ends in a point, two corners coincide.
+            guard (facing * facing).sum() > 1e-20 else { continue }
+            let normal = vertices[a].normal + vertices[b].normal + vertices[c].normal
+            let isFront = (facing * normal).sum() >= 0
+            indices += [base + UInt32(a), base + UInt32(isFront ? b : c), base + UInt32(isFront ? c : b)]
+        }
+    }
+
+    mutating func clamp(_ low: SIMD3<Float>, _ high: SIMD3<Float>) {
+        for index in positions.indices {
+            positions[index] = pointwiseMin(pointwiseMax(positions[index], low), high)
+        }
+    }
+
     /// Enclosed volume. Only meaningful for a closed mesh.
     var volume: Double {
         stride(from: 0, to: indices.count, by: 3).reduce(0) { total, start in
@@ -48,8 +76,4 @@ public struct MeshData: Sendable, Equatable {
             return total + (corners[0] * cross(corners[1], corners[2])).sum() / 6
         }
     }
-}
-
-private func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
-    [a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x]
 }

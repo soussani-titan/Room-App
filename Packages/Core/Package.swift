@@ -19,7 +19,7 @@ let package = Package(
         .target(name: "SDCore"),
         .target(name: "SDScan", dependencies: ["SDCore"]),
         .target(name: "SDSolve", dependencies: ["SDCore"]),
-        .target(name: "SDParametric", dependencies: ["SDCore"]),
+        .target(name: "SDParametric", dependencies: ["SDCore", "SDCatalog"]),
         .target(name: "SDDesign", dependencies: ["SDCore", "SDSolve", "SDPlan2D"]),
         .target(name: "SDPlan2D", dependencies: ["SDCore"]),
         .target(name: "SDExport", dependencies: ["SDCore"]),
@@ -27,7 +27,8 @@ let package = Package(
         .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport"]),
-        .testTarget(name: "SDParametricTests", dependencies: ["SDParametric"]),
+        .testTarget(name: "SDParametricTests", dependencies: ["SDParametric", "SDCatalog"]),
+        .testTarget(name: "SDCatalogTests", dependencies: ["SDCatalog", "SDParametric", "SDExport"]),
         .testTarget(name: "SDDesignTests", dependencies: ["SDDesign", "SDSolve"]),
         .testTarget(
             name: "SDPlan2DTests", dependencies: ["SDPlan2D", "SDDesign"], exclude: ["Snapshots"]),
