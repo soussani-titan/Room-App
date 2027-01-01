@@ -1,0 +1,249 @@
+import Foundation
+import Observation
+import SDCatalog
+import SDCore
+import SDDesign
+import SDDiagnostics
+import SDParametric
+import SDPersistence
+import SDRender
+import SDSolve
+import UIKit
+
+#if !targetEnvironment(simulator)
+    import ARKit
+#endif
+
+/// Shows one floor's design in the real home.
+@MainActor
+@Observable
+public final class ARController {
+    public static var isSupported: Bool {
+        #if targetEnvironment(simulator)
+            true
+        #else
+            ARWorldTrackingConfiguration.isSupported
+        #endif
+    }
+
+    /// What keeps the phone from knowing where it is.
+    public enum Trouble: Sendable { case starting, searchingMap, tooFast, tooDark, lost }
+
+    public private(set) var guide: PlacementGuide
+    public private(set) var trouble: Trouble? = .starting
+    /// The room the phone is in, once the home is placed.
+    public private(set) var room: Room.ID?
+    public private(set) var ruler = SpaceRuler()
+    /// The real surface in the middle of the picture.
+    public private(set) var target: SIMD3<Double>?
+    /// Corners to point at, in order.
+    public private(set) var corners: [PlanPoint] = []
+    public private(set) var nextCorner: PlanPoint?
+    public var isMeasuring = false { didSet { if !isMeasuring { clearRuler() } } }
+    public var hidesBehindRealThings = true {
+        didSet { driver.setHidesBehindRealThings(hidesBehindRealThings) }
+    }
+    /// Keeps the home still while furniture is being moved.
+    @ObservationIgnored public var isBusy = false
+
+    @ObservationIgnored let driver: any ARDriver
+    @ObservationIgnored let overlay: DesignOverlay
+    @ObservationIgnored private let rulerOverlay = RulerOverlay()
+    @ObservationIgnored private let store: ScanStore
+    @ObservationIgnored private let floor: Floor
+    @ObservationIgnored private var watch: Task<Void, Never>?
+    @ObservationIgnored private var searchingSince: Date?
+    @ObservationIgnored private let outlines: [(Room.ID, [PlanPoint])]
+    @ObservationIgnored private var usesMap = false
+
+    /// How long to compare with a saved map before looking at the walls instead.
+    private static let mapPatience = 12.0
+
+    public init(floor: Floor, store: ScanStore) {
+        self.floor = floor
+        self.store = store
+        outlines = floor.rooms.map { ($0.id, floor.outline(of: $0, .centerline)) }
+        #if targetEnvironment(simulator)
+            driver = SimulatedARDriver(floor: floor)
+        #else
+            driver = DeviceARDriver()
+        #endif
+        overlay = DesignOverlay(hidesOtherRooms: driver.showsPhoto)
+        guide = PlacementGuide(floor, saved: nil)
+        driver.add(overlay.root)
+        driver.add(rulerOverlay.root)
+    }
+
+    public func start() {
+        guard watch == nil else { return }
+        let design = store.designMap(of: floor)
+        var map: URL?
+        if let design {
+            map = store.designMapURL
+            guide = PlacementGuide(floor, saved: design.placement)
+        } else if store.hasWorldMap {
+            let placement = floor.placement(onScanMap: store.parts().compactMap(store.room))
+            map = placement == nil ? nil : store.worldMapURL
+            guide = PlacementGuide(floor, saved: placement)
+        }
+        usesMap = map != nil
+        driver.start(worldMap: map)
+        driver.setHidesBehindRealThings(hidesBehindRealThings)
+        watch = Task { [weak self] in
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard let self else { return }
+                tick += 1
+                if isMeasuring || guide.phase == .pointing { aim() }
+                if tick % 5 == 0 { look() }
+            }
+        }
+    }
+
+    /// Remembers where the home is, so the next time is quicker.
+    public func stop() {
+        watch?.cancel()
+        watch = nil
+        var design: ScanStore.DesignMap?
+        if guide.phase == .placed, trouble == nil, let placement = guide.placement,
+            guide.misfit ?? 1 < 0.06
+        {
+            design = .init(floor: floor, placement: placement)
+        }
+        driver.stop(saving: design, to: store)
+    }
+
+    // MARK: Looking
+
+    private func look() {
+        let reading = driver.reading()
+        let trouble: Trouble? =
+            switch reading.tracking {
+            case .good: nil
+            case .starting: .starting
+            case .searching: .searchingMap
+            case .tooFast: .tooFast
+            case .tooDark: .tooDark
+            case .lost: .lost
+            }
+        if trouble != self.trouble { self.trouble = trouble }
+        if reading.tracking == .searching {
+            let since = searchingSince ?? .now
+            searchingSince = since
+            // ARKit would compare with the map forever. Walls can be found without it.
+            if Date.now.timeIntervalSince(since) > Self.mapPatience { startWithoutMap() }
+        } else {
+            searchingSince = nil
+        }
+        guard let sight = reading.sight else { return }
+        let wasPlaced = guide.phase == .placed
+        guide.update(sight, isBusy: isBusy)
+        overlay.put(guide.placement, smoothly: wasPlaced && guide.phase == .placed)
+        if let plan = guide.placement?.toPlan(sight.camera) {
+            let now = outlines.first { PlanGeometry.contains($0.1, [plan.x, plan.z]) }?.0
+            if now != room { room = now }
+        }
+    }
+
+    public func startWithoutMap() {
+        searchingSince = nil
+        guard usesMap else { return }
+        usesMap = false
+        Log.info(.ar, "Saved map not recognized")
+        driver.start(worldMap: nil)
+        guide.lookAgain()
+        overlay.put(nil, smoothly: false)
+    }
+
+    public func lookAgain() {
+        guide.lookAgain()
+        overlay.put(nil, smoothly: false)
+    }
+
+    public func confirm() { guide.confirm() }
+
+    public func tryAnother() {
+        guide.tryAnother()
+        overlay.put(guide.placement, smoothly: false)
+    }
+
+    // MARK: Pointing at corners
+
+    public func startPointing(in room: Room.ID?) {
+        // The map's position, if any, is no longer wanted.
+        if trouble == .searchingMap { startWithoutMap() }
+        guide.startPointing()
+        overlay.put(nil, smoothly: false)
+        corners = guide.corners(in: room ?? self.room)
+        choose(corners.first)
+    }
+
+    public func choose(_ corner: PlanPoint?) {
+        nextCorner = corner
+        driver.expect(corner)
+    }
+
+    /// Takes the point in the middle of the picture for the corner asked for.
+    public func markCorner() {
+        guard let nextCorner, let point = target else { return }
+        guide.mark(nextCorner, at: point)
+        overlay.put(guide.placement, smoothly: false)
+        let marked = guide.marks.map(\.plan)
+        choose(corners.first { corner in marked.allSatisfy { ($0 - corner).length > 0.01 } })
+    }
+
+    public func removeLastMark() {
+        let last = guide.marks.last?.plan
+        guide.removeLastMark()
+        overlay.put(guide.placement, smoothly: false)
+        choose(last)
+    }
+
+    public func finishPointing() { guide.finishPointing() }
+
+    // MARK: Measuring
+
+    private var middle: CGPoint { CGPoint(x: driver.view.bounds.midX, y: driver.view.bounds.midY) }
+
+    private func aim() {
+        guard let surface = driver.surface(at: middle) else {
+            if target != nil { target = nil }
+            return
+        }
+        let isPointing = guide.phase == .pointing
+        // A corner of a room counts at any height, so only walls matter.
+        let around = isPointing ? surface.around.filter { abs($0.normal.y) < 0.2 } : surface.around
+        target = PointSnapper.snap(surface.point, to: around, reach: isPointing ? 0.12 : 0.04)
+        if isMeasuring { rulerOverlay.show(from: ruler.start, to: ruler.end ?? target) }
+    }
+
+    public func setRulerPoint() {
+        guard let target else { return }
+        ruler.add(target)
+        rulerOverlay.show(from: ruler.start, to: ruler.end)
+    }
+
+    public func clearRuler() {
+        ruler.clear()
+        target = nil
+        rulerOverlay.show(from: nil, to: nil)
+    }
+
+    // MARK: Furniture
+
+    /// The line of sight through a point of the picture, in the home's coordinates.
+    func ray(at point: CGPoint) -> Ray? {
+        guard let placement = guide.placement else { return nil }
+        return driver.ray(through: point)?.onPlan(placement)
+    }
+
+    /// The spot on the finished floor in the middle of the picture.
+    public var aimedSpot: PlanPoint? {
+        let ground = floor.rooms.first { $0.id == room }?.floorBuildUp ?? 0
+        guard let ray = ray(at: middle), let spot = ray.meets(height: floor.elevation + ground),
+            (spot - [ray.origin.x, ray.origin.z]).length < 6
+        else { return nil }
+        return spot
+    }
+}

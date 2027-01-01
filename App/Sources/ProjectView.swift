@@ -1,6 +1,8 @@
+import SDAR
 import SDCatalog
 import SDCore
 import SDDesign
+import SDParametric
 import SDRender
 import SDSolve
 import SDUIKit
@@ -19,6 +21,9 @@ struct ProjectView: View {
     @State private var nextScan: ScanRequest?
     @State private var scanState = ScanState.none
     @State private var isWalking = false
+    @State private var augmented: Floor?
+    /// Set while measuring in 3D.
+    @State private var ruler: SpaceRuler?
     @State private var mode = Mode.model
     @State private var editor = PlanEditor()
     @State private var itemEditor = ItemEditor()
@@ -87,6 +92,9 @@ struct ProjectView: View {
                 WalkScreen(
                     building: session.project.building, items: session.project.items, floor: visibleFloor)
             }
+        }
+        .fullScreenCover(item: $augmented) { floor in
+            if let session { ARScreen(session: session, floor: floor) }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .onDisappear { session?.flush() }
@@ -158,7 +166,8 @@ struct ProjectView: View {
             } else {
                 DollhouseView(
                     building: building, items: session.project.items, visibleFloor: visibleFloor,
-                    editor: $itemEditor, onEdit: { session.change($0) })
+                    editor: $itemEditor, ruler: ruler == nil ? nil : Binding($ruler),
+                    onEdit: { session.change($0) })
             }
         }
         .ignoresSafeArea()
@@ -295,7 +304,7 @@ struct ProjectView: View {
                         if !Task.isCancelled { session.notice = nil }
                     }
             }
-            if mode == .plan, let hint { banner(hint, isWarning: false) }
+            if let hint { banner(hint, isWarning: false) }
             if mode == .plan, let floor = planFloor(session.project.building), editor.selection != nil {
                 if editor.preview == nil {  // Out of the way while something is being dragged.
                     PlanCard(
@@ -352,7 +361,8 @@ extension ProjectView {
     }
 
     private var hint: String? {
-        switch editor.tool {
+        if mode == .model { return ruler.map(text) }
+        return switch editor.tool {
         case .select: nil
         case .measure:
             editor.ruler?.end == nil
@@ -369,6 +379,15 @@ extension ProjectView {
         }
     }
 
+    private func text(_ ruler: SpaceRuler) -> String {
+        guard let lengths = ruler.lengths else {
+            return ruler.start == nil ? "Tap two points to measure between them." : "Tap the second point."
+        }
+        let direct = units.length(lengths.direct)
+        guard lengths.isSloped else { return direct }
+        return "\(direct): \(units.length(lengths.level)) across, \(units.length(lengths.upright)) up"
+    }
+
     private func toolbar(_ session: ProjectSession) -> some View {
         HStack {
             Picker("View", selection: $mode) {
@@ -380,6 +399,7 @@ extension ProjectView {
             .onChange(of: mode) {
                 // The plan shows one floor, so "All" has no meaning there.
                 if mode == .plan { visibleFloor = planFloor(session.project.building)?.id }
+                ruler = nil
             }
             Spacer()
             GlassEffectContainer {
@@ -390,6 +410,12 @@ extension ProjectView {
                         .disabled(!session.canRedo)
                     if mode == .model {
                         Button("Walk Through", systemImage: "figure.walk") { isWalking = true }
+                        if ARController.isSupported {
+                            Button("View in Your Home", systemImage: "arkit") {
+                                itemEditor.select([])
+                                augmented = planFloor(session.project.building)
+                            }
+                        }
                         modelMenu
                     } else {
                         Button("Measure", systemImage: "ruler") {
@@ -439,6 +465,14 @@ extension ProjectView {
 
     private var modelMenu: some View {
         Menu("More", systemImage: "ellipsis") {
+            Toggle(
+                "Measure", systemImage: "ruler",
+                isOn: Binding(
+                    get: { ruler != nil },
+                    set: {
+                        itemEditor.select([])
+                        ruler = $0 ? SpaceRuler() : nil
+                    }))
             furnitureMenu
             versionsButton
         }

@@ -1,0 +1,201 @@
+#if !targetEnvironment(simulator)
+    import ARKit
+    import RealityKit
+    import SDCore
+    import SDDiagnostics
+    import SDParametric
+    import SDPersistence
+    import SDSolve
+    import UIKit
+
+    /// ARKit with RealityKit's ARView, which brings people occlusion, real light and contact
+    /// shadows.
+    @MainActor
+    final class DeviceARDriver: NSObject, ARDriver {
+        var view: UIView { arView }
+        let showsPhoto = true
+
+        private let arView = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
+        private let world = AnchorEntity(world: SIMD3<Float>.zero)
+        private var usesMap = false
+
+        override init() {
+            super.init()
+            arView.scene.addAnchor(world)
+            arView.session.delegate = self
+        }
+
+        func add(_ entity: Entity) { world.addChild(entity) }
+
+        func start(worldMap: URL?) {
+            let configuration = ARWorldTrackingConfiguration()
+            configuration.planeDetection = [.horizontal, .vertical]
+            configuration.environmentTexturing = .automatic
+            if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+                configuration.sceneReconstruction = .mesh
+            }
+            if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+                configuration.frameSemantics.insert(.personSegmentationWithDepth)
+            }
+            if let worldMap {
+                do {
+                    configuration.initialWorldMap = try NSKeyedUnarchiver.unarchivedObject(
+                        ofClass: ARWorldMap.self, from: Data(contentsOf: worldMap))
+                } catch {
+                    Log.error(.ar, "World map unreadable: \(error)")
+                }
+            }
+            usesMap = configuration.initialWorldMap != nil
+            arView.session.run(configuration, options: [.resetTracking, .removeExistingAnchors])
+        }
+
+        func setHidesBehindRealThings(_ isOn: Bool) {
+            if isOn {
+                arView.environment.sceneUnderstanding.options.insert(.occlusion)
+            } else {
+                arView.environment.sceneUnderstanding.options.remove(.occlusion)
+            }
+        }
+
+        func expect(_ corner: PlanPoint?) {}
+
+        // MARK: What the camera sees
+
+        func reading() -> ARReading {
+            guard let frame = arView.session.currentFrame else { return ARReading(tracking: .starting) }
+            let tracking: ARReading.Tracking =
+                switch frame.camera.trackingState {
+                case .normal: .good
+                case .notAvailable: .starting
+                case .limited(.initializing): .starting
+                case .limited(.relocalizing): .searching
+                case .limited(.excessiveMotion): .tooFast
+                case .limited(.insufficientFeatures): .tooDark
+                case .limited: .lost
+                }
+            let camera = SIMD3<Double>(Transform(matrix: frame.camera.transform).translation)
+            let planes = frame.anchors.compactMap { $0 as? ARPlaneAnchor }
+            return ARReading(
+                tracking: tracking,
+                sight: .init(
+                    time: frame.timestamp, isTracking: tracking == .good,
+                    isOnMap: usesMap && tracking == .good, camera: camera,
+                    walls: planes.compactMap(Self.wall), ground: Self.ground(planes, below: camera)))
+        }
+
+        private static func wall(_ plane: ARPlaneAnchor) -> SeenWall? {
+            guard plane.alignment == .vertical else { return nil }
+            if ARPlaneAnchor.isClassificationSupported {
+                guard case .wall = plane.classification else { return nil }
+            }
+            let corners = corners(plane)
+            let heights = corners.map(\.y)
+            guard let low = heights.min(), let high = heights.max(), high - low > 0.6 else { return nil }
+            let normal = normal(plane)
+            let flat = PlanPoint(x: normal.x, y: normal.z)
+            guard flat.length > 0.95, let first = corners.first else { return nil }
+            let along = flat.normalized.perpendicular
+            let start = PlanPoint(x: first.x, y: first.z)
+            let places = corners.map { along.dot(PlanPoint(x: $0.x, y: $0.z) - start) }
+            return SeenWall(
+                start: start + along * (places.min() ?? 0), end: start + along * (places.max() ?? 0),
+                normal: flat.normalized)
+        }
+
+        /// The height of the largest floor.
+        private static func ground(_ planes: [ARPlaneAnchor], below camera: SIMD3<Double>) -> Double? {
+            let floors = planes.filter { plane in
+                guard plane.alignment == .horizontal else { return false }
+                let way = camera.y - center(plane).y
+                guard way > 0.5, way < 2.4 else { return false }
+                if ARPlaneAnchor.isClassificationSupported {
+                    guard case .floor = plane.classification else { return false }
+                }
+                return plane.planeExtent.width * plane.planeExtent.height > 0.5
+            }
+            func area(_ plane: ARPlaneAnchor) -> Float {
+                plane.planeExtent.width * plane.planeExtent.height
+            }
+            return floors.max { area($0) < area($1) }.map { center($0).y }
+        }
+
+        private static func center(_ plane: ARPlaneAnchor) -> SIMD3<Double> { place(plane.center, plane) }
+
+        private static func normal(_ plane: ARPlaneAnchor) -> SIMD3<Double> {
+            let up = plane.transform.columns.1
+            return SIMD3<Double>(SIMD3<Float>(up.x, up.y, up.z))
+        }
+
+        private static func place(_ point: SIMD3<Float>, _ plane: ARPlaneAnchor) -> SIMD3<Double> {
+            let world = plane.transform * SIMD4<Float>(point.x, point.y, point.z, 1)
+            return SIMD3<Double>(SIMD3<Float>(world.x, world.y, world.z))
+        }
+
+        private static func corners(_ plane: ARPlaneAnchor) -> [SIMD3<Double>] {
+            plane.geometry.boundaryVertices.map { place($0, plane) }
+        }
+
+        // MARK: Pointing
+
+        func ray(through point: CGPoint) -> Ray? {
+            arView.ray(through: point).map {
+                Ray(origin: SIMD3<Double>($0.origin), direction: SIMD3<Double>($0.direction))
+            }
+        }
+
+        func surface(at point: CGPoint) -> ARSurface? {
+            // Estimated planes come from LiDAR and include what stands in front of a wall.
+            let hit =
+                arView.raycast(from: point, allowing: .estimatedPlane, alignment: .any).first
+                ?? arView.raycast(from: point, allowing: .existingPlaneInfinite, alignment: .any).first
+            guard let hit, let frame = arView.session.currentFrame else { return nil }
+            let place = SIMD3<Double>(Transform(matrix: hit.worldTransform).translation)
+            let near = frame.anchors.compactMap { $0 as? ARPlaneAnchor }.filter { plane in
+                let corners = Self.corners(plane)
+                return (0..<3).allSatisfy { axis in
+                    let values = corners.map { $0[axis] }
+                    guard let low = values.min(), let high = values.max() else { return false }
+                    return place[axis] > low - 0.3 && place[axis] < high + 0.3
+                }
+            }
+            return ARSurface(
+                point: place,
+                around: near.map { FlatSurface(point: Self.center($0), normal: Self.normal($0)) })
+        }
+
+        // MARK: Stopping
+
+        func stop(saving design: ScanStore.DesignMap?, to store: ScanStore) {
+            guard let design, let frame = arView.session.currentFrame, frame.worldMappingStatus.isGood else {
+                arView.session.pause()
+                return
+            }
+            // The map comes from the running session, so that stops afterwards.
+            arView.session.getCurrentWorldMap { map, error in
+                do {
+                    guard let map else { throw error ?? CocoaError(.featureUnsupported) }
+                    let data = try NSKeyedArchiver.archivedData(
+                        withRootObject: map, requiringSecureCoding: true)
+                    try store.saveDesignMap(data, design)
+                    Log.info(.ar, "AR map saved, \(data.count / 1024) KB")
+                } catch {
+                    Log.error(.ar, "AR map not saved: \(error)")
+                }
+                Task { @MainActor in self.arView.session.pause() }
+            }
+        }
+    }
+
+    extension DeviceARDriver: ARSessionDelegate {
+        /// After a call or another app, the home should be where it was.
+        nonisolated func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { true }
+
+        nonisolated func session(_ session: ARSession, didFailWithError error: any Error) {
+            Log.error(.ar, "AR session failed: \(error)")
+        }
+    }
+
+    extension ARFrame.WorldMappingStatus {
+        fileprivate var isGood: Bool { self == .mapped || self == .extending }
+    }
+#endif

@@ -58,3 +58,32 @@ private func close(_ a: SIMD3<Double>, _ b: SIMD3<Double>, _ by: Double = 1e-6) 
         PointSnapper.hit(Ray(origin: [0, 50, 0], direction: [0, 1, 0]), parts.map(\.mesh), reach: 0.02) == nil
     )
 }
+
+@Test func edgesFollowTheBareRooms() throws {
+    var floor = DemoHome.studio.makeProject().building.floors[0]
+    for index in floor.rooms.indices { floor.rooms[index].floorBuildUp = 0.1 }
+    let edges = HomeOverlay.edges(of: floor)
+    let heights = edges.positions.map(\.y)
+    #expect(abs(try #require(heights.min())) < 0.01)
+    #expect(abs(try #require(heights.max()) - 2.7) < 0.01)
+    let corner = floor.outline(of: floor.rooms[0])[0]
+    let isThere = edges.positions.contains {
+        (PlanPoint(x: Double($0.x), y: Double($0.z)) - corner).length < 0.01
+    }
+    #expect(isThere)
+    #expect(HomeOverlay.bareWalls(of: floor).count == floor.walls.count { $0.kind == .solid })
+}
+
+@Test func anItemIsMeasuredByItsBox() throws {
+    let building = DemoHome.studio.makeProject().building
+    let item = PlacedItem(
+        catalogID: "sofa-2", floor: building.floors[0].id, position: [2, 2], angle: .pi / 2,
+        size: [2, 0.8, 1])
+    let place = try #require(ItemScene.places(of: [item], in: building).first)
+    let box = ItemScene.box(place)
+    let low = box.positions.reduce(box.positions[0]) { pointwiseMin($0, $1) }
+    let high = box.positions.reduce(box.positions[0]) { pointwiseMax($0, $1) }
+    #expect(close(SIMD3<Double>(high - low), [1, 0.8, 2], 1e-5))
+    let hit = PointSnapper.hit(Ray(origin: [2.49, 5, 2.99], direction: [0, -1, 0]), [box], reach: 0.02)
+    #expect(close(try #require(hit), [2.5, 0.8, 3], 1e-5))
+}

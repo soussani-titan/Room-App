@@ -11,6 +11,7 @@ import SDCore
 /// - `scan/finished`: present once the home was built from all parts
 /// - `scan/home.json`: which parts the home was built from, and how it looked then
 /// - `maps/home.worldmap`: lets the phone find its position again
+/// - `maps/design.worldmap`, `maps/design.json`: the same from the last time in AR
 public struct ScanStore: Sendable {
     public struct PartInfo: Codable, Sendable, Equatable, Identifiable {
         public let id: UUID
@@ -48,14 +49,33 @@ public struct ScanStore: Sendable {
         }
     }
 
+    /// A newer map, made in AR, and where the home was on it.
+    public struct DesignMap: Codable, Sendable, Equatable {
+        public var floor: Floor.ID
+        public var placement: HomePlacement
+        /// Tells whether the plan was turned or moved since.
+        public var scanFrame: PlanFrame?
+
+        public init(floor: Floor, placement: HomePlacement) {
+            self.floor = floor.id
+            self.placement = placement
+            scanFrame = floor.scanFrame
+        }
+    }
+
     private let scan: URL
     public let worldMapURL: URL
+    public let designMapURL: URL
+    private var designInfoURL: URL {
+        designMapURL.deletingLastPathComponent().appendingPathComponent("design.json")
+    }
     private var finishedURL: URL { scan.appendingPathComponent("finished") }
     private var builtURL: URL { scan.appendingPathComponent("home.json") }
 
     public init(package: URL) {
         scan = package.appendingPathComponent("scan", isDirectory: true)
         worldMapURL = package.appendingPathComponent("maps/home.worldmap")
+        designMapURL = package.appendingPathComponent("maps/design.worldmap")
     }
 
     private func file(_ name: String, _ part: UUID) -> URL {
@@ -85,11 +105,19 @@ public struct ScanStore: Sendable {
 
     public func saveWorldMap(_ data: Data) throws { try Self.write(data, to: worldMapURL) }
 
+    public func saveDesignMap(_ map: Data, _ info: DesignMap) throws {
+        // Never an old position with a new map.
+        try? FileManager.default.removeItem(at: designInfoURL)
+        try Self.write(map, to: designMapURL)
+        try Self.write(JSONEncoder().encode(info), to: designInfoURL)
+    }
+
     /// Deletes every part. Positions of a later scan have nothing to do with the earlier ones.
     public func startOver() throws {
         for part in parts() { discard(part.id) }
-        try? FileManager.default.removeItem(at: worldMapURL)
-        try? FileManager.default.removeItem(at: finishedURL)
+        for url in [worldMapURL, designMapURL, designInfoURL, finishedURL] {
+            try? FileManager.default.removeItem(at: url)
+        }
         try Self.write(
             JSONEncoder().encode(Built(parts: [], home: nil, isForNewHome: true)), to: builtURL)
     }
@@ -139,6 +167,14 @@ public struct ScanStore: Sendable {
     public func raw(_ part: UUID) throws -> Data { try Data(contentsOf: file("raw.json", part)) }
     public func captured(_ part: UUID) throws -> Data { try Data(contentsOf: file("captured.json", part)) }
     public var hasWorldMap: Bool { FileManager.default.fileExists(atPath: worldMapURL.path) }
+    /// Nil when there is none for this floor, or the plan was turned since.
+    public func designMap(of floor: Floor) -> DesignMap? {
+        guard let data = try? Data(contentsOf: designInfoURL),
+            let map = try? JSONDecoder().decode(DesignMap.self, from: data), map.floor == floor.id,
+            map.scanFrame == floor.scanFrame, FileManager.default.fileExists(atPath: designMapURL.path)
+        else { return nil }
+        return map
+    }
     /// True when rooms were scanned but never turned into a home.
     public var isUnfinished: Bool {
         !FileManager.default.fileExists(atPath: finishedURL.path) && !parts().isEmpty

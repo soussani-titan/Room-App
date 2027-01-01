@@ -201,6 +201,21 @@ final class ProjectSession {
         return placed
     }
 
+    /// Adds an item where the user looks, or close by where it belongs.
+    func add(_ item: CatalogItem, at spot: PlanPoint?, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem?
+    {
+        guard let spot, item.mount == .floor, let floor = floor(floorID), floor.room(at: spot) != nil else {
+            return add(item, in: room, on: floorID)
+        }
+        let snapper = ItemSnapper(Surroundings(floor, project.items))
+        let placed = snapper.snap(
+            item.placed(on: floorID, at: spot), hugsWalls: item.prefersWall,
+            reach: item.prefersWall ? 0.6 : 0.15
+        ).item
+        apply(.changeItems([placed], removed: []))
+        return placed
+    }
+
     // MARK: Tape measures
 
     func measure(_ target: TapeMeasure.Target, _ distance: Double, on id: Floor.ID, units: UnitSystem) {

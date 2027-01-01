@@ -250,7 +250,17 @@ func olderHomesLoad(version: Int, missing: [String]) throws {
         #expect(scan.parts() == [again])
 
         try scan.saveWorldMap(Data("map".utf8))
+        var floor = Floor(name: "Ground Floor")
+        let design = ScanStore.DesignMap(
+            floor: floor, placement: HomePlacement(frame: PlanFrame(origin: [1, 2], angle: 0.3), ground: -1))
+        #expect(scan.designMap(of: floor) == nil)
+        try scan.saveDesignMap(Data("map".utf8), design)
+        #expect(scan.designMap(of: floor) == design)
+        floor.scanFrame = PlanFrame(origin: .zero, angle: 1)
+        #expect(scan.designMap(of: floor) == nil)  // The plan was turned since.
+        floor.scanFrame = nil
         try scan.startOver()
+        #expect(scan.designMap(of: floor) == nil)
         #expect(scan.parts().isEmpty && !scan.hasWorldMap && scan.built?.isForNewHome == true)
     }
 }

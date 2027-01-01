@@ -14,27 +14,26 @@ public struct DollhouseView: View {
     private let visibleFloor: Floor.ID?
     @Binding private var editor: ItemEditor
     private let onEdit: ([PlacedItem]) -> Void
+    private let ruler: Binding<SpaceRuler>?
 
+    @State private var rulerOverlay = RulerOverlay()
     @State private var camera = OrbitCamera()
     @State private var renderer = HomeRenderer(.fromOutside)
-    /// Height of the touched point while an item follows the finger.
-    @State private var grabHeight: Double?
-    @State private var isTurning = false
-
-    /// How far furniture jumps to walls and other furniture, in metres.
-    private static let reach = 0.12
+    @State private var touches = ItemTouches()
 
     /// - Parameters:
     ///   - visibleFloor: shows one floor; nil shows the whole home.
+    ///   - ruler: set while measuring. Then taps set its ends instead of selecting furniture.
     ///   - onEdit: called with the changed items when a drag ends.
     public init(
         building: Building, items: [PlacedItem], visibleFloor: Floor.ID?, editor: Binding<ItemEditor>,
-        onEdit: @escaping ([PlacedItem]) -> Void
+        ruler: Binding<SpaceRuler>? = nil, onEdit: @escaping ([PlacedItem]) -> Void
     ) {
         self.building = building
         self.items = items
         self.visibleFloor = visibleFloor
         _editor = editor
+        self.ruler = ruler
         self.onEdit = onEdit
     }
 
@@ -46,9 +45,16 @@ public struct DollhouseView: View {
             RealityView { content in
                 content.camera = .virtual
                 content.add(renderer.root)
+                content.add(rulerOverlay.root)
             }
             .gesture(
                 SpatialTapGesture().onEnded { tap in
+                    if let ruler {
+                        if let point = ray(at: tap.location, size).flatMap(renderer.point) {
+                            ruler.wrappedValue.add(point)
+                        }
+                        return
+                    }
                     editor.tap(ray(at: tap.location, size).flatMap(renderer.item)?.place.id, in: items)
                 }
             )
@@ -57,12 +63,12 @@ public struct DollhouseView: View {
                 TouchPan(
                     touches: 2...2,
                     onMove: { movement in
-                        guard !isTurning else { return }
+                        guard !touches.isTurning else { return }
                         camera.pan(
                             right: movement.width / size.height, down: movement.height / size.height)
                     })
             )
-            .gesture(PinchZoom { factor, _ in if !isTurning { camera.zoom(by: factor) } })
+            .gesture(PinchZoom { factor, _ in if !touches.isTurning { camera.zoom(by: factor) } })
             .gesture(Twist { turn($0) })
             .onChange(of: visibleFloor, initial: true) { frame(size) }
             .onChange(of: size) { frame(size) }
@@ -71,6 +77,13 @@ public struct DollhouseView: View {
                 renderer.show(building, editor.shown(items), selection: editor.selection)
                 renderer.look(from: camera, visibleFloor: visibleFloor)
             }
+            .onChange(of: ruler?.wrappedValue) {
+                let ruler = ruler?.wrappedValue
+                // One end alone is a dot.
+                rulerOverlay.show(
+                    from: ruler?.start, to: ruler?.end ?? ruler?.start.map { $0 + [0, 0.001, 0] })
+            }
+            .sensoryFeedback(.impact, trigger: ruler?.wrappedValue)
             .sensoryFeedback(.alignment, trigger: editor.snaps)
             .sensoryFeedback(.selection, trigger: editor.selection)
         }
@@ -113,53 +126,20 @@ public struct DollhouseView: View {
     }
 
     private func drag(_ phase: TouchPan.Phase, _ size: CGSize) {
-        switch phase {
-        case .began(let point):
-            grabHeight = nil
-            guard !isTurning, let ray = ray(at: point, size), let hit = renderer.item(along: ray),
-                let floor = building.floors.first(where: { $0.id == hit.place.item.floor })
-            else { return }
-            if editor.beginMove(hit.place.id, at: [hit.point.x, hit.point.z], in: floor, items) {
-                grabHeight = hit.point.y
-            }
-        case .moved(let point, let movement):
-            if let grabHeight {
-                if let place = ray(at: point, size)?.meets(height: grabHeight) {
-                    editor.move(to: place, reach: Self.reach)
-                }
-            } else {
-                camera.orbit(
-                    horizontal: movement.width / size.height * 4, vertical: movement.height / size.height * 3)
-            }
-        case .ended:
-            if grabHeight != nil { finish() }
-            grabHeight = nil
-        case .cancelled:
-            if grabHeight != nil { editor.cancel() }
-            grabHeight = nil
+        let outcome = touches.drag(
+            phase, &editor, in: building.floors, items, ray: { ray(at: $0, size) }, hit: renderer.item)
+        if case .elsewhere(let movement)? = outcome {
+            camera.orbit(
+                horizontal: movement.width / size.height * 4, vertical: movement.height / size.height * 3)
         }
+        save(outcome)
     }
 
     private func turn(_ phase: Twist.Phase) {
-        switch phase {
-        case .began:
-            guard let item = items.first(where: { editor.selection.contains($0.id) }),
-                let floor = building.floors.first(where: { $0.id == item.floor })
-            else { return }
-            isTurning = editor.beginTurn(towards: 0, in: floor, items)
-            if isTurning { grabHeight = nil }
-        case .turned(let angle): if isTurning { editor.turn(towards: angle, isFree: true) }
-        case .ended:
-            if isTurning { finish() }
-            isTurning = false
-        case .cancelled:
-            if isTurning { editor.cancel() }
-            isTurning = false
-        }
+        save(touches.turn(phase, &editor, in: building.floors, items))
     }
 
-    private func finish() {
-        let changed = editor.end()
-        if !changed.isEmpty { onEdit(changed) }
+    private func save(_ outcome: ItemTouches.Outcome?) {
+        if case .changed(let items)? = outcome, !items.isEmpty { onEdit(items) }
     }
 }
