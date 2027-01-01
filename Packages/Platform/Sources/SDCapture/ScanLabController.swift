@@ -174,7 +174,7 @@
         private func saveWorldMap() {
             let url = store.worldMapURL
             let index = current.index
-            arSession.getCurrentWorldMap { map, error in
+            arSession.getCurrentWorldMap { [weak self] map, error in
                 var bytes: Int?
                 do {
                     guard let map else { throw error ?? CocoaError(.featureUnsupported) }
@@ -186,7 +186,7 @@
                     Log.error(.lab, "World map not saved: \(error)")
                 }
                 let size = bytes
-                Task { @MainActor [weak self] in self?.recordWorldMap(bytes: size, room: index) }
+                Task { @MainActor in self?.recordWorldMap(bytes: size, room: index) }
             }
         }
 

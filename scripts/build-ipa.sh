@@ -11,6 +11,8 @@ app=build/SpaceDraft.xcarchive/Products/Applications/SpaceDraft.app
 test -x "$app/SpaceDraft"
 built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")
 test "$built" = "$version"
+families=$(plutil -extract UIDeviceFamily json -o - "$app/Info.plist")
+test "$families" = "[1]" || { echo "error: expected iPhone only, got UIDeviceFamily $families"; exit 1; }
 mkdir -p build/Payload
 cp -R "$app" build/Payload/
 ipa="SpaceDraft-$version-${COMMIT_SHA:0:7}.ipa"

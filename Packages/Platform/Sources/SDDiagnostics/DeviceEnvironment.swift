@@ -35,7 +35,13 @@ public enum DeviceEnvironment {
             personOcclusionSupported: ARWorldTrackingConfiguration.supportsFrameSemantics(
                 .personSegmentationWithDepth),
             availableMemoryMB: Int(os_proc_available_memory() / 1_048_576),
-            maximumFramesPerSecond: UIScreen.main.maximumFramesPerSecond)
+            maximumFramesPerSecond: maximumFramesPerSecond)
+    }
+
+    private static var maximumFramesPerSecond: Int {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.screen.maximumFramesPerSecond }
+            .max() ?? 0
     }
 
     public static var roomPlanSupported: Bool {
