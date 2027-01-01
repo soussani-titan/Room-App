@@ -105,7 +105,7 @@ public enum DXFWriter {
                 put(40, text.size * 0.7 / scale * 1000)
                 put(1, escape(text.string))
                 if text.angle != 0 { put(50, -text.angle * 180 / .pi) }
-                put(72, "1")
+                put(72, text.alignment == .leading ? "0" : text.alignment == .center ? "1" : "2")
                 put(place, at: 11)
                 put(73, "2")
             }

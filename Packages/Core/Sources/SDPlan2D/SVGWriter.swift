@@ -3,10 +3,14 @@ import SDCore
 
 /// Writes a drawing as SVG.
 public enum SVGWriter {
-    /// - Parameter scale: points per metre.
-    public static func svg(_ drawing: Drawing, scale: Double) -> String {
-        let bounds = PlanGeometry.bounds(drawing.points) ?? (.zero, .zero)
-        let margin = 20.0
+    /// - Parameters:
+    ///   - scale: points per metre.
+    ///   - frame: the part to show. Nil for all of it with some space around.
+    public static func svg(
+        _ drawing: Drawing, scale: Double, frame: (min: PlanPoint, max: PlanPoint)? = nil
+    ) -> String {
+        let bounds = frame ?? PlanGeometry.bounds(drawing.points) ?? (.zero, .zero)
+        let margin = frame == nil ? 20.0 : 0
         let size = (bounds.max - bounds.min) * scale + PlanPoint(repeating: 2 * margin)
         func place(_ point: PlanPoint) -> PlanPoint {
             (point - bounds.min) * scale + PlanPoint(repeating: margin)
@@ -57,13 +61,21 @@ public enum SVGWriter {
                         ? ##" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke""##
                         : ""
                     lines.append(
-                        #"<text x="\#(number(at.x))" y="\#(number(at.y))" font-size="\#(number(text.size))" text-anchor="middle" dominant-baseline="central" fill="\#(color(text.ink))"\#(text.isBold ? #" font-weight="bold""# : "")\#(halo)\#(turn)>\#(escape(text.string))</text>"#
+                        #"<text x="\#(number(at.x))" y="\#(number(at.y))" font-size="\#(number(text.size))" text-anchor="\#(anchor(text.alignment))" dominant-baseline="central" fill="\#(color(text.ink))"\#(text.isBold ? #" font-weight="bold""# : "")\#(halo)\#(turn)>\#(escape(text.string))</text>"#
                     )
                 }
             }
             lines.append("</g>")
         }
         return (lines + ["</svg>", ""]).joined(separator: "\n")
+    }
+
+    private static func anchor(_ alignment: Drawing.Alignment) -> String {
+        switch alignment {
+        case .leading: "start"
+        case .center: "middle"
+        case .trailing: "end"
+        }
     }
 
     private static func attributes(_ stroke: Drawing.Stroke?) -> String {

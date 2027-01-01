@@ -87,12 +87,7 @@ public struct ExportModel: Sendable {
     private static func cut(_ floor: Floor, _ selection: Selection) -> Floor? {
         if let floors = selection.floors, !floors.contains(floor.id) { return nil }
         guard let rooms = selection.rooms else { return floor.rooms.isEmpty ? nil : floor }
-        var floor = floor
-        floor.rooms.removeAll { !rooms.contains($0.id) }
-        guard !floor.rooms.isEmpty else { return nil }
-        let walls = Set(floor.rooms.flatMap(\.boundary).map(\.wall))
-        floor.walls.removeAll { !walls.contains($0.id) }
-        return floor
+        return floor.keeping(rooms)
     }
 
     private static func shell(

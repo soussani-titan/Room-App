@@ -53,7 +53,7 @@ public struct FloorPlan: Sendable {
     private static let cutHeight = 1.3
 
     /// Rough width of a line of text, in points. The fonts differ per output, so leave some air.
-    static func width(of text: String, size: Double) -> Double { Double(text.count) * size * 0.58 }
+    public static func width(of text: String, size: Double) -> Double { Double(text.count) * size * 0.58 }
 
     private mutating func drawUnderlay(_ floor: Floor) {
         for (id, footprint) in WallFootprint.all(in: floor) {
