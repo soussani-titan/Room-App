@@ -181,6 +181,7 @@
 
     /// Stops RoomPlan's view from processing and presenting each room itself. We do that in the
     /// background while the next room is scanned.
+    @objc(SDNoPresentation)  // The protocol requires NSCoding, which needs a stable name.
     private final class NoPresentation: NSObject, RoomCaptureViewDelegate {
         override init() { super.init() }
         required init?(coder: NSCoder) { super.init() }
