@@ -8,3 +8,5 @@ DerivedData/
 *.spacedraft/
 diagnostics*.zip
 *.worldmap
+App/Generated/
+.tools/

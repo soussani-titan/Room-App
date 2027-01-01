@@ -1,0 +1,87 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  core:
+    name: Core (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test pure modules
+        run: swift test --package-path Packages/Core
+      - name: Check formatting
+        run: swift format lint --recursive --strict --configuration .swift-format App Packages
+      - name: SwiftLint (warnings only until M0 settles)
+        run: |
+          curl -fsSL --retry 3 -o lint.zip https://github.com/realm/SwiftLint/releases/download/0.65.1/swiftlint_linux_amd64.zip
+          echo "caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d  lint.zip" | sha256sum -c -
+          unzip -qo lint.zip -d "$RUNNER_TEMP/swiftlint"
+          "$RUNNER_TEMP/swiftlint/swiftlint" lint --reporter github-actions-logging || true
+
+  ipa:
+    name: Unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      BUILD_NUMBER: ${{ github.run_number }}
+      COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/install-xcodegen.sh && .tools/xcodegen/bin/xcodegen generate
+      - name: Build
+        run: set -o pipefail; scripts/build-ipa.sh 2>&1 | xcbeautify --renderer github-actions
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SpaceDraft-ipa
+          path: build/*.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+  simulator:
+    name: Simulator tests
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/install-xcodegen.sh && .tools/xcodegen/bin/xcodegen generate
+      - name: UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project SpaceDraft.xcodeproj -scheme SpaceDraft \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
+            -resultBundlePath build/tests.xcresult 2>&1 | xcbeautify --renderer github-actions
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-results
+          path: build/tests.xcresult
+          retention-days: 7
+
+  xcode27:
+    name: Xcode 27 compile (advisory)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/install-xcodegen.sh && .tools/xcodegen/bin/xcodegen generate
+      - name: Compile
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpaceDraft.xcodeproj -scheme SpaceDraft \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO 2>&1 | xcbeautify --renderer github-actions

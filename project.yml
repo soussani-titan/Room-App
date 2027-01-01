@@ -1,0 +1,74 @@
+name: SpaceDraft
+options:
+  bundleIdPrefix: app.spacedraft
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    TARGETED_DEVICE_FAMILY: "1"
+    # CI overrides these three on the command line.
+    MARKETING_VERSION: "0.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SD_COMMIT_SHA: local
+packages:
+  Core:
+    path: Packages/Core
+  Platform:
+    path: Packages/Platform
+targets:
+  SpaceDraft:
+    type: application
+    platform: iOS
+    sources: [App/Sources, App/Resources]
+    dependencies:
+      - package: Core
+      - package: Platform
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.spacedraft.SpaceDraft
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Generated/Info.plist
+      properties:
+        CFBundleDisplayName: SpaceDraft
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SDCommitSHA: $(SD_COMMIT_SHA)
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arkit]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Without this key iPhone apps are capped at 60 Hz for custom rendering.
+        CADisableMinimumFrameDurationOnPhone: true
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSCameraUsageDescription: SpaceDraft uses the camera and LiDAR to scan rooms and show your design in place.
+        NSLocationWhenInUseUsageDescription: SpaceDraft can use your heading and location to simulate sunlight. This is optional.
+        NSPhotoLibraryAddUsageDescription: SpaceDraft saves the images and videos you export to your photo library.
+  SpaceDraftUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [App/UITests]
+    dependencies:
+      - target: SpaceDraft
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.spacedraft.SpaceDraftUITests
+schemes:
+  SpaceDraft:
+    build:
+      targets:
+        SpaceDraft: all
+        SpaceDraftUITests: [test]
+    test:
+      config: Debug
+      targets: [SpaceDraftUITests]
+    archive:
+      config: Release
