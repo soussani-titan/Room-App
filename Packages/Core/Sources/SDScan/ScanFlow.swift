@@ -33,6 +33,8 @@ public struct ScanFlow: Sendable, Equatable {
         case interruption
         /// RoomPlan gave up on the part.
         case problem(Problem)
+        /// The phone can't find out where the earlier rooms are, so new ones would not line up.
+        case positionLost
     }
 
     public enum Problem: String, Sendable, Equatable, Codable {
@@ -63,11 +65,16 @@ public struct ScanFlow: Sendable, Equatable {
         /// Forget a part, for example one that came out badly.
         case removeTapped(UUID)
         case homeBuilt
+        /// There is no saved map to find the earlier rooms with.
+        case positionLost
     }
 
     public enum Action: Sendable, Equatable {
         case startCapture(UUID)
         case stopCapture
+        /// Restart tracking and find the earlier rooms. Coordinates may have moved unnoticed
+        /// while the app was away, which would put new rooms in the wrong place.
+        case relocate
         /// Save and process what the capture returned.
         case process(UUID)
         /// Too little was seen to be worth keeping.
@@ -104,11 +111,15 @@ public struct ScanFlow: Sendable, Equatable {
     private var now: Date
     private var poorSince: Date?
 
-    /// - Parameter existing: parts kept from an earlier session, already processed.
-    public init(now: Date, existing: [UUID] = []) {
+    /// - Parameters:
+    ///   - existing: parts kept from an earlier session.
+    ///   - unprocessed: those of them that still have to be processed.
+    public init(now: Date, existing: [UUID] = [], unprocessed: Set<UUID> = []) {
         self.now = now
         phase = .locating(resuming: !existing.isEmpty)
-        parts = existing.map { Part(id: $0, status: .ready, startedAt: now) }
+        parts = existing.map {
+            Part(id: $0, status: unprocessed.contains($0) ? .processing : .ready, startedAt: now)
+        }
     }
 
     public var current: Part? { parts.last.flatMap { $0.status == .scanning ? $0 : nil } }
@@ -140,9 +151,7 @@ public struct ScanFlow: Sendable, Equatable {
         case .interrupted:
             return pause(.interruption)
         case .resumeTapped:
-            guard case .paused = phase, heat < .critical else { return [] }
-            if tracking == .normal { return start() }
-            phase = .locating(resuming: !parts.isEmpty)
+            return resume()
         case .finishTapped:
             return finish()
         case .captureEnded(let problem):
@@ -157,6 +166,8 @@ public struct ScanFlow: Sendable, Equatable {
                 parts.remove(at: index)
                 return [.discard(id)]
             }
+        case .positionLost:
+            if case .locating = phase { phase = .paused(.positionLost) }
         case .homeBuilt:
             if phase == .finishing { phase = .finished }
         }
@@ -192,6 +203,20 @@ public struct ScanFlow: Sendable, Equatable {
         case .closing, .paused, .finishing, .finished: break
         }
         return []
+    }
+
+    private mutating func resume() -> [Action] {
+        guard case .paused(let reason) = phase, heat < .critical else { return [] }
+        switch reason {
+        case .positionLost: return []
+        case .user,
+            .heat where tracking == .normal:
+            return start()
+        default: break
+        }
+        phase = .locating(resuming: !parts.isEmpty)
+        tracking = .unavailable
+        return [.relocate]
     }
 
     private mutating func finish() -> [Action] {

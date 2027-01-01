@@ -92,7 +92,7 @@ private struct Driver {
     #expect(driver.flow.handle(.captureEnded(.tracking)) == [.process(first)])
     #expect(driver.flow.phase == .paused(.problem(.tracking)))
     _ = driver.flow.handle(.tracking(.limited))
-    #expect(driver.flow.handle(.resumeTapped) == [])
+    #expect(driver.flow.handle(.resumeTapped) == [.relocate])
     #expect(driver.flow.phase == .locating(resuming: true))
     #expect(driver.flow.handle(.tracking(.normal)).count == 1)
 
@@ -115,6 +115,39 @@ private struct Driver {
     var waiting = Driver()
     _ = waiting.flow.handle(.interrupted)
     #expect(waiting.flow.phase == .paused(.interruption))
+}
+
+@Test func afterAnInterruptionThePositionIsFoundAgainFirst() {
+    var driver = Driver()
+    _ = driver.flow.handle(.tracking(.normal))
+    _ = driver.scanRoom()
+    _ = driver.flow.handle(.interrupted)
+    _ = driver.flow.handle(.captureEnded(nil))
+    // Tracking may claim to be fine, but the coordinates can have moved.
+    #expect(driver.flow.handle(.resumeTapped) == [.relocate])
+    #expect(driver.flow.tracking == .unavailable)
+    _ = driver.flow.handle(.positionLost)
+    #expect(driver.flow.phase == .paused(.positionLost))
+    #expect(driver.flow.handle(.resumeTapped) == [], "New rooms would not line up")
+    let part = driver.flow.parts[0].id
+    #expect(driver.flow.handle(.finishTapped) == [])
+    #expect(driver.flow.handle(.processed(part, usable: true)) == [.buildHome])
+}
+
+@Test func aShortUserPauseNeedsNoRelocation() {
+    var driver = Driver()
+    _ = driver.flow.handle(.tracking(.normal))
+    _ = driver.scanRoom()
+    _ = driver.flow.handle(.pauseTapped)
+    _ = driver.flow.handle(.captureEnded(nil))
+    #expect(driver.flow.handle(.resumeTapped) == [.startCapture(driver.flow.current!.id)])
+}
+
+@Test func unprocessedPartsFromACrashHoldBackTheHome() {
+    let ids = [UUID(), UUID()]
+    var flow = ScanFlow(now: start, existing: ids, unprocessed: [ids[1]])
+    #expect(flow.handle(.finishTapped) == [])
+    #expect(flow.handle(.processed(ids[1], usable: true)) == [.buildHome])
 }
 
 @Test func interruptionsAndEarlyFinishesEndCleanly() {
@@ -166,16 +199,16 @@ private struct Driver {
 @Test func tipsAreCalmButUrgentOnesAreImmediate() {
     var driver = Driver()
     var coach = ScanCoach()
-    func tip(_ instruction: ScanCoach.Instruction = .normal) -> ScanCoach.Tip {
-        coach.update(driver.flow, instruction: instruction, now: driver.now)
+    func tip(plainWalls: Bool = false) -> ScanCoach.Tip {
+        coach.update(driver.flow, seesPlainWalls: plainWalls, now: driver.now)
         return coach.tip
     }
     #expect(tip() == .findPosition)
     _ = driver.flow.handle(.tracking(.normal))
     #expect(tip() == .showCorners)
-    #expect(tip(.slowDown) == .showCorners, "Too soon to change")
+    #expect(tip(plainWalls: true) == .showCorners, "Too soon to change")
     _ = driver.wait(3)
-    #expect(tip(.slowDown) == .slowDown)
+    #expect(tip(plainWalls: true) == .plainWalls)
     _ = driver.scanRoom()
     #expect(tip() == .keepGoing)
     _ = driver.flow.handle(.tracking(.limited))

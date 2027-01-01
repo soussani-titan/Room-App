@@ -1,17 +1,15 @@
 import Foundation
 
 /// Picks the one thing worth telling the user right now.
+///
+/// RoomPlan's view already says "slow down", "more light" and the like. These tips add what it
+/// doesn't know or doesn't say.
 public struct ScanCoach: Sendable {
     public enum Tip: Sendable, Equatable {
         case findPosition, findPositionAgain
         case cooling, gettingHot
-        case trackingLost, slowDown, moreLight, moveCloser, moveBack, plainWalls
+        case trackingLost, plainWalls
         case showCorners, longRoom, keepGoing
-    }
-
-    /// RoomPlan's own instructions.
-    public enum Instruction: String, Sendable {
-        case normal, moveCloseToWall, moveAwayFromWall, turnOnLight, slowDown, lowTexture
     }
 
     /// Tips change only after this long, except for urgent ones.
@@ -22,8 +20,8 @@ public struct ScanCoach: Sendable {
 
     public init() {}
 
-    public mutating func update(_ flow: ScanFlow, instruction: Instruction, now: Date) {
-        let best = Self.best(flow, instruction)
+    public mutating func update(_ flow: ScanFlow, seesPlainWalls: Bool, now: Date) {
+        let best = Self.best(flow, seesPlainWalls)
         guard best != tip else { return }
         let isUrgent = [.trackingLost, .cooling].contains(best)
         guard isUrgent || now.timeIntervalSince(shownAt) >= Self.shortestDisplay else { return }
@@ -31,19 +29,12 @@ public struct ScanCoach: Sendable {
         shownAt = now
     }
 
-    private static func best(_ flow: ScanFlow, _ instruction: Instruction) -> Tip {
+    private static func best(_ flow: ScanFlow, _ seesPlainWalls: Bool) -> Tip {
         if case .locating(let resuming) = flow.phase { return resuming ? .findPositionAgain : .findPosition }
         if flow.heat == .critical { return .cooling }
         // Short dips are normal and fix themselves.
         if flow.poorTrackingSeconds > 1.5 { return .trackingLost }
-        switch instruction {
-        case .slowDown: return .slowDown
-        case .turnOnLight: return .moreLight
-        case .moveCloseToWall: return .moveCloser
-        case .moveAwayFromWall: return .moveBack
-        case .lowTexture: return .plainWalls
-        case .normal: break
-        }
+        if seesPlainWalls { return .plainWalls }
         if flow.heat == .serious { return .gettingHot }
         if flow.isPartLong { return .longRoom }
         if let part = flow.current, part.seconds < 12 || part.walls < 3 { return .showCorners }

@@ -224,3 +224,19 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
         #expect(scan.parts() == [second])
     }
 }
+
+@Test func copiesKeepTheirOwnScan() throws {
+    try withTemporaryDirectory { root in
+        let store = try ProjectStore(root: root)
+        let project = Project(name: "Home", createdAt: date(1))
+        try store.save(project)
+        let part = ScanStore.PartInfo(id: UUID(), startedAt: date(1), seconds: 9, goodTracking: 1)
+        try store.scan(of: project.id).saveRaw(Data("raw".utf8), for: part)
+        try store.scan(of: project.id).saveWorldMap(Data("map".utf8))
+        let copy = try store.duplicate(project.id, named: "Home Copy", now: date(2))
+        store.scan(of: project.id).discard(part.id)
+        #expect(try store.load(copy.id).name == "Home Copy")
+        #expect(store.scan(of: copy.id).parts() == [part])
+        #expect(store.scan(of: copy.id).hasWorldMap)
+    }
+}
