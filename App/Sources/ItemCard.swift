@@ -237,7 +237,7 @@ struct ItemCard: View {
     }
 
     private func duplicate(_ items: [PlacedItem]) {
-        guard let floor = items.first.flatMap(floor) else { return }
+        guard let floor = items.first.flatMap({ self.floor(of: $0) }) else { return }
         let all = session.project.items
         let standing = all.standing(on: Set(items.map(\.id)))
         let copies = ItemArranging.duplicate(
@@ -248,7 +248,7 @@ struct ItemCard: View {
 
     /// What stands on the items turns with them.
     private func turn(_ items: [PlacedItem], by angle: Double) {
-        guard let floor = items.first.flatMap(floor) else { return }
+        guard let floor = items.first.flatMap({ self.floor(of: $0) }) else { return }
         session.change(ItemArranging.turn(items, by: angle, in: floor, all: session.project.items))
     }
 

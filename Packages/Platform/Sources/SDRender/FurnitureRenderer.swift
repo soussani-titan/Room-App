@@ -55,7 +55,8 @@ final class FurnitureRenderer {
                 continue
             }
             guard let mesh = try? Self.resource([ItemScene.frame(item.size)]) else { continue }
-            let frame = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: .tintColor)])
+            let frame = ModelEntity(
+                mesh: mesh, materials: [UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)])
             entity.addChild(frame)
             frames[id] = frame
         }
