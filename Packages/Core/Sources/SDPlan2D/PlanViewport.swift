@@ -10,6 +10,9 @@ public struct PlanViewport: Sendable, Equatable {
     public private(set) var size: PlanPoint = [1, 1]
     private var limits: (min: PlanPoint, max: PlanPoint) = (.zero, .zero)
 
+    /// How far outside the walls one can slide, for example to draw a balcony there.
+    private static let surroundings = 4.0
+
     public init() {}
 
     public static func == (a: Self, b: Self) -> Bool {
@@ -23,10 +26,15 @@ public struct PlanViewport: Sendable, Equatable {
     /// - Parameter margins: points kept free at the top-left and bottom-right.
     public mutating func fit(_ floor: Floor, in size: PlanPoint, margins: (PlanPoint, PlanPoint)) {
         guard size.x > 0, size.y > 0,
-            let bounds = PlanGeometry.bounds(floor.walls.flatMap { [$0.start, $0.end] })
+            // An empty floor shows enough ground to draw a room on.
+            let bounds = PlanGeometry.bounds(
+                floor.walls.isEmpty ? [.zero, [8, 8]] : floor.walls.flatMap { [$0.start, $0.end] })
         else { return }
         self.size = size
-        limits = bounds
+        limits = (
+            bounds.min - PlanPoint(repeating: Self.surroundings),
+            bounds.max + PlanPoint(repeating: Self.surroundings)
+        )
         let thickness = floor.walls.map(\.thickness).max() ?? 0
         let extent = bounds.max - bounds.min + PlanPoint(repeating: thickness)
         let free = pointwiseMax(size - margins.0 - margins.1, [50, 50])

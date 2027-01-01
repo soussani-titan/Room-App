@@ -104,6 +104,7 @@ public enum SVGWriter {
         case .finish: "#b9a68c"
         case .opening: "#ffffff"
         case .faint: "#9aa0a6"
+        case .underlay: "#d9dde1"
         case .secondary, .estimate: "#6b7177"
         case .measured, .selection: "#1f6f73"
         case .warning: "#c0392b"

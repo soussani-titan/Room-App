@@ -48,6 +48,7 @@ extension HomeAssembler {
             }
         }
         for index in floor.walls.indices {
+            let existing = floor.walls[index].openings
             var end = 0.0
             for var opening in (seen[floor.walls[index].id] ?? []).map(\.opening)
                 .sorted(by: { $0.center < $1.center })
@@ -59,6 +60,8 @@ extension HomeAssembler {
                     opening.center = (right + end) / 2
                 }
                 guard opening.width > 0.2 else { continue }
+                // Seen before from the other room, and maybe corrected by hand since.
+                if existing.contains(where: { $0.start < opening.end && $0.end > opening.start }) { continue }
                 floor.walls[index].openings.append(opening)
                 end = opening.end
             }

@@ -215,21 +215,36 @@ func olderHomesLoad(version: Int, missing: [String]) throws {
         try scan.saveRaw(Data("raw".utf8), for: first)
         try scan.saveRaw(Data("raw 2".utf8), for: second)
         #expect(scan.parts() == [second, first], "In scanning order")
-        #expect(scan.room(first.id) == nil, "Crashed before processing: the raw data is there to retry")
+        #expect(scan.room(first) == nil, "Crashed before processing: the raw data is there to retry")
         #expect(try scan.raw(first.id) == Data("raw".utf8))
 
         let room = ScannedRoom(
             id: first.id, walls: [.init(start: [0, 0], end: [3, 0], bottom: 0, top: 2.5)])
         try scan.saveRoom(room, captured: Data("captured".utf8), for: first.id)
-        #expect(scan.room(first.id) == room)
+        #expect(scan.room(first) == room)
         #expect(scan.isUnfinished)
-        try scan.markFinished()
+        try scan.markFinished(.init(parts: [first.id, second.id], home: nil))
         #expect(!scan.isUnfinished)
+        #expect(scan.built?.parts == [first.id, second.id])
         // Adding a room opens the scan again.
         try scan.saveRaw(Data("raw".utf8), for: first)
         #expect(scan.isUnfinished)
         scan.discard(first.id)
         #expect(scan.parts() == [second])
+
+        // The same room again. The old scan stays until the new home is saved.
+        let again = ScanStore.PartInfo(
+            id: UUID(), startedAt: date(3), seconds: 20, goodTracking: 1, replaces: second.id)
+        try scan.saveRaw(Data("raw".utf8), for: again)
+        try scan.saveRoom(room, captured: Data(), for: again.id)
+        #expect(scan.room(again)?.id == second.id)
+        #expect(scan.parts() == [second, again])
+        try scan.markFinished(.init(parts: [second.id, again.id], home: nil))
+        #expect(scan.parts() == [again])
+
+        try scan.saveWorldMap(Data("map".utf8))
+        try scan.startOver()
+        #expect(scan.parts().isEmpty && !scan.hasWorldMap && scan.built?.isForNewHome == true)
     }
 }
 

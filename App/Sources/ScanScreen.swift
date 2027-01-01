@@ -11,7 +11,11 @@ struct ScanScreen: View {
     static var isSupported: Bool { ScanController.isSupported }
 
     let store: ScanStore
-    let onFinish: (Building) -> Void
+    /// The home as it is now. New rooms are added to it.
+    let home: Building
+    /// The room to scan again. Nil for new rooms.
+    var replacing: Room?
+    let onFinish: (Building, ScanStore.Built) -> Void
 
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
     @Environment(\.dismiss) private var dismiss
@@ -35,7 +39,9 @@ struct ScanScreen: View {
         }
         .task {
             guard controller == nil, let driver = ScanController.makeDriver() else { return }
-            let new = ScanController(store: store, driver: driver, splitsAtDoorways: splitsAtDoorways)
+            let new = ScanController(
+                store: store, driver: driver, home: home, replacing: replacing?.id,
+                splitsAtDoorways: splitsAtDoorways)
             controller = new
             new.begin()
         }
@@ -58,7 +64,7 @@ struct ScanScreen: View {
         ) {
             Button("Delete and Start Over", role: .destructive) { controller?.startOver() }
         } message: {
-            Text("This can't be undone.")
+            Text("This can't be undone. The new scan replaces your plan.")
         }
     }
 
@@ -104,9 +110,15 @@ struct ScanScreen: View {
             HStack(spacing: 14) {
                 PlanThumbnail(building: controller.preview).frame(width: 64, height: 64)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("^[\(controller.flow.readyCount) room](inflect: true) done")
-                        .font(.headline)
-                        .foregroundStyle(Color.primary)
+                    Group {
+                        if let replacing {
+                            Text("Scanning \(replacing.name) again")
+                        } else {
+                            Text("^[\(controller.flow.readyCount) room](inflect: true) done")
+                        }
+                    }
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
                     if controller.saveFailed {
                         Label(
                             "Storage is full. New rooms aren't saved.",
@@ -138,7 +150,7 @@ struct ScanScreen: View {
         HStack(spacing: 12) {
             switch flow.phase {
             case .locating:
-                if !flow.parts.isEmpty {
+                if replacing == nil, !flow.parts.isEmpty {
                     Button("Start Over") { confirmsStartOver = true }.buttonStyle(.bordered)
                     finishButton(controller)
                 } else {
@@ -148,13 +160,17 @@ struct ScanScreen: View {
                 Button("Pause", systemImage: "pause.fill") { controller.send(.pauseTapped) }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.bordered)
-                Button("Next Room") { controller.send(.nextRoomTapped) }.buttonStyle(.bordered)
+                if replacing == nil {
+                    Button("Next Room") { controller.send(.nextRoomTapped) }.buttonStyle(.bordered)
+                }
                 finishButton(controller)
             case .closing:
                 ProgressView()
             case .paused(let reason):
                 if reason == .positionLost {
-                    Button("Start Over") { confirmsStartOver = true }.buttonStyle(.bordered)
+                    if replacing == nil {
+                        Button("Start Over") { confirmsStartOver = true }.buttonStyle(.bordered)
+                    }
                 } else {
                     Button("Continue") { controller.send(.resumeTapped) }
                         .buttonStyle(.bordered)
@@ -190,7 +206,7 @@ struct ScanScreen: View {
         }
         return switch controller.tip {
         case .findPosition: "Move the phone slowly"
-        case .findPositionAgain: "Stand in a room you already scanned and look around"
+        case .findPositionAgain: "Look around slowly until the phone knows where it is"
         case .cooling: "The phone is too hot. Let it cool down."
         case .gettingHot: "The phone is getting hot. Take a break after this room."
         case .trackingLost: "Position lost. Point back at where you were."
@@ -198,7 +214,9 @@ struct ScanScreen: View {
         case .showCorners: "Point at the corners where walls meet the floor and ceiling"
         case .longRoom: "This room is taking long. Finish it soon for the best accuracy."
         case .keepGoing:
-            splitsAtDoorways ? "Walk to the next room when this one is complete" : nil
+            replacing != nil
+                ? "Go around the whole room, then tap Finish"
+                : splitsAtDoorways ? "Walk to the next room when this one is complete" : nil
         }
     }
 
@@ -236,7 +254,7 @@ struct ScanScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Open Home") {
-                            onFinish(result.building)
+                            if let outcome = controller.outcome { onFinish(result.building, outcome) }
                             dismiss()
                         }
                     }
@@ -246,7 +264,11 @@ struct ScanScreen: View {
     }
 
     private func notes(_ issues: [HomeAssembler.Issue]) -> [String] {
-        var counts = (unusable: 0, overlapping: 0, open: 0, curved: 0, dropped: 0)
+        func name(_ id: Room.ID) -> String {
+            home.floors.flatMap(\.rooms).first { $0.id == id }?.name ?? String(localized: "another room")
+        }
+        var notes: [String] = []
+        var counts = (unusable: 0, overlapping: 0, open: 0, curved: 0, dropped: 0, unfit: 0, measures: 0)
         for issue in issues {
             switch issue {
             case .unusableRoom: counts.unusable += 1
@@ -254,21 +276,40 @@ struct ScanScreen: View {
             case .openSide: counts.open += 1
             case .curvedWall: counts.curved += 1
             case .openingDropped: counts.dropped += 1
+            case .roomInTheWay(_, let other):
+                notes.append(
+                    String(
+                        localized:
+                            "A new room covers part of \(name(other)) and was left out. To replace \(name(other)), scan it again from the plan."
+                    ))
+            case .roomDoesNotFit: counts.unfit += 1
+            case .measurementDropped: counts.measures += 1
             }
         }
-        return [
-            (counts.unusable, String(localized: "Parts with too few walls to use: \(counts.unusable)")),
-            (
-                counts.overlapping,
-                String(localized: "Some rooms overlap, so their walls may be out of place.")
-            ),
-            (counts.open, String(localized: "Rooms with a side where no wall was found: \(counts.open)")),
-            (counts.curved, String(localized: "Curved walls are shown straight.")),
-            (
-                counts.dropped,
-                String(localized: "Doors or windows that could not be placed: \(counts.dropped)")
-            ),
-        ].filter { $0.0 > 0 }.map(\.1)
+        return notes
+            + [
+                (counts.unusable, String(localized: "Parts with too few walls to use: \(counts.unusable)")),
+                (
+                    counts.overlapping,
+                    String(localized: "Some rooms overlap, so their walls may be out of place.")
+                ),
+                (counts.open, String(localized: "Rooms with a side where no wall was found: \(counts.open)")),
+                (counts.curved, String(localized: "Curved walls are shown straight.")),
+                (
+                    counts.dropped,
+                    String(localized: "Doors or windows that could not be placed: \(counts.dropped)")
+                ),
+                (
+                    counts.unfit,
+                    String(
+                        localized: "Rooms left out because their walls don't meet the others: \(counts.unfit)"
+                    )
+                ),
+                (
+                    counts.measures,
+                    String(localized: "Tape measures removed because their wall is gone: \(counts.measures)")
+                ),
+            ].filter { $0.0 > 0 }.map(\.1)
     }
 }
 

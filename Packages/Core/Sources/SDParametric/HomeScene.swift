@@ -20,7 +20,7 @@ public enum HomeScene {
 
     private static func parts(for floor: Floor) -> [ScenePart] {
         let footprints = WallFootprint.all(in: floor)
-        let exterior = floor.exteriorSides()
+        let exterior = floor.facades()
         var parts: [ScenePart] = []
         for wall in floor.walls {
             guard let footprint = footprints[wall.id] else { continue }

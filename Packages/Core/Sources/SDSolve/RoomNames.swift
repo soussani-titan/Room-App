@@ -3,6 +3,10 @@ import SDCore
 /// "Bedroom", then "Bedroom 2".
 struct RoomNames {
     private var used: [String: Int] = [:]
+    private var taken: Set<String>
+
+    /// - Parameter used: names that rooms already have.
+    init(used: [String] = []) { taken = Set(used) }
 
     mutating func next(for type: RoomType) -> String {
         let base =
@@ -20,8 +24,11 @@ struct RoomNames {
             case .balcony: "Balcony"
             case .other: "Room"
             }
-        used[base, default: 0] += 1
-        let count = used[base]!
-        return count == 1 && base != "Room" ? base : "\(base) \(count)"
+        while true {
+            used[base, default: 0] += 1
+            let count = used[base]!
+            let name = count == 1 && base != "Room" ? base : "\(base) \(count)"
+            if taken.insert(name).inserted { return name }
+        }
     }
 }
