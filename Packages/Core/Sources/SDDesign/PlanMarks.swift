@@ -50,6 +50,7 @@ extension PlanEditor {
         case nil: break
         }
         if let ruler { draw(ruler, units, in: &drawing) }
+        draw(sketch, units, in: &drawing)
         return drawing
     }
 
@@ -68,6 +69,33 @@ extension PlanEditor {
                     .init(
                         text, at: wall.start + wall.direction * ((from + to) / 2), size: 13, ink: .selection,
                         isBold: true, hasBackground: true)))
+        }
+    }
+
+    private func draw(_ sketch: Sketch, _ units: UnitSystem, in drawing: inout Drawing) {
+        let corners = sketch.corners
+        let line = Drawing.Stroke(.selection, 2)
+        let isShape = sketch.isClosed || preview == nil && corners.count == 4 && isDraggingRectangle
+        if isShape {
+            drawing.add(.marks, .polygon(corners, fill: .selection, stroke: line))
+        } else {
+            for (a, b) in zip(corners, corners.dropFirst()) { drawing.add(.marks, .line(a, b, line)) }
+        }
+        for index in corners.indices.dropLast(isShape ? 0 : 1) {
+            let (a, b) = (corners[index], corners[(index + 1) % corners.count])
+            guard (b - a).length > 0.01 else { continue }
+            drawing.add(
+                .marks,
+                .text(
+                    .init(
+                        units.length((b - a).length), at: (a + b) / 2, size: 13, ink: .selection,
+                        isBold: true, hasBackground: true)))
+        }
+        for (index, corner) in corners.enumerated() {
+            // The first one is larger: tapping it closes the room.
+            let isGoal = index == 0 && corners.count > 2 && !isShape
+            if isGoal { drawing.add(.marks, .dot(corner, radius: 12, .selection)) }
+            drawing.add(.marks, .dot(corner, radius: isGoal ? 9 : 6, isGoal ? .opening : .selection))
         }
     }
 

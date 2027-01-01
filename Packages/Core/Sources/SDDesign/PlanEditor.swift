@@ -21,7 +21,24 @@ public struct PlanEditor: Sendable {
         public var length: Double? { end.map { ($0 - start).length } }
     }
 
+    public enum Tool: Sendable, Equatable {
+        /// Selects things and moves what is selected.
+        case select
+        case measure
+        case drawRoom
+        /// Moves the whole floor, to line it up with the one below.
+        case moveFloor
+    }
+
+    /// A room being drawn: a rectangle by dragging, any other shape corner by corner.
+    public struct Sketch: Sendable, Equatable {
+        public var corners: [PlanPoint] = []
+        public var isClosed = false
+    }
+
     private enum Drag: Sendable {
+        case rectangle(from: PlanPoint)
+        case floor(from: PlanPoint)
         case wall(Wall.ID, from: PlanPoint)
         case corner(PlanPoint)
         case opening(Opening.ID, offset: Double)
@@ -30,7 +47,9 @@ public struct PlanEditor: Sendable {
 
     public private(set) var selection: Selection?
     public private(set) var ruler: Ruler?
-    public private(set) var isMeasuring = false
+    public private(set) var sketch = Sketch()
+    public private(set) var tool = Tool.select
+    public var isMeasuring: Bool { tool == .measure }
     /// The floor while a drag is going on.
     public private(set) var preview: Floor?
     /// How far the dragged wall is from where it was.
@@ -39,23 +58,37 @@ public struct PlanEditor: Sendable {
     public private(set) var snaps = 0
     private var drag: Drag?
     private var isSnapped = false
+    /// Where the floor below has its corners.
+    private var anchors: [PlanPoint] = []
 
     /// Walls stop at every multiple of this.
     public static let step = 0.01
 
     public init() {}
 
+    var isDraggingRectangle: Bool { if case .rectangle = drag { true } else { false } }
+
     public mutating func select(_ selection: Selection?) {
         self.selection = selection
         cancelDrag()
     }
 
-    public mutating func setMeasuring(_ isOn: Bool) {
-        isMeasuring = isOn
+    /// - Parameter below: what `moveFloor` lines up with.
+    public mutating func use(_ tool: Tool, below: Floor? = nil) {
+        self.tool = tool
+        anchors = below.map(Self.corners) ?? []
         ruler = nil
+        sketch = Sketch()
         selection = nil
         cancelDrag()
     }
+
+    public mutating func removeLastCorner() {
+        sketch.isClosed = false
+        if !sketch.corners.isEmpty { sketch.corners.removeLast() }
+    }
+
+    public mutating func clearSketch() { sketch = Sketch() }
 
     /// Lets go of what no longer exists, for example after undo.
     public mutating func refresh(for floor: Floor) {
@@ -74,7 +107,11 @@ public struct PlanEditor: Sendable {
 
     /// - Parameter reach: how far off a finger may be, in metres.
     public mutating func tap(at point: PlanPoint, in floor: Floor, surface: SurfaceState, reach: Double) {
-        if isMeasuring {
+        switch tool {
+        case .select: break
+        case .moveFloor: return
+        case .drawRoom: return addCorner(near: point, in: floor, surface, reach)
+        case .measure:
             let isSecond = ruler != nil && ruler?.end == nil
             let snapped = PlanSnapper(floor, surface).snap(
                 point, from: isSecond ? ruler?.start : nil, reach: reach)
@@ -94,10 +131,69 @@ public struct PlanEditor: Sendable {
         }
     }
 
+    private mutating func addCorner(
+        near point: PlanPoint, in floor: Floor, _ surface: SurfaceState, _ reach: Double
+    ) {
+        guard !sketch.isClosed else { return }
+        if sketch.corners.count > 2, (sketch.corners[0] - point).length < reach {
+            sketch.isClosed = true
+            snaps += 1
+            return
+        }
+        let (corner, isSnapped) = sketchPoint(
+            point, after: sketch.corners.last, PlanSnapper(floor, surface), reach)
+        if let last = sketch.corners.last, (corner - last).length < 0.05 { return }
+        sketch.corners.append(corner)
+        if isSnapped { snaps += 1 }
+    }
+
+    /// Existing corners and walls first. Otherwise straight on from the last corner, in steps of 5 cm.
+    private func sketchPoint(
+        _ point: PlanPoint, after last: PlanPoint?, _ snapper: PlanSnapper, _ reach: Double
+    ) -> (PlanPoint, Bool) {
+        let snapped = snapper.snap(point, reach: reach)
+        if snapped.kind == .corner { return (snapped.point, true) }
+        guard let last else { return (snapped.point, snapped.kind != .free) }
+        var target = snapped.point
+        var isLevel = false
+        for axis in 0..<2 {
+            if let level = [last[axis], sketch.corners.first?[axis] ?? last[axis]]
+                .first(where: { abs($0 - point[axis]) < reach })
+            {
+                // A wall that runs the other way keeps the corner on its surface.
+                if snapped.kind == .free || abs(snapped.point[axis] - point[axis]) < 1e-9 {
+                    target[axis] = level
+                    isLevel = true
+                }
+            } else if snapped.kind == .free {
+                target[axis] = last[axis] + Self.rounded(point[axis] - last[axis])
+            }
+        }
+        return (target, isLevel || snapped.kind != .free)
+    }
+
+    private static func rounded(_ length: Double) -> Double { (length * 20).rounded() / 20 }
+
+    private static func corners(of floor: Floor) -> [PlanPoint] {
+        floor.walls.filter { $0.kind == .solid }.flatMap { [$0.start, $0.end] }
+    }
+
     /// Starts a drag if the finger is on something that can move. Otherwise the plan slides.
     public mutating func beginDrag(at point: PlanPoint, in floor: Floor, reach: Double) -> Bool {
         isSnapped = false
-        if isMeasuring {
+        switch tool {
+        case .select: break
+        case .drawRoom:
+            // With corners set one by one, a finger slides the plan to reach the next.
+            guard sketch.corners.isEmpty || sketch.isClosed else { return false }
+            sketch = Sketch()
+            drag = .rectangle(from: point)
+            return true
+        case .moveFloor:
+            drag = .floor(from: point)
+            preview = floor
+            return true
+        case .measure:
             guard let ruler, let end = ruler.end else { return false }
             let (a, b) = ((ruler.start - point).length, (end - point).length)
             guard min(a, b) < reach else { return false }
@@ -134,6 +230,24 @@ public struct PlanEditor: Sendable {
     public mutating func moveDrag(to point: PlanPoint, in floor: Floor, surface: SurfaceState, reach: Double)
     {
         switch drag {
+        case .rectangle(let from):
+            let snapper = PlanSnapper(floor, surface)
+            let (start, _) = sketchPoint(from, after: nil, snapper, reach)
+            let (end, isSnapped) = sketchPoint(point, after: start, snapper, reach)
+            sketch.corners = [start, [end.x, start.y], end, [start.x, end.y]]
+            note(snapped: isSnapped)
+        case .floor(let from):
+            var offset = point - from
+            let pairs = Self.corners(of: floor).flatMap { corner in
+                anchors.map { $0 - corner }.filter { ($0 - offset).length < reach }
+            }
+            let fit = pairs.min { ($0 - offset).length < ($1 - offset).length }
+            offset =
+                fit ?? [
+                    (offset.x / Self.step).rounded() * Self.step, (offset.y / Self.step).rounded() * Self.step,
+                ]
+            note(snapped: fit != nil)
+            preview = floor.moved(by: offset)
         case .wall(let id, let from):
             guard let wall = floor.wall(id) else { return }
             let normal = wall.normal(.positive)
@@ -168,12 +282,17 @@ public struct PlanEditor: Sendable {
 
     /// Returns the floor to save, if the drag changed it.
     public mutating func endDrag(in floor: Floor) -> Floor? {
+        if case .rectangle = drag {
+            sketch.isClosed = abs(PlanGeometry.signedArea(sketch.corners)) > 0.25
+            if !sketch.isClosed { sketch = Sketch() }
+        }
         let result = preview
         cancelDrag()
         return result == floor ? nil : result
     }
 
     public mutating func cancelDrag() {
+        if case .rectangle = drag, !sketch.isClosed { sketch = Sketch() }
         drag = nil
         preview = nil
         dragDistance = nil
