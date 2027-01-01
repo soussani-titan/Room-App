@@ -17,3 +17,7 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 11 | Scans are segmented automatically, preferring doorways | Owner request; also fits Apple's 5-minute guidance | Accepted |
 | 12 | Branded catalog entries: real names and published dimensions on our own generic geometry; no logos or manufacturer models | Owner wants brands; the repo is public and those assets are not ours to redistribute | Accepted; overrides the brief's "no brand names" |
 | 13 | Two Swift packages, `Core` (pure, Linux) and `Platform` (Apple), with one target per module | One manifest per tier enforces the boundary; 13 manifests would not add anything | Accepted |
+| 14 | Our own code joins the rooms; RoomPlan's `StructureBuilder` only offers a second alignment, and the version whose walls fit best wins | Apple doesn't document how it aligns rooms, and it can fail. Facing surfaces also give real wall thickness, which RoomPlan doesn't report | Accepted; compare both on device |
+| 15 | Walls carry a `shift` from their reference line | Keeps each room's measured size while neighbours share corners. Averaging would spread drift between rooms into every room | Accepted |
+| 16 | After an interruption, always relocalize before scanning on | AR coordinates can move while the app is away, without any error. New rooms would then be misplaced | Accepted |
+| 17 | Use RoomPlan's own view and coaching; our tips only add what it doesn't cover | Less to get wrong without a device, and no contradicting messages | Accepted |

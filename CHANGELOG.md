@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.1
+
+Scan your home.
+
+- Guided scan of the whole home in one go. Walk through a doorway and the next room starts by itself, while the last one is processed in the background. You can also tap Next Room, or turn this off in Settings.
+- Live floor plan of the rooms scanned so far, and tips for the moment: position lost, plain walls, heat, a room taking too long.
+- Every room is saved as soon as it is finished. After a crash, a call or a restart, continue where you stopped.
+- Rooms are joined into one home. Walls between two scanned rooms get their measured thickness; outside walls use 30 cm until you change them.
+- Rooms scanned twice count once. Anything doubtful is listed at the end of the scan.
+- Add rooms to a finished scan later. Names you gave to rooms are kept.
+
 ## 0.2.0
 
 See a home in 3D. Scanning comes next, in 0.2.1.
