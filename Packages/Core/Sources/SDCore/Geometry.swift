@@ -43,6 +43,8 @@ public struct PlanFrame: Codable, Sendable, Equatable {
 public enum PlanGeometry {
     /// Lengths below this are treated as zero. One tenth of a millimetre.
     public static let tolerance = 1e-4
+    /// Walls that turn by less than this run straight on. Sine of two degrees.
+    public static let straight = 0.035
 
     /// Where two infinite lines cross, or nil when they are (nearly) parallel.
     public static func intersection(

@@ -15,6 +15,7 @@ struct ScanScreen: View {
 
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.units) private var units
     @Environment(\.scenePhase) private var scenePhase
     @State private var controller: ScanController?
     @State private var confirmsClose = false
@@ -220,7 +221,7 @@ struct ScanScreen: View {
                     Section {
                         PlanThumbnail(building: result.building).frame(height: 220)
                         LabeledContent("Rooms", value: "\(result.building.roomCount)")
-                        LabeledContent("Floor Area", value: result.building.area.squareMetres)
+                        LabeledContent("Floor Area", value: units.area(result.building.area))
                     } footer: {
                         Text(
                             "Sizes are estimates. Measure before you order anything."

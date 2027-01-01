@@ -45,14 +45,18 @@ User edits -> Command -> SDCore.Project (single source of truth)
 
 ## 4. Calibration (SDSolve)
 
-Minimise, over wall offsets and optional scale *s*:
+`Calibrator` has one unknown per side of each room: how far it moves along its normal. Weighted least squares over
 
-- measured distances (strong weight, from tape precision)
-- staying near the scanned position (weak, weighted by RoomPlan confidence)
-- near-parallel and near-perpendicular walls (only if square-up is on and within tolerance)
-- *s* fixed at 1 unless at least 3 measurements over long baselines agree on it
+- measured lengths and thicknesses (3 mm and 2 mm)
+- the scanned length of every other side (12 mm plus 4 mm per metre)
+- the scanned thickness of walls seen from both sides (20 mm)
+- a very weak pull to the old position, so the home doesn't float away
 
-Output: adjusted geometry, a residual per measurement, and a warning naming any measurement that conflicts with the others (usually a typo or wrong wall).
+Wall directions are fixed, which makes every length linear in the unknowns. Overall scale stays 1 unless at least three long measurements agree on another value.
+
+`Floor.unfittedWalls` holds the walls before fitting, so every fit starts from the scan. The result carries a misfit per measurement and names the one that is probably wrong. `Straightener` handles angles separately. See [ACCURACY.md](ACCURACY.md).
+
+`WallLines` (SDCore) is shared by fitting, straightening and dragging: walls in a row form one line, and corners are where moved lines cross, so nothing can come apart.
 
 ## 5. Scanning (SDCapture)
 
@@ -81,6 +85,8 @@ One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data
 | PDF, PNG, on-screen plan | Core Graphics, same display list |
 
 `SDExport` holds the USDZ, OBJ/MTL, GLB, CSV and XLSX writers, with one shared zip writer. CI on macOS additionally loads each generated USDZ in RealityKit.
+
+On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEditor` (SDDesign), a value type that owns selection, dragging, snapping and the ruler. It only changes a preview; the floor is saved when the finger lifts.
 
 Export Studio is a pure planner (project + preset -> suggested sections + warnings) with a SwiftUI front end, so "suggest a kitchen section only if a kitchen exists" is unit-tested.
 

@@ -17,7 +17,7 @@ let package = Package(
     targets: [
         .target(name: "SDDiagnostics", dependencies: [core]),
         .target(name: "SDCapture", dependencies: [core, "SDDiagnostics"]),
-        .target(name: "SDRender", dependencies: [core]),
+        .target(name: "SDRender", dependencies: [core, "SDUIKit"]),
         .target(name: "SDAR", dependencies: [core, "SDDiagnostics"]),
         .target(name: "SDPlatformExport", dependencies: [core]),
         .target(name: "SDUIKit", dependencies: [core]),

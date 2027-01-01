@@ -27,20 +27,24 @@ public struct DollhouseView: View {
                 content.add(renderer.root)
             }
             .gesture(
-                TouchPan(touches: 1...1) { movement in
-                    camera.orbit(
-                        horizontal: movement.width / geometry.size.height * 4,
-                        vertical: movement.height / geometry.size.height * 3)
-                }
+                TouchPan(
+                    touches: 1...1,
+                    onMove: { movement in
+                        camera.orbit(
+                            horizontal: movement.width / geometry.size.height * 4,
+                            vertical: movement.height / geometry.size.height * 3)
+                    })
             )
             .gesture(
-                TouchPan(touches: 2...2) { movement in
-                    camera.pan(
-                        right: movement.width / geometry.size.height,
-                        down: movement.height / geometry.size.height)
-                }
+                TouchPan(
+                    touches: 2...2,
+                    onMove: { movement in
+                        camera.pan(
+                            right: movement.width / geometry.size.height,
+                            down: movement.height / geometry.size.height)
+                    })
             )
-            .gesture(PinchZoom { camera.zoom(by: $0) })
+            .gesture(PinchZoom { factor, _ in camera.zoom(by: factor) })
             .onChange(of: visibleFloor, initial: true) { frame(geometry.size) }
             .onChange(of: geometry.size) { frame(geometry.size) }
             // Not in RealityView's closures: its setup can run late, with an outdated camera.

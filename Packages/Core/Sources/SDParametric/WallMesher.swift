@@ -12,7 +12,6 @@ enum WallMesher {
         }
         let direction = wall.direction
         let positiveNormal = wall.normal(.positive)
-        func along(_ point: PlanPoint) -> Double { direction.dot(point - wall.start) }
         func cut(at distance: Double) -> Cut {
             let center = wall.start + direction * distance
             return Cut(
@@ -20,8 +19,7 @@ enum WallMesher {
         }
 
         // Openings stay clear of the mitred ends.
-        let firstFree = max(along(footprint.start.positive), along(footprint.start.negative), 0)
-        let lastFree = min(along(footprint.end.positive), along(footprint.end.negative), wall.length)
+        let free = footprint.freeRange(of: wall)
 
         typealias Band = ClosedRange<Double>
         struct Column {
@@ -35,8 +33,8 @@ enum WallMesher {
             positive: footprint.start.positive, negative: footprint.start.negative, node: footprint.start.node
         )
         for opening in wall.openings.sorted(by: { $0.center < $1.center }) {
-            let from = max(opening.center - opening.width / 2, firstFree)
-            let to = min(opening.center + opening.width / 2, lastFree)
+            let from = max(opening.center - opening.width / 2, free.lowerBound)
+            let to = min(opening.center + opening.width / 2, free.upperBound)
             guard to - from > PlanGeometry.tolerance else { continue }
             let bottom = max(opening.sill, 0)
             let top = min(opening.sill + opening.height, wall.height)

@@ -99,18 +99,26 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
     }
 }
 
-@Test func version2HomesLoadWithCentredWalls() throws {
+/// Older files are today's file without the keys that came later.
+@Test(arguments: [2: ["shift"], 3: []])
+func olderHomesLoad(version: Int, missing: [String]) throws {
     try withTemporaryDirectory { root in
         let store = try ProjectStore(root: root)
         let project = DemoHome.apartment.makeProject(now: date(1))
         try store.save(project)
-        // Version 2 is the same file without the walls' shift.
         let file = store.packageURL(for: project.id).appendingPathComponent("project.json")
-        var text = try String(contentsOf: file, encoding: .utf8)
-        text = text.replacingOccurrences(of: #""schemaVersion" : 3"#, with: #""schemaVersion" : 2"#)
-        text = text.split(separator: "\n").filter { !$0.contains(#""shift""#) }.joined(separator: "\n")
-        #expect(!text.contains("shift") && text.contains(#""schemaVersion" : 2"#))
-        try Data(text.utf8).write(to: file)
+        let keys = missing + ["measurements", "floorBuildUp", "ceilingBuildUp", "ceilingProvenance"]
+        func strip(_ value: Any) -> Any {
+            if let list = value as? [Any] { return list.map(strip) }
+            guard let object = value as? [String: Any] else { return value }
+            return object.filter { !keys.contains($0.key) }.mapValues(strip)
+        }
+        var json = try #require(
+            strip(JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any])
+        json["schemaVersion"] = version
+        let data = try JSONSerialization.data(withJSONObject: json)
+        #expect(!String(decoding: data, as: UTF8.self).contains("BuildUp"))
+        try data.write(to: file)
         #expect(try store.load(project.id) == project)
     }
 }

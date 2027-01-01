@@ -8,6 +8,8 @@ public enum Edit: Codable, Sendable, Equatable {
     case setRoomType(Room.ID, RoomType)
     /// A new scan or an undo.
     case replaceBuilding(Building)
+    /// Any change to one floor. Holds the result, so replaying it later can't turn out differently.
+    case replaceFloor(Floor)
 }
 
 extension Project {
@@ -22,6 +24,10 @@ extension Project {
             updateRoom(id) { $0.type = type }
         case .replaceBuilding(let building):
             self.building = building
+        case .replaceFloor(let floor):
+            if let index = building.floors.firstIndex(where: { $0.id == floor.id }) {
+                building.floors[index] = floor
+            }
         }
         revision += 1
         modifiedAt = date

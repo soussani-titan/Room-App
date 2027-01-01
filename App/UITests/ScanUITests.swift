@@ -5,21 +5,9 @@ import XCTest
 final class ScanUITests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
-    private func capture(_ name: String) {
-        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
-    private func text(_ app: XCUIApplication, containing value: String) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
-    }
-
     func testAScanSurvivesAKillAndBecomesAHome() {
         let app = XCUIApplication()
-        app.launchArguments = ["--reset-for-ui-tests", "-hasSeenOnboarding", "YES"]
+        app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
         app.navigationBars.buttons["New Project"].tap()
         app.buttons["New Home"].tap()
@@ -35,7 +23,7 @@ final class ScanUITests: XCTestCase {
         capture("scan-second-room")
         app.terminate()
 
-        app.launchArguments = ["-hasSeenOnboarding", "YES"]
+        app.launchArguments = ["-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
         text(app, containing: "Scanned").tap()
         XCTAssertTrue(app.buttons["Continue Scan"].waitForExistence(timeout: 10))

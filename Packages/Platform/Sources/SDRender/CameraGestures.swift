@@ -3,9 +3,29 @@ import UIKit
 
 /// A drag with an exact number of fingers. SwiftUI's DragGesture can't tell them apart.
 struct TouchPan: UIGestureRecognizerRepresentable {
+    enum Phase {
+        /// Where the finger first touched.
+        case began(CGPoint)
+        /// Where the finger is now, and its movement since the last call, in points.
+        case moved(CGPoint, by: CGSize)
+        case ended
+        case cancelled
+    }
+
     let touches: ClosedRange<Int>
-    /// Movement since the last call, in points.
-    let onMove: (CGSize) -> Void
+    let onChange: (Phase) -> Void
+
+    init(touches: ClosedRange<Int>, onChange: @escaping (Phase) -> Void) {
+        self.touches = touches
+        self.onChange = onChange
+    }
+
+    /// Only for movement, in points since the last call.
+    init(touches: ClosedRange<Int>, onMove: @escaping (CGSize) -> Void) {
+        self.init(touches: touches) { phase in
+            if case .moved(_, let movement) = phase { onMove(movement) }
+        }
+    }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
 
@@ -18,16 +38,23 @@ struct TouchPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        guard recognizer.state == .changed else { return }
-        let movement = recognizer.translation(in: recognizer.view)
-        recognizer.setTranslation(.zero, in: recognizer.view)
-        onMove(CGSize(width: movement.x, height: movement.y))
+        let location = context.converter.localLocation
+        let moved = recognizer.translation(in: recognizer.view)
+        switch recognizer.state {
+        case .began: onChange(.began(CGPoint(x: location.x - moved.x, y: location.y - moved.y)))
+        case .changed:
+            recognizer.setTranslation(.zero, in: recognizer.view)
+            onChange(.moved(location, by: CGSize(width: moved.x, height: moved.y)))
+        case .ended: onChange(.ended)
+        case .cancelled, .failed: onChange(.cancelled)
+        default: break
+        }
     }
 }
 
 struct PinchZoom: UIGestureRecognizerRepresentable {
-    /// Scale since the last call.
-    let onZoom: (Double) -> Void
+    /// Scale since the last call, and the point between the fingers.
+    let onZoom: (Double, CGPoint) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
 
@@ -39,7 +66,7 @@ struct PinchZoom: UIGestureRecognizerRepresentable {
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPinchGestureRecognizer, context: Context) {
         guard recognizer.state == .changed else { return }
-        onZoom(recognizer.scale)
+        onZoom(recognizer.scale, context.converter.localLocation)
         recognizer.scale = 1
     }
 }
