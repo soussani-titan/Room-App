@@ -128,6 +128,17 @@ A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with 
 - `BuiltInDraft` finds free stretches of wall, moves and fits the piece there, and has its own undo. It opens any cabinet of the catalog that stands on the floor.
 - `CabinetElevation` (SDPlan2D) draws the front view for the screen and the exports.
 
+### Walls, floors and ceilings
+
+`RoomSurfaces` (SDCore) says what covers each surface of a room. It belongs to the design, not to the building, so walls can move without losing their paint. A `Covering` is a kind with colours and real sizes.
+
+- `Coverings` (SDCatalog) has the ones to start from, and the share of offcuts for each kind.
+- `CoveringTexture` (SDParametric) computes the picture of one repeat, together with its size in metres. There are no image files. The 3D view, the swatches and the exports use the same pictures.
+- `WallMesher` cuts a wall's face into zones, one per room and covering. Texture coordinates are metres along the wall, so tiles are never stretched and run on across walls in one line.
+- `SurfacesDraft` (SDDesign) is the screen's state with its own undo.
+- `Project.surfacesFollowing` moves coverings to the new edges when a room's outline changes.
+- `Schedules.finishes` adds up areas without openings.
+
 ## 9. AR (SDSolve, SDAR)
 
 `HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.

@@ -2,7 +2,7 @@
 
 Scan your home with an iPhone's LiDAR, then design it in 3D and AR. Free, offline, no account.
 
-**Status: early development.** Version 0.5 scans a home room by room, corrects it with your tape measurements, and lets you edit the walls and furnish it on the plan, in 3D and in the real room through the camera. It plans fitted kitchens and furniture built to measure, and exports plans, lists and 3D models. See [the plan](docs/PLAN.md).
+**Status: early development.** Version 0.5 scans a home room by room, corrects it with your tape measurements, and lets you edit the walls and furnish it on the plan, in 3D and in the real room through the camera. It plans fitted kitchens, furniture built to measure, paint, tiles and floors, and exports plans, lists and 3D models. See [the plan](docs/PLAN.md).
 
 - **Install:** download the `.ipa` from [Releases](../../releases/latest), then follow [INSTALL.md](docs/INSTALL.md)
 - **Needs:** an iPhone with LiDAR and iOS 26 or later

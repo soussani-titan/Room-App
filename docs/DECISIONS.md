@@ -57,3 +57,6 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 51 | Journal entries keep full kitchens and their pieces | Same reason as 19 | Accepted |
 | 52 | Furniture built to measure is an ordinary item with its own joinery, edited in metres that always add up | One editor serves built-ins and every cabinet of the catalog. Nothing new to store, move, export or undo | Accepted |
 | 53 | 1 cm stays free beside solid walls and under the ceiling | Walls are never quite straight, and a scan is off by more than that. A joiner closes the gap with a strip | Accepted; the sizes still have to be measured on site |
+| 54 | Tiles, wood and wallpaper are computed, not photos from CC0 libraries | Any size, joint, layout and colour is possible, the app stays small, and there are no licences to track. They look cleaner than real material, more like a drawing than a photo | Accepted for now; deviates from the brief. Photo textures can come as packs in M5 |
+| 55 | Own deflate for the pictures in exports | Core has no zlib on every platform, and uncompressed pictures made a USDZ several times larger. Decoding with other tools gives the same pixels | Accepted |
+| 56 | Coverings are stored per room edge and follow when the outline changes | Two rooms share a wall but not its paint | Accepted |

@@ -76,7 +76,8 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.4.2 M3c** | Export Studio v1 and all its writers | Exporter tests; USDZ opens in Quick Look |
 | **v0.5.0 M4a** | Kitchen planner: layouts, corners, islands, single cabinets, front views and cabinet list | Cabinet sums equal the wall run exactly |
 | **v0.5.1 M4b** | Furniture to measure: wardrobes, closets, shelves, TV walls, desks; joiner's drawings | Sums exact here too |
-| **v0.5.x M4** | Bath, stairs; finishes; lighting; clearance; variants; catalog >= 220 | Each builder in a UI test |
+| **v0.5.2 M4c** | Paint, wallpaper, tiles, floors and ceilings in real sizes, with amounts to buy | A tile measures the same in AR as in real life |
+| **v0.5.x M4** | Bath, stairs; lighting; clearance; variants; catalog >= 220 | Each builder in a UI test |
 | **v0.6.x M5** | Construction points, quantities, auto-furnish, renders, video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 

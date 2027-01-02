@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2
+
+Paint, wallpaper, tiles and floors.
+
+- **Walls and Floors**, in the **...** menu and on the card of a room: choose what covers the walls, the floor and the ceiling. Tap a wall in the picture to change only that one.
+- Paint in any color, wallpaper, tiles, wood, wall slats, concrete and carpet, with colors and sizes to start from. Everything is drawn in its real size, so 20 tiles on the phone are 20 tiles on the wall.
+- Set tile and board sizes, joints, and the layout: straight, half or third offset, staggered like floorboards, or herringbone, and turn it by 45° or 90°.
+- Two parts on one wall, for example tiles up to 1.20 m with paint above.
+- It shows how much each material covers, without doors and windows, and how much to buy with the usual offcuts.
+- The coverings appear in 3D, in the walkthrough and in AR, and in USDZ, GLB and OBJ exports.
+- Exports have a list of paint, tiles and flooring for every room.
+
 ## 0.5.1
 
 Furniture built to measure.

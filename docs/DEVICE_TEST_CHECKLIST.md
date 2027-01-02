@@ -1,6 +1,17 @@
-# Device checklist: 0.5.1
+# Device checklist: 0.5.2
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.2: walls and floors (5 minutes)
+
+1. Open your scanned home. **...** > **Walls and Floors**. Tap a wall in the picture. Is the right one chosen?
+2. Choose **Tiles**, and enter the size and joint of tiles you have at home. Turn **Two Parts** on and set the height where yours end.
+3. **Done**, then look at that wall in **AR**, in the finished look. Count the tiles in one meter, real and drawn. Do they match?
+4. **Floor** > **Wood** > **Oak Herringbone**, then **Walk Through**. Is the picture sharp when you look down? Does it stutter when you turn?
+5. Close and reopen the home. How long until the patterns are there?
+6. Compare **In This Room** with what you know: the floor area in your contract, or the boxes of tiles you once bought.
+
+Report: steps 3 and 4.
 
 ## New in 0.5.1: built-in furniture (5 minutes)
 
