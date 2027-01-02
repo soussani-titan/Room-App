@@ -98,7 +98,7 @@ final class FurnitureUITests: XCTestCase {
         app.buttons["Done"].tap()
         app.buttons["Walk Through"].tap()
         XCTAssertTrue(element(app, "walkthrough").waitForExistence(timeout: 20))
-        sleep(4)
+        waitForRooms()
         capture("walk-furnished")
         app.buttons["Close"].tap()
         leave(app)
