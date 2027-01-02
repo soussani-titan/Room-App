@@ -97,7 +97,7 @@ extension Catalog {
             "radiator", "Radiator Connection", .radiator, cm(10, 5, 5), P.whiteMetal, middle: 0.15,
             words: "heating pipe"),
         outlet(
-            "cooling", "Air Conditioner Connection", .cooling, cm(12, 5, 7), P.whitePlastic, middle: 2.25,
+            "cooling", "Air Conditioner Connection", .cooling, cm(12, 5, 6), P.whitePlastic, middle: 2.25,
             words: "ac pipe split"),
         CatalogItem(
             "point-floor-heating", "Underfloor Heating", .connections, inside,

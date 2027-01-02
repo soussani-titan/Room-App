@@ -1,6 +1,14 @@
-# Device checklist: 0.5.8
+# Device checklist: 0.6.0
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.6.0: sockets and pipes (10 minutes)
+
+1. Open your home > **...** > **Plan Sockets and Lights**. How long until the suggestions are there? Which ones would you never install like that, and what is missing?
+2. Add them. On the plan, can you tap the one you mean, or do you hit its neighbour? Zoom in and try again.
+3. Drag a socket along its wall. Then type its distance from the corner. Is left really left when you stand in front of it?
+4. Go to AR at the same wall. Is the socket where the plan says, give or take how much? This decides whether you can mark walls with it or only check them.
+5. **Export** > **For a Builder**. Could your electrician work with the plan and the list?
 
 ## New in 0.5.8: stairs (5 minutes)
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+Sockets, switches, lights and pipes.
+
+- **Plan Sockets and Lights**, in the **...** menu: the app looks at your furniture, doors and rooms and suggests what has to come out of the walls. Sockets beside the bed, behind the TV and the desk, above the worktop and for every appliance; a light in every room and a switch at every door, on the side of the handle; water and drains for kitchen, bathroom and washing machine; radiators, thermostat, smoke alarms and fans. Choose the topics and the heights, see it on the plan, add it. Asked again later, it adds only what is missing.
+- 29 new entries in the catalog under **Sockets & Pipes**, to place by hand.
+- The plan shows them with the symbols installers use. Tap one to see how high it is and how far from both corners, or type the exact place. Move a wall, and they come along.
+- In 3D, in the walkthrough and in AR they are on the wall where they will be. In AR you can hold the phone to the bare wall and mark them.
+- **Export** has new pages: a numbered plan with a legend for each floor, a list with the height and the distances of each one, and the same numbers on the wall views. The lists are in the spreadsheet and the 3D files too.
+- **Space Check** warns about sockets and switches too close to a tub or shower, on a door or window, hidden behind a wardrobe, or in the same place.
+- Each design has its own.
+- New in the catalog: a wall boiler.
+
+These are suggestions from usual practice, not a code. Go through them with your electrician and plumber.
+
 ## 0.5.8
 
 Light at any time of day, stairs, lowered ceilings and a bathroom planner.
