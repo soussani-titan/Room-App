@@ -16,6 +16,7 @@
         private let arView = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
         private let camera = PerspectiveCamera()
+        private let home = Entity()
         private let floor: Floor
         private let truth = HomePlacement(frame: PlanFrame(origin: [1.5, -2.2], angle: 0.6), ground: -1.35)
         private let walls: [SeenWall]
@@ -52,7 +53,6 @@
         private func buildRoom() {
             arView.environment.background = .color(.darkGray)
             arView.scene.addAnchor(world)
-            let home = Entity()
             let concrete = SimpleMaterial(
                 color: UIColor(white: 0.72, alpha: 1), roughness: 1.0, isMetallic: false)
             for (index, mesh) in meshes.enumerated() {
@@ -88,7 +88,8 @@
             if let design { try? store.saveDesignMap(Data("map".utf8), design) }
         }
 
-        func setHidesBehindRealThings(_ isOn: Bool) {}
+        /// The real home is no photo here, so it can only hide things or be gone.
+        func setHidesBehindRealThings(_ isOn: Bool) { home.isEnabled = isOn }
 
         func reading() -> ARReading {
             let time = Date.now.timeIntervalSince(started)

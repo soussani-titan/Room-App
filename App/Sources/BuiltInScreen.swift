@@ -54,6 +54,7 @@ struct BuiltInScreen: View {
                 }
             }
             .listSectionSpacing(.compact)
+            .id(page)  // Every page starts at its top.
             .safeAreaInset(edge: .top, spacing: 0) { if let draft { header(draft) } }
             .navigationTitle(draft?.item.name ?? "")
             .navigationBarTitleDisplayMode(.inline)

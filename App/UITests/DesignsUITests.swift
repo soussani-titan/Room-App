@@ -26,7 +26,7 @@ final class DesignsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Rooms"].isHittable)
 
         // The copy loses its sofa.
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         let sofa = text(app, containing: "Three-Seat Sofa,")
         XCTAssertTrue(sofa.waitForExistence(timeout: 10))
         sofa.tap()
@@ -59,7 +59,7 @@ final class DesignsUITests: XCTestCase {
         XCTAssertTrue(first.isSelected)
         capture("designs-ar-first")
         app.buttons["Close"].tap()
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         XCTAssertTrue(text(app, containing: "Three-Seat Sofa,").waitForExistence(timeout: 10))
     }
 }

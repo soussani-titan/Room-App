@@ -29,7 +29,7 @@ final class SpaceUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
         sleep(3)
         capture("space-3d")
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         sleep(3)
         capture("space-plan")
 

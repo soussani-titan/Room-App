@@ -44,8 +44,7 @@ final class BuiltInUITests: XCTestCase {
         capture("built-in-size")
 
         app.buttons["Look"].tap()
-        scroll(app, to: app.buttons["Navy"].firstMatch)
-        app.buttons["Navy"].firstMatch.tap()
+        choose("Navy", in: app)
         waitForPicture(app)
         capture("built-in-look")
 
