@@ -47,6 +47,13 @@ extension XCTestCase {
         XCTFail("Three taps did nothing: \(button)")
     }
 
+    /// Taps a colour or material and makes sure that it is the chosen one afterwards.
+    @MainActor func choose(_ name: String, in app: XCUIApplication) {
+        let swatch = app.buttons[name].firstMatch
+        scroll(app, to: swatch)
+        tap(swatch) { swatch.isSelected }
+    }
+
     @MainActor func openPlan(of app: XCUIApplication) {
         let plan = app.descendants(matching: .any)["plan"].firstMatch
         tap(app.buttons["Plan"]) { plan.exists }

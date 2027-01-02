@@ -40,10 +40,8 @@ final class KitchenUITests: XCTestCase {
         capture("kitchen-appliances")
 
         app.buttons["Look"].tap()
-        scroll(app, to: app.buttons["Navy"].firstMatch)
-        app.buttons["Navy"].firstMatch.tap()
-        scroll(app, to: app.buttons["White Stone"].firstMatch)
-        app.buttons["White Stone"].firstMatch.tap()
+        choose("Navy", in: app)
+        choose("White Stone", in: app)
         app.buttons["Another Layout"].tap()
         waitForPicture(app)
         capture("kitchen-look")
