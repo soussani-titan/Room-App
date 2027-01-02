@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 import SDDesign
 import SDPlan2D
@@ -86,6 +87,35 @@ func everythingStaysOnThePaper(paper: ExportPlan.Paper, orientation: ExportPlan.
     let extent = try #require(PlanGeometry.bounds(real))
     let width = (drawn.max.x - drawn.min.x) / 72 * 0.0254 * 100
     #expect(abs(width - (extent.max.x - extent.min.x)) < 0.5)
+}
+
+/// Every kind of furniture to measure, from the narrowest to the widest, fits its page.
+@Test(arguments: BuiltIn.allCases) func builtInFurnitureHasPages(_ kind: BuiltIn) throws {
+    for (width, height) in [(0.4, 2.5), (2.4, 2.5), (5.8, 2.4), (1.6, 0.74)] {
+        for units in UnitSystem.allCases {
+            var project = home
+            let floor = project.building.floors[0]
+            let size = SIMD3(width, height, 0.6)
+            project.items = [
+                .init(
+                    catalogID: kind.catalogID, floor: floor.id, position: home.items[0].position, size: size,
+                    joinery: .cabinet(kind.cabinet(size)))
+            ]
+            #expect(project.builtIns.count == 1)
+            var plan = ExportPlan(.custom, units: units)
+            plan.entries = [.init(part: .builtIns, isIncluded: true)]
+            let page = try #require(DocumentLayout.pages(of: project, plan, imprint).first)
+            let bounds = try #require(PlanGeometry.bounds(page.drawing.points))
+            #expect(bounds.min.x >= 20 && bounds.min.y >= 20, "\(width) \(height)")
+            #expect(bounds.max.x <= page.size.x - 20 && bounds.max.y <= page.size.y - 20, "\(width) \(height)")
+            #expect(texts(page).contains { $0.string == "Closed" } == (kind.rawValue.lowercased().contains("wardrobe")))
+            if units == .metric {
+                try keep("built-\(kind)-\(width).svg") {
+                    Data(SVGWriter.svg(page.drawing, scale: 1, frame: (.zero, page.size)).utf8)
+                }
+            }
+        }
+    }
 }
 
 @Test func emptyHomesHaveNothingToExport() {

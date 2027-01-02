@@ -65,6 +65,7 @@ public struct DocumentLayout {
         case .openings: "Doors and Windows"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
+        case .builtIns: "Built-In Furniture"
         default: ""
         }
     }
@@ -81,6 +82,7 @@ public struct DocumentLayout {
         case .furniture: table(Schedules.furniture(project))
         case .kitchens:
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
+        case .builtIns: project.builtIns.compactMap(builtInPage)
         case .cover, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: []
         }
     }
@@ -391,6 +393,54 @@ public struct DocumentLayout {
             y += height + 12
         }
         return pages
+    }
+
+    /// One piece that is built to measure: what is in it, and how it looks when its doors are shut.
+    private func builtInPage(_ item: PlacedItem) -> Page? {
+        guard case .cabinet(let cabinet) = item.joinery,
+            let room = project.building.floors.first(where: { $0.id == item.floor })?.room(at: item.position)
+        else { return nil }
+        let views = cabinet.doors == nil ? [false] : [false, true]
+        let (leading, trailing) = CabinetElevation.margins
+        let around = (leading + trailing) * Self.weight
+        let size = usualPaper
+        let space = Self.room(on: size)
+        // Beside each other if they are narrow, and otherwise below each other.
+        let isBeside = Double(views.count) * item.size.x < space.x / space.y * item.size.y * 1.6
+        let (across, down) = isBeside ? (views.count, 1) : (1, views.count)
+        let header = 40.0
+        let needed = max(
+            item.size.x * Self.pointsPerMetre / (space.x / Double(across) - around.x),
+            item.size.y * Self.pointsPerMetre / ((space.y - header) / Double(down) - around.y - 20))
+        // Joiners also use scales between those of plans.
+        let usual = plan.units == .metric ? [20, 25, 30, 40, 50] : Self.scales(plan.units)
+        let scale = max(usual.first { Double($0) >= needed } ?? Int(needed.rounded(.up)), 20)
+        let points = Self.pointsPerMetre / Double(scale)
+        var page = page("\(room.name), \(item.name)", size, note: Self.title(of: scale, plan.units))
+        let depth = item.size.z - (item.joinery?.handleDepth ?? 0)
+        let sizes = [item.size.x, item.size.y, depth].map(plan.units.smallLength)
+        write(
+            "Width \(sizes[0]), height \(sizes[1]), depth \(sizes[2]) without handles",
+            at: [Self.margin, Self.top + 6], size: 10, on: &page)
+        for (index, isClosed) in views.enumerated() {
+            let x = Self.margin + (isBeside ? Double(index) * space.x / 2 : 0)
+            let y =
+                Self.top + header
+                + (isBeside ? 0 : Double(index) * (item.size.y * points + around.y + 30))
+            if views.count > 1 {
+                write(isClosed ? "Closed" : "Inside", at: [x, y], size: 10, isBold: true, on: &page)
+            }
+            let drawing = CabinetElevation.drawing(
+                cabinet, width: item.size.x, height: item.size.y,
+                .init(scale: points / Self.weight, units: plan.units, isClosed: isClosed))
+            page.drawing.add(
+                drawing,
+                at: [
+                    x + leading.x * Self.weight,
+                    y + 12 + leading.y * Self.weight + item.size.y * points,
+                ], scale: points, weight: Self.weight)
+        }
+        return page
     }
 
     // MARK: Tables

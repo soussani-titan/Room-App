@@ -6,6 +6,7 @@ import SDCore
 public struct CabinetEditor: Sendable, Equatable {
     public typealias Column = Cabinet.Column
     public typealias Row = Cabinet.Row
+    public typealias Cell = Cabinet.Cell
 
     /// Widths of its columns add up to `size.x`, and the heights in each column to `innerHeight`.
     public private(set) var cabinet: Cabinet
@@ -16,16 +17,6 @@ public struct CabinetEditor: Sendable, Equatable {
     public static let lowest = 0.05
     /// Wider shelves bend, and wider doors sag.
     public static let widest = 1.2
-
-    /// Which compartment: columns count from the left, rows from the top.
-    public struct Cell: Sendable, Equatable, Hashable {
-        public var column: Int
-        public var row: Int
-        public init(column: Int, row: Int) {
-            self.column = column
-            self.row = row
-        }
-    }
 
     public init(_ cabinet: Cabinet, size: SIMD3<Double>) {
         self.cabinet = cabinet

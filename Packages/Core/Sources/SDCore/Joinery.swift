@@ -62,6 +62,16 @@ public struct Cabinet: Codable, Sendable, Hashable {
         }
     }
 
+    /// Which compartment: columns count from the left, rows from the top.
+    public struct Cell: Sendable, Hashable {
+        public var column: Int
+        public var row: Int
+        public init(column: Int, row: Int) {
+            self.column = column
+            self.row = row
+        }
+    }
+
     public var columns: [Column]
     public var base: Base
     public var handle: Handle

@@ -27,7 +27,7 @@ let package = Package(
         .target(name: "SDCatalog", dependencies: ["SDCore"]),
         .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
-        .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign"]),
+        .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign", "SDCatalog"]),
         .testTarget(name: "SDParametricTests", dependencies: ["SDParametric", "SDCatalog", "SDDesign"]),
         .testTarget(name: "SDCatalogTests", dependencies: ["SDCatalog", "SDParametric", "SDExport"]),
         .testTarget(

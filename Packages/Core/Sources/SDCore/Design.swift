@@ -129,6 +129,15 @@ extension Project {
         return (design.kitchens ?? []).filter { groups.contains($0.id) }
     }
 
+    /// Furniture built to measure that isn't part of a kitchen.
+    public var builtIns: [PlacedItem] {
+        let kitchens = Set(kitchens.map(\.id))
+        return items.filter { item in
+            guard case .cabinet = item.joinery else { return false }
+            return !item.isHidden && !(item.group.map(kitchens.contains) ?? false)
+        }
+    }
+
     /// The smallest edits that turn this project's content into `target`.
     public func edits(reaching target: Content) -> [Edit] {
         var edits: [Edit] = []

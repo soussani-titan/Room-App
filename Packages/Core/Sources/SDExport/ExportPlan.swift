@@ -13,9 +13,9 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         var parts: [Part] {
             switch self {
             case .book:
-                [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens]
-            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens]
-            case .shopping: [.furnishedPlans, .furniture, .kitchens, .workbook]
+                [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens, .builtIns]
+            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens, .builtIns]
+            case .shopping: [.furnishedPlans, .furniture, .kitchens, .builtIns, .workbook]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -24,14 +24,16 @@ public struct ExportPlan: Codable, Sendable, Equatable {
 
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
-        case cover, plans, furnishedPlans, rooms, elevations, openings, furniture, kitchens
+        case cover, plans, furnishedPlans, rooms, elevations, openings, furniture, kitchens, builtIns
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
             switch self {
-            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens: true
+            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
+                .builtIns:
+                true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
         }
@@ -130,6 +132,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             return project.building.floors.contains { $0.walls.contains { !$0.openings.isEmpty } }
         }
         if part == .kitchens { return !project.kitchens.isEmpty }
+        if part == .builtIns { return !project.builtIns.isEmpty }
         return !part.needsFurniture || project.items.contains { !$0.isHidden }
     }
 
