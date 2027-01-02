@@ -175,14 +175,21 @@ final class ProjectSession {
     func deleteRoom(_ id: Room.ID, on floorID: Floor.ID) {
         guard var floor = floor(floorID), let room = floor.rooms.first(where: { $0.id == id }) else { return }
         let outline = floor.outline(of: room, .centerline)
-        let inside = project.items.filter {
-            $0.floor == floorID && PlanGeometry.contains(outline, $0.position)
-        }
         guard floor.deleteRoom(id) else {
             notice = .init(text: "This room can't be deleted.", isWarning: true)
             return
         }
-        apply([.replaceFloor(floor), .changeItems([], removed: inside.map(\.id))])
+        let furniture = project.deletingItems {
+            $0.floor == floorID && PlanGeometry.contains(outline, $0.position)
+        }
+        apply([.replaceFloor(floor)] + (furniture.map { [$0] } ?? []))
+    }
+
+    /// Shows another design. Nothing of the home changes, so this is no step for undo. Undo shows the
+    /// design again in which it changes something.
+    func show(_ design: Design.ID) {
+        guard design != project.activeDesign, project.design(design) != nil else { return }
+        record(.showDesign(design))
     }
 
     // MARK: Furniture

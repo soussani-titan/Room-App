@@ -1,6 +1,14 @@
-# Device checklist: 0.5.3
+# Device checklist: 0.5.4
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.4: designs (5 minutes)
+
+1. Open your furnished home. Tap its name at the top > **Designs** > **Copy Design 1**.
+2. Move a few big pieces in the copy. Then **Designs** > **Compare**. Is the difference easy to see on the small plans? Choose one room.
+3. Open AR, and switch between the designs at the bottom while you stand in the room. Is the change immediate? Does everything stay in place?
+
+Report: step 3.
 
 ## New in 0.5.3: space check (5 minutes)
 

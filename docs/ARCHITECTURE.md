@@ -139,6 +139,14 @@ A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with 
 - `Project.surfacesFollowing` moves coverings to the new edges when a room's outline changes.
 - `Schedules.finishes` adds up areas without openings.
 
+### Designs
+
+A `Project` has one `Building` and several `Design`s; one of them is shown. `Project.items`, `kitchens` and `surfaces` are those of the design being shown.
+
+- A copy keeps the identity of its pieces, so `DesignComparison` can tell moved from replaced.
+- Changes to walls and rooms go through all designs (`furnitureFollowing`, `surfacesFollowing`, `deletingItems`).
+- `Edit.showDesign` is saved like any edit, but isn't put on the undo stack.
+
 ### Space check
 
 `DesignChecker` (SDDesign) looks at one room at a time and returns `Finding`s: what, where, how much space there is and how much is wanted. A finding never blocks anything.

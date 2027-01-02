@@ -163,6 +163,7 @@ extension Project {
                 ? changed.map { .replaceFloor($0) } : [.replaceBuilding(target.building)]
         }
         guard designs != target.designs || activeDesign != target.activeDesign else { return edits }
+        if designs == target.designs { return edits + [.showDesign(target.activeDesign)] }
         let wanted = target.designs.first { $0.id == activeDesign }?.items ?? []
         let kept = Set(wanted.map(\.id))
         let now = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

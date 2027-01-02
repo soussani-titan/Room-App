@@ -178,8 +178,26 @@ struct ARScreen: View {
             } else if !editor.selection.isEmpty {
                 if !editor.isDragging { ItemCard(session: session, editor: $editor) { parts = $0 } }
             } else {
-                tools
+                VStack(spacing: 12) {
+                    designs
+                    tools
+                }
             }
+        }
+    }
+
+    /// One tap shows another design in the same place.
+    @ViewBuilder private var designs: some View {
+        if session.project.hasVariants {
+            Group {
+                if session.project.designs.count < 4 {
+                    DesignPicker(session: session).pickerStyle(.segmented)
+                } else {
+                    DesignPicker(session: session).pickerStyle(.menu).buttonStyle(.glass)
+                }
+            }
+            .frame(maxWidth: 360)
+            .padding(.horizontal)
         }
     }
 

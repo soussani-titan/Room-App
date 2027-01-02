@@ -63,3 +63,6 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 57 | The limits for space are a table in Swift with a source for each number, not a data file | Checked by the compiler, no file to load or break, and as easy to change. Numbers without a published source say "Rule of thumb" | Accepted; deviates from the brief's data file |
 | 58 | Ways are measured on a grid of 4 cm, along the widest path to each thing | Handles any shape of furniture and room with one method. Results are rounded to what a scan can promise anyway | Accepted |
 | 59 | The app places furniture with the same check, and prefers a spot without trouble | Otherwise it would complain about its own work. Costs up to 24 tries, which is quick only in an optimized build | Accepted |
+| 60 | Designs differ in furniture, kitchens and coverings, never in walls | One home, one set of measurements. Plans with moved walls need a second project for now | Accepted |
+| 61 | Showing another design is no undo step. Undo goes back to the design it changes | You switch often while comparing. Undoing your way through that would be tedious, and a change you can't see would be worse | Accepted |
+| 62 | Designs are compared as two plans, not two 3D views. In 3D you switch in place | Same reason as 50, and a change in place is easier to see than two small pictures | Accepted |

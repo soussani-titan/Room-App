@@ -163,7 +163,8 @@ public struct DocumentLayout {
     private func sign(_ page: inout Page, _ number: Int, of count: Int) {
         let (left, right, y) = (Self.margin, page.size.x - Self.margin, page.size.y - 40)
         page.drawing.add(.labels, .line([left, y - 10], [right, y - 10], .init(.faint, 0.5)))
-        let line = "\(project.name), \(imprint.date), SpaceDraft \(imprint.version)"
+        let design = project.hasVariants ? project.design(project.activeDesign).map { ", \($0.name)" } : nil
+        let line = "\(project.name)\(design ?? ""), \(imprint.date), SpaceDraft \(imprint.version)"
         write(
             Self.cut(line, to: right - left - 60, size: 8), at: [left, y], size: 8, ink: .secondary, on: &page
         )

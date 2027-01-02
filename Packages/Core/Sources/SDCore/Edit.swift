@@ -17,6 +17,8 @@ public enum Edit: Codable, Sendable, Equatable {
     /// Covers the surfaces of a room. Nil leaves them as they are.
     case setSurfaces(Room.ID, RoomSurfaces?)
     case replaceDesigns([Design], active: Design.ID)
+    /// Shows another design.
+    case showDesign(Design.ID)
 }
 
 extension Project {
@@ -66,6 +68,8 @@ extension Project {
             guard let first = designs.first else { break }
             self.designs = designs
             activeDesign = designs.contains { $0.id == active } ? active : first.id
+        case .showDesign(let id):
+            if designs.contains(where: { $0.id == id }) { activeDesign = id }
         }
         revision += 1
         modifiedAt = date

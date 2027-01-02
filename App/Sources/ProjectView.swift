@@ -56,7 +56,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, export, space
+        case rooms, tapeMeasures, versions, catalog, items, export, space, designs
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
@@ -77,7 +77,7 @@ struct ProjectView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(session?.project.name ?? "")
+        .designTitle(session) { sheet = .designs }
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard session == nil else { return }
@@ -100,9 +100,7 @@ struct ProjectView: View {
         }
         .fullScreenCover(isPresented: $isWalking) {
             if let session {
-                WalkScreen(
-                    building: session.project.building, items: session.project.items,
-                    surfaces: session.project.surfaces, floor: visibleFloor)
+                WalkScreen(session: session, floor: visibleFloor)
             }
         }
         .fullScreenCover(item: $augmented) { floor in
@@ -249,7 +247,7 @@ struct ProjectView: View {
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
-            case .space, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
+            case .designs, .space, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
             }
         }
     }
@@ -257,6 +255,10 @@ struct ProjectView: View {
     /// Full screens that plan something big.
     @ViewBuilder private func planner(_ sheet: Sheet, _ session: ProjectSession) -> some View {
         switch sheet {
+        case .designs:
+            if let floor = planFloor(session.project.building) {
+                DesignsScreen(session: session, floor: floor)
+            }
         case .space:
             if let floor = planFloor(session.project.building) {
                 SpaceScreen(session: session, floor: floor, isMarked: $marksSpace) { item in
@@ -612,6 +614,7 @@ extension ProjectView {
                 session?.flush()  // The project's own file comes from what is saved.
                 sheet = .export
             }
+            Button("Designs", systemImage: "square.on.square") { sheet = .designs }
             Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
         }
     }
