@@ -11,9 +11,14 @@ extension Drawing {
             PlanFrame.turn([ahead * radius, aside * radius], by: north)
         }
         var drawing = Drawing()
-        drawing.add(
-            .labels,
-            .arc(center: .zero, radius: radius, from: 0, to: 2 * .pi, .init(.secondary, radius / 16)))
+        // Two halves: an SVG arc that ends where it starts is empty.
+        for from in [0, Double.pi] {
+            drawing.add(
+                .labels,
+                .arc(
+                    center: .zero, radius: radius, from: from, to: from + .pi,
+                    .init(.secondary, radius / 16)))
+        }
         let (tip, tail) = (place(0.82, 0), place(-0.35, 0))
         drawing.add(.labels, .polygon([tip, place(-0.62, 0.42), tail], fill: .wall, stroke: nil))
         drawing.add(

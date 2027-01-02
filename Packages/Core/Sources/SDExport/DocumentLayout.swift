@@ -200,7 +200,7 @@ public struct DocumentLayout {
             note: notes.joined(separator: ", "), inset: project.building.site == nil ? 0 : 36)
         if let site = project.building.site {
             page.drawing.add(
-                .northArrow(site.north, radius: 9), at: [size.x - Self.margin - 14, 44], scale: 1)
+                .northArrow(site.north, radius: 11), at: [size.x - Self.margin - 14, 42], scale: 1)
         }
         let room = Self.room(on: size)
         let points = Self.pointsPerMetre / Double(scale)
