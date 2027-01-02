@@ -44,22 +44,25 @@ final class LightUITests: XCTestCase {
         app.buttons["Walk Through"].tap()
         let walk = app.descendants(matching: .any)["walkthrough"].firstMatch
         XCTAssertTrue(walk.waitForExistence(timeout: 20))
-        sleep(15)
+        waitForRooms(timeout: 90)
+        sleep(5)
         capture("light-morning")
+        let morning = brightness()
 
         app.buttons["Light"].tap()
         let time = app.sliders["Time of Day"]
         XCTAssertTrue(time.waitForExistence(timeout: 10))
         capture("light-panel")
-        drag(time, to: 0.92)
-        sleep(4)
-        capture("light-night")
         app.buttons["Lamps Off"].tap()
-        sleep(4)
+        drag(time, to: 0.92)
+        waitForLight("A night without lamps is darker than a morning") { $0 < morning * 0.85 }
         capture("light-dark")
+        let dark = brightness()
         app.buttons["Lamps On"].tap()
+        waitForLight("Lamps light the room") { $0 > dark * 1.15 }
+        capture("light-night")
         drag(time, to: 0.7)
-        sleep(4)
+        sleep(20)
         app.buttons["Light"].tap()
         sleep(2)
         capture("light-evening")
