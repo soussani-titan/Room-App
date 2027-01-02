@@ -37,8 +37,8 @@ final class LightRig {
         Task { [weak self] in
             guard let day = Self.picture(tint: [0.97, 0.99, 1]),
                 let lamps = Self.picture(tint: [1, 0.86, 0.68]),
-                let first = try? await EnvironmentResource(equirectangular: day, options: .init()),
-                let second = try? await EnvironmentResource(equirectangular: lamps, options: .init())
+                let first = try? await EnvironmentResource(equirectangular: day, withName: nil),
+                let second = try? await EnvironmentResource(equirectangular: lamps, withName: nil)
             else { return }
             self?.pictures = (first, second)
             self?.apply()

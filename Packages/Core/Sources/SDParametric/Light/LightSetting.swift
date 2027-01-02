@@ -67,6 +67,11 @@ public struct LightScene: Sendable, Equatable {
         public var level: Double
         /// How much of it comes from lamps, 0 to 1.
         public var warmth: Double
+
+        public init(level: Double, warmth: Double) {
+            self.level = level
+            self.warmth = warmth
+        }
     }
 
     /// A level of 1 in lux, and so the scale for lamps in lumens.
