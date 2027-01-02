@@ -7,10 +7,11 @@ public struct CoveringTexture: Sendable {
     public let size: PlanPoint
     public let picture: Picture
 
-    /// - Parameter detail: pixels along the longer side.
+    /// - Parameter detail: pixels along the longer side. Nil for as many as its finest lines need.
     /// - Returns: nil for what is a single colour.
-    public init?(_ covering: Covering, detail: Int = 1024) {
+    public init?(_ covering: Covering, detail: Int? = nil) {
         guard let pattern = Pattern(covering) else { return nil }
+        let detail = detail ?? (covering.pieces == nil ? 512 : 1024)
         let size = pattern.size
         func pixels(_ length: Double) -> Int {
             // Powers of two, so smaller versions for the distance divide evenly.
@@ -22,9 +23,11 @@ public struct CoveringTexture: Sendable {
         var bytes = [UInt8](repeating: 255, count: width * height * 4)
         for y in 0..<height {
             for x in 0..<width {
-                let color = pattern.color([
-                    (Double(x) + 0.5) / Double(width) * size.x, (Double(y) + 0.5) / Double(height) * size.y,
-                ], pixel)
+                let color = pattern.color(
+                    [
+                        (Double(x) + 0.5) / Double(width) * size.x,
+                        (Double(y) + 0.5) / Double(height) * size.y,
+                    ], pixel)
                 let index = (y * width + x) * 4
                 for channel in 0..<3 { bytes[index + channel] = UInt8(min(max(color[channel], 0), 1) * 255) }
             }
@@ -76,7 +79,9 @@ private struct Pattern {
             counts = (1, 1)
             size = [0.5, 0.5]
         case .tiles, .wood, .slats:
-            guard let pieces = covering.pieces, pieces.length > 0.004, pieces.width > 0.004 else { return nil }
+            guard let pieces = covering.pieces, pieces.length > 0.004, pieces.width > 0.004 else {
+                return nil
+            }
             if pieces.layout == .herringbone {
                 let ratio = min(max(Int((pieces.length / pieces.width).rounded()), 1), 24)
                 counts = (ratio, ratio)
@@ -136,7 +141,8 @@ private struct Pattern {
         if x < 0 { x += size.x }
         let column = min(Int(x / length), counts.0 - 1)
         return Piece(
-            seed: Noise.hash(column, row), place: [x - Double(column) * length, point.y - Double(row) * width],
+            seed: Noise.hash(column, row),
+            place: [x - Double(column) * length, point.y - Double(row) * width],
             size: [length, width])
     }
 
@@ -213,7 +219,9 @@ private struct Pattern {
             return base * light * (1 + Color(0.02, 0, -0.02) * (Noise.unit(piece.seed, 8) * 2 - 1))
         case .marble:
             let clouds = Noise.sum(place * 3, seed: 14)
-            let dark = vein(place, 1.3, width: 0.004, seed: 15) * 0.4 + vein(place, 3.4, width: 0.0015, seed: 16) * 0.22
+            let dark =
+                vein(place, 1.3, width: 0.004, seed: 15) * 0.4 + vein(place, 3.4, width: 0.0015, seed: 16)
+                * 0.22
             return base * (1 - 0.07 * clouds) * (1 - dark)
         case .terrazzo: return chips(place)
         }
@@ -224,11 +232,13 @@ private struct Pattern {
         func field(_ p: PlanPoint) -> Double {
             let bend = PlanPoint(Noise.sum(p * 3, seed: seed + 20), Noise.sum(p * 3, seed: seed + 21)) * 0.35
             // Stretched, so veins run mostly one way.
-            return Noise.sum(PlanPoint(p.x + p.y * 0.6, (p.y - p.x * 0.6) * 0.45) * density + bend, seed: seed) - 0.5
+            return Noise.sum(
+                PlanPoint(p.x + p.y * 0.6, (p.y - p.x * 0.6) * 0.45) * density + bend, seed: seed) - 0.5
         }
         let step = 0.002
         let here = field(place)
-        let slope = PlanPoint(field(place + [step, 0]) - here, field(place + [0, step]) - here).length / step
+        let slope =
+            PlanPoint(field(place + [step, 0]) - here, field(place + [0, step]) - here).length / step
         let strength = min(slope / (density * 0.5), 1) * Noise.sum(place * 2, seed: seed + 22)
         return max(0, 1 - abs(here) / max(slope, 0.01) / width) * strength
     }
@@ -312,7 +322,8 @@ private struct Pattern {
         case .leaves:
             func leaf(_ offset: PlanPoint, _ angle: Double) -> Double {
                 let (u, v) = (
-                    offset.x * cos(angle) + offset.y * sin(angle), offset.y * cos(angle) - offset.x * sin(angle)
+                    offset.x * cos(angle) + offset.y * sin(angle),
+                    offset.y * cos(angle) - offset.x * sin(angle)
                 )
                 guard u > 0, u < 0.34 else { return 0 }
                 let half = 0.085 * sin(u / 0.34 * .pi)

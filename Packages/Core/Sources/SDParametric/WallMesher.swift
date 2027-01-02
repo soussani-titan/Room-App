@@ -1,10 +1,24 @@
 import SDCore
 
 enum WallMesher {
+    /// A part of one side of a wall that is drawn on its own.
+    struct Zone {
+        let side: Wall.Side
+        /// Above the floor slab.
+        let heights: ClosedRange<Double>
+    }
+
     /// A closed mesh of the wall with its openings cut out.
     static func mesh(
         _ wall: Wall, footprint: WallFootprint, elevation: Double, finished: Bool = false
     ) -> MeshData {
+        meshes(wall, footprint: footprint, elevation: elevation, finished: finished, zones: []).body
+    }
+
+    /// - Returns: the wall without its zones, and one mesh for each zone. Together they are closed.
+    static func meshes(
+        _ wall: Wall, footprint: WallFootprint, elevation: Double, finished: Bool, zones: [Zone]
+    ) -> (body: MeshData, zones: [MeshData]) {
         // Cuts run across the wall from the positive face to the negative face.
         struct Cut {
             var positive: PlanPoint
@@ -59,13 +73,34 @@ enum WallMesher {
         }
         func flat(_ vector: PlanPoint) -> SIMD3<Double> { [vector.x, 0, vector.y] }
         let up: SIMD3<Double> = [0, 1, 0]
-        func addVertical(_ a: PlanPoint, _ b: PlanPoint, _ band: Band, normal: PlanPoint) {
-            guard (b - a).length > PlanGeometry.tolerance else { return }
+        func addVertical(
+            _ a: PlanPoint, _ b: PlanPoint, _ band: Band, normal: PlanPoint, to mesh: inout MeshData
+        ) {
+            guard (b - a).length > PlanGeometry.tolerance, band.upperBound - band.lowerBound > 1e-6 else {
+                return
+            }
             mesh.addPolygon(
                 [
                     world(a, band.lowerBound), world(b, band.lowerBound), world(b, band.upperBound),
                     world(a, band.upperBound),
                 ], normal: flat(normal), uAxis: flat((b - a).normalized), vAxis: up)
+        }
+        var covered = zones.map { _ in MeshData() }
+        func addFace(_ a: PlanPoint, _ b: PlanPoint, _ band: Band, _ side: Wall.Side) {
+            var low = band.lowerBound
+            let normal = side == .positive ? positiveNormal : -positiveNormal
+            for (index, zone) in zones.enumerated().sorted(by: {
+                $0.element.heights.lowerBound < $1.element.heights.lowerBound
+            })
+            where zone.side == side {
+                let from = max(zone.heights.lowerBound, low)
+                let to = min(zone.heights.upperBound, band.upperBound)
+                guard to > from else { continue }
+                addVertical(a, b, low...from, normal: normal, to: &mesh)
+                addVertical(a, b, from...to, normal: normal, to: &covered[index])
+                low = to
+            }
+            addVertical(a, b, low...band.upperBound, normal: normal, to: &mesh)
         }
         func addEnd(_ cut: Cut, outward: PlanPoint, bands: [Band]) {
             for band in bands {
@@ -74,7 +109,8 @@ enum WallMesher {
                 ] {
                     let perpendicular = (b - a).normalized.perpendicular
                     addVertical(
-                        a, b, band, normal: perpendicular.dot(outward) >= 0 ? perpendicular : -perpendicular)
+                        a, b, band, normal: perpendicular.dot(outward) >= 0 ? perpendicular : -perpendicular,
+                        to: &mesh)
                 }
             }
         }
@@ -86,8 +122,8 @@ enum WallMesher {
                     column.from.negative, column.from.node,
                 ].compactMap(\.self)
             for band in column.solid {
-                addVertical(column.from.positive, column.to.positive, band, normal: positiveNormal)
-                addVertical(column.from.negative, column.to.negative, band, normal: -positiveNormal)
+                addFace(column.from.positive, column.to.positive, band, .positive)
+                addFace(column.from.negative, column.to.negative, band, .negative)
                 let triangles = PlanGeometry.triangulate(outline)
                 for (height, normal) in [(band.upperBound, up), (band.lowerBound, -up)] {
                     mesh.addTriangles(
@@ -103,7 +139,7 @@ enum WallMesher {
         }
         addEnd(columns[0].from, outward: -direction, bands: full)
         addEnd(last, outward: direction, bands: full)
-        return mesh
+        return (mesh, covered)
     }
 
     private static func gaps(in solid: [ClosedRange<Double>], height: Double) -> [ClosedRange<Double>] {

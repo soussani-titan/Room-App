@@ -8,8 +8,13 @@ public enum USDWriter {
         let zip = try ZipWriter(url: url, alignment: 64)
         // The first file in the package is the one that opens.
         try zip.add("model.usda", data: Data(text(model).utf8))
+        for (index, look) in model.looks.enumerated() {
+            if let texture = look.texture { try zip.add("textures/\(name(index)).png", data: texture) }
+        }
         try zip.finish()
     }
+
+    private static func name(_ index: Int) -> String { "Material_\(index + 1)" }
 
     static func text(_ model: ExportModel) -> String {
         var lines = [
@@ -19,7 +24,7 @@ public enum USDWriter {
         ]
         let looks = model.looks
         let materials = Dictionary(
-            uniqueKeysWithValues: looks.enumerated().map { ($1, "Material_\($0 + 1)") })
+            uniqueKeysWithValues: looks.enumerated().map { ($1, name($0)) })
         lines.append("    def Scope \"Materials\"\n    {")
         for look in looks { lines += material(look, materials[look] ?? "") }
         lines.append("    }")
@@ -55,18 +60,38 @@ public enum USDWriter {
         }
         let tint = look.tint.linear
         let path = "/Home/Materials/\(name)"
+        let hasPicture = look.covering != nil
+        let picture =
+            !hasPicture
+            ? []
+            : [
+                "            def Shader \"Place\"", "            {",
+                "                uniform token info:id = \"UsdPrimvarReader_float2\"",
+                "                string inputs:varname = \"st\"",
+                "                float2 outputs:result", "            }",
+                "            def Shader \"Picture\"", "            {",
+                "                uniform token info:id = \"UsdUVTexture\"",
+                "                asset inputs:file = @textures/\(name).png@",
+                "                token inputs:sourceColorSpace = \"sRGB\"",
+                "                float2 inputs:st.connect = <\(path)/Place.outputs:result>",
+                "                token inputs:wrapS = \"repeat\"",
+                "                token inputs:wrapT = \"repeat\"",
+                "                float3 outputs:rgb", "            }",
+            ]
         return [
             "        def Material \"\(name)\"", "        {",
             "            token outputs:surface.connect = <\(path)/Surface.outputs:surface>",
             "            def Shader \"Surface\"", "            {",
             "                uniform token info:id = \"UsdPreviewSurface\"",
-            "                color3f inputs:diffuseColor = \(color(look.glows ? .zero : tint))",
+            hasPicture
+                ? "                color3f inputs:diffuseColor.connect = <\(path)/Picture.outputs:rgb>"
+                : "                color3f inputs:diffuseColor = \(color(look.glows ? .zero : tint))",
             "                color3f inputs:emissiveColor = \(color(look.glows ? tint : .zero))",
             "                float inputs:roughness = \(short(look.roughness))",
             "                float inputs:metallic = \(short(look.metallic))",
             "                float inputs:opacity = \(short(look.opacity))",
-            "                token outputs:surface", "            }", "        }",
-        ]
+            "                token outputs:surface", "            }",
+        ] + picture + ["        }"]
     }
 
     private static func node(
@@ -105,8 +130,18 @@ public enum USDWriter {
                 "\(pad)        normal3f[] normals = [\(list(mesh.normals))] (",
                 "\(pad)            interpolation = \"vertex\"",
                 "\(pad)        )", "\(pad)        point3f[] points = [\(list(mesh.positions))]",
-                "\(pad)        uniform token subdivisionScheme = \"none\"", "\(pad)    }",
+                "\(pad)        uniform token subdivisionScheme = \"none\"",
             ]
+            if piece.look.covering != nil {
+                let places = mesh.textureCoordinates.map {
+                    "(\(short(Double($0.x))), \(short(Double($0.y))))"
+                }
+                lines += [
+                    "\(pad)        texCoord2f[] primvars:st = [\(places.joined(separator: ", "))] (",
+                    "\(pad)            interpolation = \"vertex\"", "\(pad)        )",
+                ]
+            }
+            lines.append("\(pad)    }")
         }
         lines.append("\(pad)}")
         return lines

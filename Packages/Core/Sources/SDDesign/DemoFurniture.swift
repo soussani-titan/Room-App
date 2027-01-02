@@ -13,6 +13,9 @@ extension DemoHome {
                         .setKitchen(kitchen.id, kitchen, KitchenBuilder.pieces(of: kitchen, in: floor)),
                         at: project.createdAt)
                 }
+                if let surfaces = Self.surfaces(for: room, in: floor) {
+                    project.apply(.setSurfaces(room.id, surfaces), at: project.createdAt)
+                }
                 for id in Self.furniture(for: room, area: floor.area(of: room)) {
                     if let kind = BuiltIn(catalogID: id) {
                         if let item = BuiltInDraft(kind, floor, room, among: project.items)?.item {
@@ -29,6 +32,47 @@ extension DemoHome {
             }
         }
         return project
+    }
+
+    private static func surfaces(for room: Room, in floor: Floor) -> RoomSurfaces? {
+        func named(_ id: String, _ place: Coverings.Place) -> Covering? {
+            let covering = Coverings.item(id, for: place)?.covering
+            assert(covering != nil, id)
+            return covering
+        }
+        var surfaces = RoomSurfaces(id: room.id)
+        /// The longest wall looks different.
+        func accent(_ id: String) {
+            guard
+                let edge = room.boundary.max(by: {
+                    (floor.wall($0.wall)?.length ?? 0) < (floor.wall($1.wall)?.length ?? 0)
+                })
+            else { return }
+            surfaces.set(WallCovering(named(id, .wall)), of: [edge])
+        }
+        switch room.type {
+        case .living, .office, .hallway:
+            surfaces.walls = WallCovering(named("paint-Warm White", .wall))
+            surfaces.floor = named("wood-Light Oak Planks", .floor)
+            if room.type == .living { accent("paint-Sage") }
+        case .bedroom:
+            surfaces.walls = WallCovering(named("paint-Linen", .wall))
+            surfaces.floor = named("wood-Light Oak Planks", .floor)
+            accent("wallpaper-Leaves")
+        case .kids:
+            surfaces.walls = WallCovering(
+                named("paint-Warm White", .wall), lower: named("paint-Mist Blue", .wall))
+            surfaces.floor = named("wood-Light Oak Planks", .floor)
+        case .kitchen:
+            surfaces.floor = named("tiles-Light Gray 60 × 60", .floor)
+        case .bathroom, .toilet, .laundry:
+            surfaces.walls = WallCovering(
+                named("paint-Pure White", .wall), lower: named("tiles-White 60 × 30", .wall),
+                height: room.type == .bathroom ? 2.1 : 1.2)
+            surfaces.floor = named("tiles-Terrazzo", .floor)
+        default: return nil
+        }
+        return surfaces
     }
 
     private static func furniture(for room: Room, area: Double) -> [String] {

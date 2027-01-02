@@ -67,6 +67,28 @@ private func temporary(_ name: String) -> URL {
     #expect(data.count < 20_000_000)
 }
 
+@Test func patternsComeWithTheirPictures() throws {
+    let model = ExportModel(home)
+    let count = model.looks.count { $0.covering != nil }
+    #expect(count > 3)
+    let url = temporary("home.zip")
+    defer { try? FileManager.default.removeItem(at: url) }
+    try USDWriter.write(model, to: url)
+    let text = USDWriter.text(model)
+    let pictures = try ZipReader(url: url).entries.map(\.name).filter { $0.hasSuffix(".png") }
+    #expect(pictures.count == count)
+    for picture in pictures { #expect(text.contains("@\(picture)@")) }
+    try OBJWriter.write(model, to: url)
+    try keep(Data(contentsOf: url), "home-obj.zip")
+    let materials = OBJWriter.texts(model).materials
+    let beside = try ZipReader(url: url).entries.map(\.name).filter { $0.hasSuffix(".png") }
+    #expect(beside.count == count)
+    for picture in beside { #expect(materials.contains("map_Kd \(picture)\n")) }
+    // A covered wall is still one thing to pick up.
+    #expect(
+        model.nodes.count { $0.group.last == "Walls" } == home.building.floors.reduce(0) { $0 + $1.walls.count })
+}
+
 @Test func usdNamesAreValid() {
     var project = home
     project.building.floors[0].name = "1. Этаж \"A\""

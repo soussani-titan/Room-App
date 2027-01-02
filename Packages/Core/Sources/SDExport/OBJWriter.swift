@@ -10,17 +10,25 @@ public enum OBJWriter {
         let zip = try ZipWriter(url: url)
         try zip.add("home.obj", data: Data(obj.utf8))
         try zip.add("home.mtl", data: Data(materials.utf8))
+        for (index, look) in model.looks.enumerated() {
+            if let texture = look.texture { try zip.add("\(name(index)).png", data: texture) }
+        }
         try zip.finish()
     }
 
+    private static func name(_ index: Int) -> String { "material_\(index + 1)" }
+
     static func texts(_ model: ExportModel) -> (obj: String, materials: String) {
         let looks = model.looks
-        let names = Dictionary(uniqueKeysWithValues: looks.enumerated().map { ($1, "material_\($0 + 1)") })
+        let names = Dictionary(uniqueKeysWithValues: looks.enumerated().map { ($1, name($0)) })
         var materials = ["# SpaceDraft"]
         for look in looks {
             // Programs show these colors as they are, unlike those in USD and glTF.
-            let text = "\(short(look.tint.red)) \(short(look.tint.green)) \(short(look.tint.blue))"
+            let text =
+                look.covering == nil
+                ? "\(short(look.tint.red)) \(short(look.tint.green)) \(short(look.tint.blue))" : "1 1 1"
             materials += ["", "newmtl \(names[look] ?? "")", "Kd \(text)", "Ks 0.04 0.04 0.04"]
+            if look.covering != nil { materials.append("map_Kd \(names[look] ?? "").png") }
             if look.glows { materials.append("Ke \(text)") }
             materials += [
                 // The older format knows a highlight's size, newer programs read the last two.

@@ -54,7 +54,8 @@ public enum GLBWriter {
                             mesh.positions.flatMap { [$0.x, $0.y, $0.z] }, width: 3, bounds: true),
                         "NORMAL": add(mesh.normals.flatMap { [$0.x, $0.y, $0.z] }, width: 3, bounds: false),
                         "TEXCOORD_0": add(
-                            mesh.textureCoordinates.flatMap { [$0.x, $0.y] }, width: 2, bounds: false),
+                            // Here pictures start at the top.
+                            mesh.textureCoordinates.flatMap { [$0.x, 1 - $0.y] }, width: 2, bounds: false),
                     ], "indices": add(indices: mesh.indices), "material": numbers[piece.look] ?? 0,
                 ]
             }
@@ -67,14 +68,22 @@ public enum GLBWriter {
             ])
         }
 
+        var images: [[String: Any]] = []
         let materials = looks.map { look -> [String: Any] in
-            let color = look.tint.linear
-            var material: [String: Any] = [
-                "pbrMetallicRoughness": [
-                    "baseColorFactor": [color.x, color.y, color.z, look.opacity],
-                    "metallicFactor": look.metallic, "roughnessFactor": look.roughness,
-                ], "doubleSided": true,
+            var color = look.tint.linear
+            var surface: [String: Any] = [
+                "metallicFactor": look.metallic, "roughnessFactor": look.roughness,
             ]
+            if let texture = look.texture {
+                color = [1, 1, 1]
+                surface["baseColorTexture"] = ["index": images.count]
+                images.append(["bufferView": views.count, "mimeType": "image/png"])
+                views.append(["buffer": 0, "byteOffset": bytes.count, "byteLength": texture.count])
+                bytes.append(texture)
+                while bytes.count % 4 != 0 { bytes.append(0) }
+            }
+            surface["baseColorFactor"] = [color.x, color.y, color.z, look.opacity]
+            var material: [String: Any] = ["pbrMetallicRoughness": surface, "doubleSided": true]
             if look.opacity < 1 { material["alphaMode"] = "BLEND" }
             if look.glows { material["emissiveFactor"] = [color.x, color.y, color.z] }
             return material
@@ -90,6 +99,11 @@ public enum GLBWriter {
             root["materials"] = materials
             root["accessors"] = accessors
             root["bufferViews"] = views
+            if !images.isEmpty {
+                root["images"] = images
+                root["samplers"] = [["wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987]]
+                root["textures"] = images.indices.map { ["source": $0, "sampler": 0] }
+            }
             root["buffers"] = [["byteLength": bytes.count]]
         }
         var json = try JSONSerialization.data(withJSONObject: root, options: .sortedKeys)

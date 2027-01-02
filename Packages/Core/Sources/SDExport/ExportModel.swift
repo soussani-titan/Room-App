@@ -13,6 +13,8 @@ public struct ExportModel: Sendable {
         public var metallic: Double
         public var opacity: Double
         public var glows: Bool
+        /// For what shows a pattern. Nil for a single colour.
+        public var covering: Covering?
     }
 
     public struct Piece: Sendable {
@@ -59,7 +61,7 @@ public struct ExportModel: Sendable {
 
         var nodes: [Node] = []
         for floor in floors {
-            nodes += Self.shell(of: floor, shift, selection)
+            nodes += Self.shell(of: floor, project.surfaces, shift, selection)
             guard selection.includesFurniture else { continue }
             let own = project.items.filter { $0.floor == floor.id }
             let outlines = floor.rooms.map { floor.outline(of: $0, .centerline) }
@@ -91,29 +93,33 @@ public struct ExportModel: Sendable {
     }
 
     private static func shell(
-        of floor: Floor, _ shift: SIMD3<Double>, _ selection: Selection
+        of floor: Floor, _ surfaces: [RoomSurfaces], _ shift: SIMD3<Double>, _ selection: Selection
     ) -> [Node] {
         let rooms = Dictionary(floor.rooms.map { ("\($0.id)", $0.name) }, uniquingKeysWith: { $1 })
         var counts: [String: Int] = [:]
-        return HomeScene.parts(for: Building(floors: [floor])).compactMap { part in
+        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces)
+        let owned = Dictionary(grouping: parts.filter { !$0.mesh.isEmpty }, by: \.owner)
+        return parts.filter { $0.id == $0.owner }.compactMap { part in
             let kind: (name: String, group: String)
-            let owner = part.id.split(separator: "-", maxSplits: 1).last.flatMap { rooms[String($0)] }
+            let room = part.id.split(separator: "-", maxSplits: 1).last.flatMap { rooms[String($0)] }
             switch part.role {
             case .exteriorWall: kind = ("Outside Wall", "Walls")
             case .interiorWall: kind = ("Inside Wall", "Walls")
             case .door: kind = ("Door", "Doors and Windows")
             case .glass: kind = ("Window", "Doors and Windows")
-            case .floor: kind = ("\(owner ?? "Room") Floor", "Floors")
+            case .floor: kind = ("\(room ?? "Room") Floor", "Floors")
             case .ceiling:
                 guard selection.includesCeilings else { return nil }
-                kind = ("\(owner ?? "Room") Ceiling", "Ceilings")
+                kind = ("\(room ?? "Room") Ceiling", "Ceilings")
             }
             counts[kind.name, default: 0] += 1
-            let isNumbered = owner == nil
+            let isNumbered = room == nil
             return Node(
                 name: isNumbered ? "\(kind.name) \(counts[kind.name] ?? 1)" : kind.name,
                 group: [floor.name, kind.group], position: shift, turn: 0,
-                pieces: [Piece(look: Look(part.role.finish), mesh: part.mesh)])
+                pieces: (owned[part.id] ?? []).map { piece in
+                    Piece(look: piece.covering.map { Look($0) } ?? Look(piece.role.finish), mesh: piece.mesh)
+                })
         }
     }
 
@@ -136,6 +142,23 @@ extension ExportModel.Look {
         metallic = surface.metallic
         opacity = surface.opacity
         glows = finish.material == .glow
+    }
+
+    init(_ covering: Covering) {
+        let surface = covering.surface
+        tint = covering.tint
+        roughness = surface.roughness
+        metallic = surface.metallic
+        opacity = surface.opacity
+        glows = false
+        self.covering = CoveringTexture.size(of: covering) == nil ? nil : covering
+    }
+
+    /// The picture as a file.
+    var texture: Data? {
+        covering.flatMap { CoveringTexture($0) }.map {
+            PNGWriter.write(width: $0.picture.width, height: $0.picture.height, pixels: $0.picture.pixels)
+        }
     }
 }
 

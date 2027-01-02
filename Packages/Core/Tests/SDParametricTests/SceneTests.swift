@@ -69,6 +69,57 @@ private func volume(of floor: Floor) -> Double {
     }
 }
 
+@Test func coveredSidesKeepTheWallClosed() throws {
+    var floor = try FloorBuilder().build(name: "F", rooms: [.init("A", .living, x: 0...4, y: 0...3)])
+    floor.rooms[0].floorBuildUp = 0.05
+    let edge = floor.rooms[0].boundary[0]
+    let index = try #require(floor.walls.firstIndex { $0.id == edge.wall })
+    floor.walls[index].openings = [Opening(kind: .window, center: 2, width: 1, height: 1, sill: 0.9)]
+    var surfaces = RoomSurfaces(id: floor.rooms[0].id, walls: WallCovering(Covering(.paint, 0xff0000)))
+    let tiles = Covering(.tiles, 0xffffff, pieces: .init(0.2, 0.1, joint: 0.002))
+    surfaces.set(WallCovering(lower: tiles, height: 1.2), of: [edge])
+    let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: [surfaces])
+    let walls = parts.filter { $0.role == .exteriorWall }
+    #expect(close(walls.reduce(0) { $0 + $1.mesh.volume }, volume(of: floor), 1e-4))
+    #expect(walls.count { $0.covering?.kind == .paint } == 3)
+
+    let tiled = try #require(walls.first { $0.covering == tiles })
+    #expect(tiled.owner == "wall-\(edge.wall)")
+    let heights = tiled.mesh.positions.map(\.y)
+    #expect(close(Double(heights.max() ?? 0), 1.25, 1e-5) && heights.min() == 0)
+    // 4 m with plaster off on both ends, minus the part of the window below 1.25 m.
+    let size = try #require(CoveringTexture.size(of: tiles))
+    let wall = floor.walls[index]
+    let length = floor.outline(of: floor.rooms[0], .finished).map(\.x).max()! * 2 - 4
+    let area = stride(from: 0, to: tiled.mesh.indices.count, by: 3).reduce(0.0) { total, start in
+        let c = (0..<3).map { tiled.mesh.textureCoordinates[Int(tiled.mesh.indices[start + $0])] }
+        let (a, b) = (c[1] - c[0], c[2] - c[0])
+        // Positive when the picture isn't mirrored for whoever stands in the room.
+        return total + Double(a.x * b.y - a.y * b.x) / 2
+    }
+    let expected = (min(length, wall.length) * 1.25 - 1 * 0.35) / (size.x * size.y)
+    #expect(close(area, expected, expected * 0.03))
+    // The first tile starts in the left corner, on the finished floor.
+    let low = tiled.mesh.textureCoordinates.reduce(SIMD2<Float>(9, 9)) { pointwiseMin($0, $1) }
+    #expect(close(Double(low.x), 0, 1e-5) && close(Double(low.y) * size.y, -0.05, 1e-5))
+}
+
+@Test func floorPatternsFollowTheLongestWall() throws {
+    let turn = 0.3
+    let corners = [[0, 0], [5, 0], [5, 3], [0, 3]].map { (p: [Double]) -> PlanPoint in
+        [p[0] * cos(turn) - p[1] * sin(turn), p[0] * sin(turn) + p[1] * cos(turn)]
+    }
+    let floor = try FloorBuilder().build(name: "F", rooms: [.init("A", .living, corners)])
+    let boards = Covering(.wood, 0xffffff, pieces: .init(2, 0.2, joint: 0.001))
+    let surfaces = RoomSurfaces(id: floor.rooms[0].id, floor: boards)
+    let part = try #require(
+        HomeScene.parts(for: Building(floors: [floor]), surfaces: [surfaces]).first { $0.covering == boards })
+    let size = try #require(CoveringTexture.size(of: boards))
+    let places = part.mesh.textureCoordinates.map { SIMD2<Double>($0) * size }
+    let (low, high) = (places.reduce(places[0], pointwiseMin), places.reduce(places[0], pointwiseMax))
+    #expect(close((high - low).x, 5, 0.01) && close((high - low).y, 3, 0.01))
+}
+
 @Test(arguments: DemoHome.allCases)
 func demoScenesAreWellFormed(home: DemoHome) throws {
     let building = home.makeProject().building

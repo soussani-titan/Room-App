@@ -71,6 +71,24 @@ public struct MeshData: Sendable, Equatable {
         }
     }
 
+    /// With texture coordinates that count repeats of a picture, for a flat mesh.
+    /// - Parameters:
+    ///   - origin: where the first picture starts.
+    ///   - angle: how far the picture is turned, in radians.
+    func mapped(
+        from origin: SIMD3<Double>, uAxis: SIMD3<Double>, vAxis: SIMD3<Double>, angle: Double,
+        size: SIMD2<Double>
+    ) -> MeshData {
+        let (c, s) = (cos(angle), sin(angle))
+        var mesh = self
+        for index in positions.indices {
+            let place = SIMD3<Double>(positions[index]) - origin
+            let (u, v) = ((place * uAxis).sum(), (place * vAxis).sum())
+            mesh.textureCoordinates[index] = SIMD2<Float>(SIMD2(u * c + v * s, v * c - u * s) / size)
+        }
+        return mesh
+    }
+
     /// Turned by a plan angle around the vertical axis, then moved.
     func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
         let (c, s) = (Float(cos(angle)), Float(sin(angle)))
