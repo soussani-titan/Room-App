@@ -6,6 +6,7 @@ Scan your home with an iPhone's LiDAR, then design it in 3D and AR. Free, offlin
 
 - **Install:** download the `.ipa` from [Releases](../../releases/latest), then follow [INSTALL.md](docs/INSTALL.md)
 - **Needs:** an iPhone with LiDAR and iOS 26 or later
+- **Scan well:** [SCANNING_GUIDE.md](docs/SCANNING_GUIDE.md), and [ACCURACY.md](docs/ACCURACY.md) for what to expect
 - **How it's built:** [ARCHITECTURE.md](docs/ARCHITECTURE.md), [DECISIONS.md](docs/DECISIONS.md)
 
 Dimensions come from a phone scan and are estimates. Measure on site before ordering anything custom-made.
