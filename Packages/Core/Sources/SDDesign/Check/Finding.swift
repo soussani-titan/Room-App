@@ -6,7 +6,7 @@ import SDPlan2D
 public struct Finding: Sendable, Equatable, Identifiable {
     public enum Kind: String, Sendable, CaseIterable {
         case overlap, wall, height, door, doorway, window, walkway, front, seat, bedside, toiletSide
-        case triangle, screen, stairs, steps
+        case triangle, screen, stairs, steps, connection
     }
 
     public enum Severity: Int, Sendable, Comparable, CaseIterable {

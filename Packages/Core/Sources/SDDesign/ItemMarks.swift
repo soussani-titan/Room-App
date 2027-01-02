@@ -23,7 +23,10 @@ extension ItemEditor {
     /// Where to grab the selection to turn it. Nil when it can't be turned.
     /// - Parameter scale: points per metre.
     public func handle(for items: [PlacedItem], scale: Double) -> PlanPoint? {
-        let chosen = shown(items).filter { selection.contains($0.id) && !$0.isLocked }
+        let chosen = shown(items).filter {
+            selection.contains($0.id) && !$0.isLocked
+                && (!$0.isConnection || $0.connection == .floorHeating)
+        }
         guard let first = chosen.first, !selectsMore, first.mount != .wall else { return nil }
         if chosen.count == 1 {
             return first.position + first.front * (first.size.z / 2 + Self.handleDistance / scale)
@@ -43,7 +46,16 @@ extension ItemEditor {
             drawing.add(.marks, .line(guide.from, guide.to, .init(.selection, 1, dash: [6, 4])))
         }
         let wrong = inTheWay(items, in: [floor])
-        for item in chosen {
+        let symbols = ConnectionPlan(shown.filter { $0.floor == floor.id }, scale: scale)
+        for symbol in symbols.symbols where selection.contains(symbol.item.id) {
+            let radius = symbols.radius + 6 / scale
+            let circle = (0..<32).map { step in
+                let angle = Double(step) / 32 * 2 * .pi
+                return symbol.center + PlanPoint(x: cos(angle), y: sin(angle)) * radius
+            }
+            drawing.add(.marks, .polygon(circle, fill: .selection, stroke: .init(.selection, 2)))
+        }
+        for item in chosen where !item.isConnection || item.connection == .floorHeating {
             let ink: Drawing.Ink = wrong.contains(item.id) ? .warning : .selection
             drawing.add(.marks, .polygon(item.footprint, fill: ink, stroke: .init(ink, 2)))
             // A short line at the front, because many things look the same from both sides.

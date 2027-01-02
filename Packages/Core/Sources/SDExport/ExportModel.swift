@@ -78,7 +78,9 @@ public struct ExportModel: Sendable {
                 }
                 nodes.append(
                     Node(
-                        name: item.name, group: [floor.name, "Furniture"], position: place.base + shift,
+                        name: item.name,
+                        group: [floor.name, item.isConnection ? "Connections" : "Furniture"],
+                        position: place.base + shift,
                         turn: -item.angle * 180 / .pi,
                         pieces: FurnitureMesher.parts(item).filter { !$0.mesh.isEmpty }.map {
                             Piece(look: Look(item.finish($0.slot)), mesh: $0.mesh)

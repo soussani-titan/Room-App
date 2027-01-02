@@ -26,7 +26,7 @@ public struct SpacePlan: View {
         FurnishedPlan(
             floor, items,
             marks: (chosen.map { [$0] } ?? findings).drawing(on: floor.id, chosen: chosen?.id),
-            room: chosen?.room, wells: wells
+            room: chosen?.room, wells: wells, showsConnections: chosen?.kind == .connection
         )
         .accessibilityLabel(chosen.map { Text("Plan, showing \($0.title)") } ?? Text("Plan"))
         .accessibilityIdentifier("space-plan")

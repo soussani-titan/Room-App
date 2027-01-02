@@ -64,6 +64,7 @@ public struct DocumentLayout {
         case .elevations: "Walls, Room by Room"
         case .rooms: "Rooms"
         case .openings: "Doors and Windows"
+        case .connections: "Electricity, Water and Heating"
         case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
@@ -82,6 +83,9 @@ public struct DocumentLayout {
             building.floors.flatMap { floor in floor.rooms.flatMap { elevations(of: $0, in: floor) } }
         case .rooms: table(Schedules.rooms(building, finished: plan.finished))
         case .openings: table(Schedules.openings(building))
+        case .connections:
+            connectionPages() + table(Schedules.connections(project, plan.units))
+                + table(Schedules.connectionCounts(project))
         case .finishes: table(Schedules.finishes(project)) + table(Schedules.ceilings(project))
         case .furniture: table(Schedules.furniture(project))
         case .kitchens:
@@ -102,8 +106,9 @@ public struct DocumentLayout {
     /// The side most pages use, for those where it doesn't matter.
     private var usualPaper: PlanPoint { Self.paper(plan, isWide: plan.orientation == .landscape) }
 
-    private static func room(on paper: PlanPoint) -> PlanPoint {
-        paper - PlanPoint(x: 2 * margin, y: top + bottom)
+    /// - Parameter foot: space for something below.
+    private static func room(on paper: PlanPoint, foot: Double = 0) -> PlanPoint {
+        paper - PlanPoint(x: 2 * margin, y: top + bottom + foot)
     }
 
     private static func scales(_ units: UnitSystem) -> [Int] {
@@ -118,11 +123,11 @@ public struct DocumentLayout {
     }
 
     /// How a floor fits the paper: 50 for 1:50, and whether the paper lies on its side.
-    static func fit(_ floor: Floor, _ plan: ExportPlan) -> (scale: Int, isWide: Bool) {
+    static func fit(_ floor: Floor, _ plan: ExportPlan, foot: Double = 0) -> (scale: Int, isWide: Bool) {
         let bounds = bounds(of: floor)
         let size = bounds.max - bounds.min
         func smallest(_ isWide: Bool) -> Double {
-            let space = room(on: paper(plan, isWide: isWide))
+            let space = room(on: paper(plan, isWide: isWide), foot: foot)
             return max(size.x / space.x, size.y / space.y) * pointsPerMetre
         }
         let (upright, wide) = (smallest(false), smallest(true))
@@ -186,9 +191,10 @@ public struct DocumentLayout {
     // MARK: Plans
 
     private func planPage(
-        _ floor: Floor, items: [PlacedItem], title: String? = nil, _ findings: [Finding] = []
+        _ floor: Floor, items: [PlacedItem], title: String? = nil, _ findings: [Finding] = [],
+        numbers: [PlacedItem.ID: Int]? = nil, foot: Double = 0
     ) -> Page {
-        let (scale, isWide) = Self.fit(floor, plan)
+        let (scale, isWide) = Self.fit(floor, plan, foot: foot)
         let size = Self.paper(plan, isWide: isWide)
         // Lines across the furniture would hide it, and the plain plan has the sizes.
         let showsDimensions = plan.showsDimensions && items.isEmpty
@@ -202,7 +208,7 @@ public struct DocumentLayout {
             page.drawing.add(
                 .northArrow(site.north, radius: 11), at: [size.x - Self.margin - 14, 42], scale: 1)
         }
-        let room = Self.room(on: size)
+        let room = Self.room(on: size, foot: foot)
         let points = Self.pointsPerMetre / Double(scale)
         let bounds = Self.bounds(of: floor)
         let extent = (bounds.max - bounds.min) * points
@@ -210,12 +216,41 @@ public struct DocumentLayout {
             x: Self.margin + (room.x - extent.x) / 2, y: Self.top + (room.y - extent.y) / 2)
         draw(
             floor, items, points, at: corner - bounds.min * points, showsDimensions: showsDimensions,
-            on: &page)
+            numbers: numbers, on: &page)
         page.drawing.add(
             findings.drawing(on: floor.id, numbers: true), at: corner - bounds.min * points, scale: points,
             weight: Self.weight)
         drawScale(points, endingAt: [size.x - Self.margin, size.y - 29], on: &page)
         return page
+    }
+
+    /// Plans with a symbol and a number for everything to install, and what the symbols mean.
+    private func connectionPages() -> [Page] {
+        let list = ConnectionList(project.building, project.items)
+        return project.building.floors.compactMap { floor -> Page? in
+            let numbers = list.numbers(on: floor.id)
+            guard !numbers.isEmpty else { return nil }
+            let used = Set(project.items.filter { $0.floor == floor.id && !$0.isHidden }.map(\.catalogID))
+            let legend = Catalog.items.filter { $0.isConnection && used.contains($0.id) }
+            let columns = 4
+            let rows = (legend.count + columns - 1) / columns
+            let foot = Double(rows) * 15 + 14
+            var page = planPage(
+                floor, items: project.items, title: "\(floor.name), Connections", numbers: numbers, foot: foot
+            )
+            page.title = Self.title(.connections)
+            let width = (page.size.x - 2 * Self.margin) / Double(columns)
+            let top = page.size.y - Self.bottom - foot + 14
+            for (index, item) in legend.enumerated() {
+                let x = Self.margin + Double(index / rows) * width
+                let y = top + Double(index % rows) * 15
+                page.drawing.add(
+                    ConnectionPlan.sample(of: item, scale: 80), at: [x + 9, y], scale: 56, weight: Self.weight
+                )
+                write(Self.cut(item.name, to: width - 26, size: 8), at: [x + 22, y], size: 8, on: &page)
+            }
+            return page
+        }
     }
 
     /// Plans with numbers where space is short, then what the numbers mean.
@@ -242,12 +277,15 @@ public struct DocumentLayout {
 
     private func draw(
         _ floor: Floor, _ items: [PlacedItem], _ points: Double, at origin: PlanPoint,
-        showsDimensions: Bool, on page: inout Page
+        showsDimensions: Bool, numbers: [PlacedItem.ID: Int]? = nil, on page: inout Page
     ) {
         var options = FloorPlan.Options(
             scale: points / Self.weight, units: plan.units, finished: plan.finished,
             showsDimensions: showsDimensions)
         options.items = items
+        // They have a plan of their own.
+        options.showsConnections = numbers != nil
+        options.numbers = numbers ?? [:]
         options.lowered = floor.loweredShapes(project.surfaces)
         options.wells = StairWell.all(in: project.building, project.items)
         page.drawing.add(
@@ -283,19 +321,8 @@ public struct DocumentLayout {
 
     // MARK: Walls
 
-    /// The sides of a room that have a wall, with their letters.
-    private func sides(of room: Room, in floor: Floor) -> [(letter: String, side: RoomSide)] {
-        let sides = floor.sides(of: room, plan.finished ? .finished : .raw).filter { side in
-            side.edges.contains { floor.wall($0.wall)?.kind == .solid }
-        }
-        return sides.enumerated().map { index, side in
-            let letter = String(UnicodeScalar(UInt8(65 + index % 26)))
-            return (index < 26 ? letter : "\(letter)\(index / 26 + 1)", side)
-        }
-    }
-
     private func elevations(of room: Room, in floor: Floor) -> [Page] {
-        let sides = sides(of: room, in: floor)
+        let sides = floor.lettered(room, plan.finished ? .finished : .raw)
         guard !sides.isEmpty else { return [] }
         let (leading, trailing) = WallElevation.margins
         let around = (leading + trailing) * Self.weight
@@ -318,10 +345,13 @@ public struct DocumentLayout {
         let height = drawKey(room, in: floor, sides, on: &pages[0])
         var (x, y, row) = (Self.margin, Self.top + height + 14, 0.0)
         let lowered = floor.loweredShapes(project.surfaces).first { $0.room == room.id }
+        let numbers = ConnectionList(project.building, project.items).numbers(on: floor.id)
         for (letter, side) in sides {
             var options = WallElevation.Options(
                 scale: points / Self.weight, units: plan.units, finished: plan.finished)
             options.lowered = lowered
+            options.connections = project.items.filter { $0.floor == floor.id }
+            options.numbers = numbers
             guard let edge = side.edges.first(where: { floor.wall($0.wall) != nil }),
                 let drawing = WallElevation.drawing(of: edge, in: floor, options)
             else { continue }
@@ -520,9 +550,15 @@ public struct DocumentLayout {
             pages[pages.count - 1].drawing.add(
                 .labels, .line([Self.margin, y], [Self.margin + width, y], .init(ink, 0.5)))
         }
+        let note =
+            switch table.title {
+            case "Rooms" where plan.finished: "finished sizes"
+            case Self.title(.connections): "to the middle, from finished floors and corners"
+            default: ""
+            }
         func newPage() {
             pages.append(
-                page(table.title, size, note: plan.finished && table.title == "Rooms" ? "finished sizes" : "")
+                page(table.title, size, note: note)
             )
             y = Self.top
             row(table.columns.map { .text($0.title) }, ink: .secondary)
@@ -570,7 +606,7 @@ public struct DocumentLayout {
         var facts = [plan.units.area(building.area)]
         facts.append(building.roomCount == 1 ? "1 room" : "\(building.roomCount) rooms")
         if building.floors.count > 1 { facts.append("\(building.floors.count) floors") }
-        let count = project.items.count { !$0.isHidden }
+        let count = project.items.furniture.count { !$0.isHidden }
         if count > 0 { facts.append(count == 1 ? "1 piece of furniture" : "\(count) pieces of furniture") }
         write(facts.joined(separator: ", "), at: [Self.margin, 104], size: 12, ink: .secondary, on: &page)
         write(imprint.date, at: [Self.margin, 122], size: 12, ink: .secondary, on: &page)

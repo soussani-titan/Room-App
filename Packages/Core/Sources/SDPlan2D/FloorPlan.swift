@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 
 /// Draws a floor as a dimensioned plan.
@@ -18,6 +19,10 @@ public struct FloorPlan: Sendable {
         public var lowered: [LoweredShape] = []
         /// Stairs of the whole home. This floor shows its own and those that come up to it.
         public var wells: [StairWell] = []
+        /// Sockets, switches and pipes among the items.
+        public var showsConnections = true
+        /// Written next to them.
+        public var numbers: [PlacedItem.ID: Int] = [:]
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -37,6 +42,7 @@ public struct FloorPlan: Sendable {
         plan.drawWells()
         plan.drawItems()
         plan.drawCeilings()
+        plan.drawConnections()
         for room in floor.rooms { plan.label(room) }
         if options.showsDimensions { plan.drawDimensions() }
         return plan.drawing
@@ -141,7 +147,7 @@ public struct FloorPlan: Sendable {
     }
 
     private mutating func drawItems() {
-        for item in Self.order(options.items.filter { $0.floor == floor.id && !$0.isHidden }) {
+        for item in Self.order(options.items.furniture.filter { $0.floor == floor.id && !$0.isHidden }) {
             for shape in ItemSymbol.shapes(of: item) { drawing.add(.furniture, shape) }
         }
     }
@@ -192,16 +198,33 @@ public struct FloorPlan: Sendable {
         }
     }
 
+    private mutating func drawConnections() {
+        guard options.showsConnections else { return }
+        let own = options.items.filter { $0.floor == floor.id }
+        drawing.add(
+            ConnectionPlan(own, scale: options.scale).drawing(numbers: options.numbers), at: .zero, scale: 1)
+    }
+
     // MARK: Labels
 
     private mutating func label(_ room: Room) {
         let surface: SurfaceState = options.finished ? .finished : .raw
         let outline = floor.outline(of: room, surface)
         guard outline.count > 2 else { return }
-        let center = PlanGeometry.labelPoint(in: outline)
+        var center = PlanGeometry.labelPoint(in: outline)
+        // Lights are often where the name would be.
+        if options.showsConnections {
+            let away = 40 / options.scale
+            let isTaken = options.items.contains { item in
+                item.isConnection && item.mount == .ceiling && !item.isHidden && item.floor == floor.id
+                    && (item.position - center).length < away
+            }
+            let below = center + [0, away]
+            if isTaken, PlanGeometry.contains(outline, below + [0, away / 2]) { center = below }
+        }
         let space = PlanGeometry.width(of: outline, through: center) * options.scale
         let area = options.units.area(abs(PlanGeometry.signedArea(outline)))
-        let hasItems = options.items.contains { $0.floor == floor.id && !$0.isHidden }
+        let hasItems = options.items.furniture.contains { $0.floor == floor.id && !$0.isHidden }
         let nameFits = Self.width(of: room.name, size: Self.nameSize) < space
         let areaFits = Self.width(of: area, size: Self.dimensionSize) < space
         if nameFits {

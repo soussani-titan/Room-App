@@ -131,7 +131,7 @@ extension PlacedItem {
     /// Soft or flat, so it can share its place with other things.
     var isSoft: Bool {
         switch shape {
-        case .rug, .curtain, .blind: true
+        case .rug, .curtain, .blind, .connection: true
         default: false
         }
     }

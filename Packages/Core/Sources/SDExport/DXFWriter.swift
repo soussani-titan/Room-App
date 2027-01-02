@@ -126,6 +126,7 @@ public enum DXFWriter {
         case .furniture: 8
         case .dimensions: 3
         case .ceilings: 6
+        case .connections: 30
         case .marks: 1
         }
     }

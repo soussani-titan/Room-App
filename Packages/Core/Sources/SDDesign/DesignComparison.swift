@@ -41,7 +41,8 @@ public struct DesignComparison: Sendable, Equatable {
     public init(_ project: Project, _ first: Design, _ second: Design, in room: Room.ID? = nil) {
         let floors = project.building.floors
         let isShown = { (item: PlacedItem) in
-            guard !item.isHidden, let floor = floors.first(where: { $0.id == item.floor }) else {
+            guard !item.isHidden, !item.isConnection, let floor = floors.first(where: { $0.id == item.floor })
+            else {
                 return false
             }
             return room == nil || floor.room(at: item.position)?.id == room

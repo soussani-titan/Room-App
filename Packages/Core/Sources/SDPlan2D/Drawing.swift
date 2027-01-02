@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 
 /// A drawing as plain shapes, ready for any output: screen, SVG, later PDF and DXF.
@@ -7,7 +8,7 @@ import SDCore
 /// every zoom level.
 public struct Drawing: Sendable, Equatable {
     public enum Layer: String, Sendable, CaseIterable {
-        case rooms, finishes, walls, openings, furniture, ceilings, dimensions, labels, marks
+        case rooms, finishes, walls, openings, furniture, ceilings, connections, dimensions, labels, marks
     }
 
     /// What a shape means. Each output picks its own colours.
@@ -18,6 +19,8 @@ public struct Drawing: Sendable, Equatable {
         case estimate, measured
         case furniture, furnitureLine
         case selection, warning
+        /// Wires and pipes.
+        case connection(Connection.Trade)
 
         /// Of a filled shape. What is marked must stay visible underneath.
         public var fillOpacity: Double {

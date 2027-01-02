@@ -12,6 +12,8 @@ public struct PlanCanvas: View {
         public var finished = false
         public var showsDimensions = true
         public var showsFurniture = true
+        /// Sockets, switches, lights and pipes.
+        public var showsConnections = true
         public init() {}
     }
 
@@ -42,6 +44,8 @@ public struct PlanCanvas: View {
 
     /// How far off a finger may be, in points.
     private static let reach = 22.0
+    /// The symbols of sockets and pipes stand close together.
+    private static let symbolReach = 14.0
 
     /// - Parameter underlay: the floor below, shown faintly.
     /// - Parameter margins: space taken by controls. The plan is centred in the rest.
@@ -60,7 +64,10 @@ public struct PlanCanvas: View {
         self.underlay = underlay
         self.margins = margins
         self.onEdit = onEdit
-        self.items = options.showsFurniture ? items.filter { $0.floor == floor.id && !$0.isHidden } : []
+        self.items = items.filter { item in
+            item.floor == floor.id && !item.isHidden
+                && (item.isConnection ? options.showsConnections : options.showsFurniture)
+        }
         _itemEditor = itemEditor
         self.onEditItems = onEditItems
         self.findings = findings
@@ -205,11 +212,24 @@ public struct PlanCanvas: View {
 
     /// Furniture wins inside its outline. Just beside it, a wall is more likely what was meant.
     private func touchedItem(at point: PlanPoint) -> PlacedItem? {
+        if let item = symbols(of: items).item(at: point, reach: Self.symbolReach / viewport.scale) {
+            return item
+        }
+        let pipes = items.first { item in
+            item.connection == .floorHeating && item.contains(point)
+                && !item.contains(point, margin: -2 * reach)
+        }
+        let items = items.furniture
         if let item = items.item(at: point, on: floor.id) { return item }
         switch PlanHit.find(at: point, in: floor, reach: reach) {
         case .wall, .opening: return nil
-        case .room, nil: return items.item(at: point, on: floor.id, reach: reach)
+        // In the middle of the room, a tap means the room, and not the heating under it.
+        case .room, nil: return items.item(at: point, on: floor.id, reach: reach) ?? pipes
         }
+    }
+
+    private func symbols(of items: [PlacedItem]) -> ConnectionPlan {
+        ConnectionPlan(items, scale: viewport.scale)
     }
 
     private func beginItemDrag(at point: PlanPoint) -> ItemDrag? {
@@ -224,7 +244,10 @@ public struct PlanCanvas: View {
             return itemEditor.beginTurn(towards: angle, in: floor, items) ? .turn(around: middle) : nil
         }
         let own = items.filter { itemEditor.selection.contains($0.id) }
-        guard let item = own.item(at: point, on: floor.id, reach: reach) else { return nil }
+        // Symbols have their places among all of them.
+        let symbol = symbols(of: items).item(at: point, reach: reach)
+        let touched = symbol.flatMap { own.contains($0) ? $0 : nil }
+        guard let item = touched ?? own.item(at: point, on: floor.id, reach: reach) else { return nil }
         return itemEditor.beginMove(item.id, at: point, in: floor, items) ? .move : nil
     }
 
@@ -298,7 +321,17 @@ public struct PlanCanvas: View {
                         at: wall.start + wall.direction * opening.center)
                 }
             }
-            ForEach(itemEditor.shown(items)) { item in
+            ForEach(symbols(of: itemEditor.shown(items)).symbols, id: \.item.id) { symbol in
+                let item = symbol.item
+                element(
+                    "\(item.name), \(units.smallLength(item.middleHeight)) above the floor",
+                    isSelected: itemEditor.selection.contains(item.id), at: symbol.center
+                ) {
+                    editor.select(nil)
+                    itemEditor.tap(item.id, in: items)
+                }
+            }
+            ForEach(itemEditor.shown(items).furniture) { item in
                 element(
                     "\(item.name), \(units.length(item.size.x)) by \(units.length(item.size.z))",
                     isSelected: itemEditor.selection.contains(item.id), at: item.position

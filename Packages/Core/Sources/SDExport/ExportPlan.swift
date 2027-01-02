@@ -14,10 +14,14 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             switch self {
             case .book:
                 [
-                    .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
-                    .kitchens, .builtIns,
+                    .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
+                    .furniture, .kitchens, .builtIns,
                 ]
-            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .finishes, .kitchens, .builtIns]
+            case .builder:
+                [
+                    .cover, .plans, .connections, .elevations, .rooms, .openings, .finishes, .kitchens,
+                    .builtIns,
+                ]
             case .shopping: [.furnishedPlans, .furniture, .finishes, .kitchens, .builtIns, .workbook]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
@@ -27,16 +31,16 @@ public struct ExportPlan: Codable, Sendable, Equatable {
 
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
-        case cover, plans, furnishedPlans, rooms, elevations, openings, finishes, furniture, kitchens,
-            builtIns, check
+        case cover, plans, furnishedPlans, rooms, elevations, openings, connections, finishes, furniture,
+            kitchens, builtIns, check
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
             switch self {
-            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
-                .kitchens, .builtIns, .check:
+            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
+                .furniture, .kitchens, .builtIns, .check:
                 true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
@@ -143,9 +147,10 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         if part == .finishes {
             return !Schedules.finishes(project).isEmpty || !Schedules.ceilings(project).isEmpty
         }
+        if part == .connections { return project.items.contains { $0.isConnection && !$0.isHidden } }
         if part == .kitchens { return !project.kitchens.isEmpty }
         if part == .builtIns { return !project.builtIns.isEmpty }
-        return !part.needsFurniture || project.items.contains { !$0.isHidden }
+        return !part.needsFurniture || project.items.furniture.contains { !$0.isHidden }
     }
 
     /// The chosen parts that this home has something for.

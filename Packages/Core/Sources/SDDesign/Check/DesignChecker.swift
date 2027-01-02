@@ -22,7 +22,7 @@ public enum DesignChecker {
     ) -> [Finding] {
         let survey = Surveyor(floor, items, floor.loweredShapes(surfaces), wells: wells)
         return StairCheck(survey: survey, wells: wells).findings + overlaps(survey) + walls(survey)
-            + heights(survey) + DoorCheck(survey: survey).findings
+            + heights(survey) + ConnectionCheck(survey: survey).findings + DoorCheck(survey: survey).findings
             + floor.rooms.flatMap { use(of: $0, survey) }
     }
 

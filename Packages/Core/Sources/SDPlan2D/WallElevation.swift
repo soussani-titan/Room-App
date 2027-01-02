@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 
 /// One side of a room, seen from inside it, with sizes.
@@ -14,6 +15,10 @@ public struct WallElevation: Sendable {
         public var finished: Bool
         /// What hangs below the ceiling of the room.
         public var lowered: LoweredShape?
+        /// Sockets, switches and pipes. Those on this wall are drawn.
+        public var connections: [PlacedItem] = []
+        /// Written above them.
+        public var numbers: [PlacedItem.ID: Int] = [:]
 
         public init(scale: Double, units: UnitSystem = .metric, finished: Bool = false) {
             self.scale = scale
@@ -135,6 +140,7 @@ public struct WallElevation: Sendable {
 
         drawLowered()
         for opening in openings { draw(opening) }
+        drawConnections()
         drawDimensions(openings)
     }
 
@@ -207,6 +213,70 @@ public struct WallElevation: Sendable {
         }
     }
 
+    /// In their real size, with how high their middle is above the finished floor.
+    private mutating func drawConnections() {
+        let finished = floor.side(side.edges[0].wall, side.edges[0].side, .finished) ?? side
+        // The ceiling of the finished room is where the schedule counts from, and so is its floor.
+        let own = options.connections.on(finished)
+        var taken = own.map { item in
+            let middle = side.direction.dot(item.position - side.start)
+            let center: PlanPoint = [middle, -room.floorBuildUp - item.middleHeight]
+            let half = PlanPoint(x: item.size.x, y: item.size.y) / 2
+            return (min: center - half, max: center + half)
+        }
+        /// Writes beside a point, where there is space.
+        func write(
+            _ text: String, _ size: Double, _ ink: Drawing.Ink, isBold: Bool, _ center: PlanPoint,
+            _ half: PlanPoint, _ ways: [PlanPoint]
+        ) {
+            let box = PlanPoint(x: FloorPlan.width(of: text, size: size), y: size) / 2 / options.scale
+            let gap = points(2)
+            for way in ways {
+                let place = center + way * (half + box + [gap, gap])
+                let (low, high) = (place - box, place + box)
+                guard
+                    !taken.contains(where: {
+                        low.x < $0.max.x && high.x > $0.min.x && low.y < $0.max.y && high.y > $0.min.y
+                    })
+                else { continue }
+                taken.append((low, high))
+                drawing.add(.connections, .text(.init(text, at: place, size: size, ink: ink, isBold: isBold)))
+                return
+            }
+        }
+        var last: (place: Double, height: Double)?
+        for item in own {
+            guard let kind = item.connection else { continue }
+            let ink = Drawing.Ink.connection(kind.trade)
+            let middle = side.direction.dot(item.position - side.start)
+            let height = room.floorBuildUp + item.middleHeight
+            let (x, y) = (
+                middle - item.size.x / 2...middle + item.size.x / 2,
+                height - item.size.y / 2...height + item.size.y / 2
+            )
+            drawing.add(.connections, .polygon(Self.box(x, y), fill: .opening, stroke: .init(ink, 1.2)))
+            let gangs = item.catalogItem?.gangs ?? 1
+            for gang in 0..<gangs {
+                let center = x.lowerBound + (Double(gang) + 0.5) * item.size.x / Double(gangs)
+                drawing.add(.connections, .dot([center, -height], radius: 1.4, ink))
+            }
+            let center: PlanPoint = [middle, -height]
+            let half = PlanPoint(x: item.size.x, y: item.size.y) / 2
+            if let number = options.numbers[item.id] {
+                write(
+                    "\(number)", 9, ink, isBold: true, center, half, [[0, -1], [-1, 0], [1, 0], [0, 1]])
+            }
+            // Once for those next to each other.
+            defer { last = (middle, item.middleHeight) }
+            if let last, abs(last.height - item.middleHeight) < 0.005, middle - last.place < points(34) {
+                continue
+            }
+            write(
+                options.units.smallLength(item.middleHeight), 8, ink, isBold: false, center, half,
+                [[0, 1], [1, 0], [-1, 0]])
+        }
+    }
+
     private mutating func drawDimensions(_ openings: [Placed]) {
         let length = side.length
         var rows = 24.0
@@ -235,5 +305,22 @@ public struct WallElevation: Sendable {
         drawing.addLength(
             top - bottom, at: [x, -(top + bottom) / 2], space: top - bottom, isVertical: true,
             isMeasured: isHeightMeasured, isBold: true, sizing)
+    }
+}
+
+extension [PlacedItem] {
+    /// The sockets, switches and pipes on one side of a room, from left to right.
+    /// - Parameter side: of the finished room.
+    public func on(_ side: RoomSide) -> [PlacedItem] {
+        filter { item in
+            guard item.isConnection, item.mount == .wall, !item.isHidden,
+                item.front.dot(side.inward) > 0.99
+            else { return false }
+            let back = item.position - item.front * (item.size.z / 2) - side.start
+            return abs(side.inward.dot(back)) < 0.05 && side.direction.dot(back) > 0
+                && side.direction.dot(back) < side.length
+        }.sorted {
+            (side.direction.dot($0.position), $0.elevation) < (side.direction.dot($1.position), $1.elevation)
+        }
     }
 }

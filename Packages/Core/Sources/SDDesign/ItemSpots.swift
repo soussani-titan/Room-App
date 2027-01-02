@@ -32,7 +32,12 @@ public struct ItemSpots: Sendable {
         if let spot = withPartner(new, room) { return around.settled(spot) }
         let spot =
             switch item.mount {
-            case .ceiling: nearMiddle(new, room, avoiding: around.items.filter { $0.mount == .ceiling })
+            case .ceiling:
+                nearMiddle(
+                    new, room,
+                    avoiding: (new.isConnection ? around.connections : around.items).filter {
+                        $0.mount == .ceiling
+                    })
             case .wall: item.isForWindows ? atWindow(new, room) ?? onWall(new, room) : onWall(new, room)
             case .surface: item.isBuiltIn ? inHousing(new, room) : onFurniture(new, room)
             case .floor: item.prefersWall ? onWall(new, room) ?? nearMiddle(new, room) : nearMiddle(new, room)
@@ -317,7 +322,7 @@ public struct ItemSpots: Sendable {
         if item.mount != .ceiling, item.elevation < 2, passages.contains(where: { $0.overlaps(item) }) {
             return false
         }
-        return !(others ?? around.items).contains {
+        return !(others ?? around.items + (item.isConnection ? around.connections : [])).contains {
             $0.catalogItem?.isRug != true && $0.overlaps(item, tolerance: tucksIn ? 0.16 : 1e-3)
                 && $0.heights.lowerBound < item.heights.upperBound - 1e-3
                 && item.heights.lowerBound < $0.heights.upperBound - 1e-3

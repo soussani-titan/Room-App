@@ -180,6 +180,66 @@ public enum Schedules {
         return table
     }
 
+    /// Every socket, switch, light and pipe with the sizes to mark it on the wall, numbered as on the plan.
+    /// Heights count from the finished floor and distances from finished corners. Lights on the ceiling
+    /// have their distances from two walls.
+    public static func connections(_ project: Project, _ units: UnitSystem) -> Table {
+        var table = Table(
+            title: "Electricity, Water and Heating",
+            columns: [
+                .init("No.", width: 0.45), .init("What", width: 2), .init("Where", width: 2.6),
+                .init("Height", .length, width: 0.9), .init("From left", .length, width: 0.9),
+                .init("From right", .length, width: 0.9),
+            ], sections: [])
+        let list = ConnectionList(project.building, project.items)
+        for floor in project.building.floors {
+            for room in floor.rooms.map(Optional.some) + [nil] {
+                let rows = list.entries.filter { $0.item.floor == floor.id && $0.room == room?.id }.map {
+                    row($0, units)
+                }
+                guard !rows.isEmpty else { continue }
+                let name = room?.name ?? "Outside the Rooms"
+                let isOne = project.building.floors.count == 1
+                table.sections.append(.init(title: isOne ? name : "\(name), \(floor.name)", rows: rows))
+            }
+        }
+        return table
+    }
+
+    private static func row(_ entry: ConnectionList.Entry, _ units: UnitSystem) -> [Table.Cell] {
+        let place =
+            switch entry.item.mount {
+            case .ceiling: "Ceiling"
+            case .wall: entry.wall.map { "Wall \($0)" } ?? "Wall"
+            case .floor, .surface: "Floor"
+            }
+        let away = entry.distances.map { "\($0.wall) \(units.length($0.length))" }
+        return [
+            .count(entry.number), .text(entry.item.name), .text(([place] + away).joined(separator: ", ")),
+            entry.item.mount == .wall ? .exact(entry.item.middleHeight) : .none,
+            entry.fromLeft.map { .exact($0) } ?? .none, entry.fromRight.map { .exact($0) } ?? .none,
+        ]
+    }
+
+    /// How many of each, for whoever buys them.
+    public static func connectionCounts(_ project: Project) -> Table {
+        var table = Table(
+            title: "Connections to Order", sectionKind: "Trade",
+            columns: [.init("What", width: 3), .init("Count", .count)], sections: [])
+        let floors = Set(project.building.floors.map(\.id))
+        let items = project.items.connections.filter { !$0.isHidden && floors.contains($0.floor) }
+        for trade in Connection.Trade.allCases {
+            let own = items.filter { $0.connection?.trade == trade }
+            let counts = Dictionary(grouping: own, by: \.catalogID)
+            // In the order of the catalog.
+            let rows = Catalog.items.compactMap { item in
+                counts[item.id].map { [Table.Cell.text(item.name), .count($0.count)] }
+            }
+            if !rows.isEmpty { table.sections.append(.init(title: trade.name, rows: rows)) }
+        }
+        return table
+    }
+
     public static func openings(_ building: Building) -> Table {
         var table = Table(
             title: "Doors and Windows", sectionKind: "Floor",
@@ -300,7 +360,7 @@ public enum Schedules {
                 .init("Depth", .length), .init("Height", .length),
             ], sections: [])
         for floor in project.building.floors {
-            let items = project.items.filter { $0.floor == floor.id && !$0.isHidden }
+            let items = project.items.furniture.filter { $0.floor == floor.id && !$0.isHidden }
             let rooms = items.map { floor.room(at: $0.position)?.id }
             for room in floor.rooms.map(Optional.some) + [nil] {
                 var counts: [Key: Int] = [:]
@@ -328,7 +388,7 @@ public enum Schedules {
                         }))
             }
         }
-        let count = project.items.count { item in
+        let count = project.items.furniture.count { item in
             !item.isHidden && project.building.floors.contains { $0.id == item.floor }
         }
         table.total = [.text("Total"), .count(count), .none, .none, .none]

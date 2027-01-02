@@ -17,6 +17,7 @@ extension CatalogItem.Category {
         case .decor: "Decor"
         case .outdoor: "Outdoor"
         case .heating: "Heating & Cooling"
+        case .connections: "Sockets & Pipes"
         }
     }
 
@@ -34,6 +35,7 @@ extension CatalogItem.Category {
         case .decor: "photo.artframe"
         case .outdoor: "sun.max"
         case .heating: "heater.vertical"
+        case .connections: "powerplug"
         }
     }
 }

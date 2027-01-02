@@ -126,6 +126,14 @@ extension Drawing.Ink {
         case .secondary, .estimate: 0x6b7177
         case .measured, .selection: 0x1f6f73
         case .warning: 0xc0392b
+        case .connection(let trade):
+            switch trade {
+            case .electricity: 0xb35c00
+            case .network: 0x7b4fa3
+            case .water: 0x2a6fb0
+            case .gas: 0x7a6a12
+            case .heating: 0xb8433a
+            }
         }
     }
 }

@@ -131,6 +131,7 @@ struct ItemSymbol {
 
     private mutating func draw(_ shape: Shape, isAbove: Bool) {
         switch shape {
+        case .connection: break  // See `ConnectionPlan`.
         case .sofa(let sofa): self.sofa(sofa)
         case .bed(let bed): self.bed(pillows: bed.pillows)
         case .bunkBed: bed(pillows: 1)

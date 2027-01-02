@@ -51,11 +51,15 @@ public struct Surroundings: Sendable {
     public let faces: [Face]
     /// What stands on this floor and isn't being moved.
     public let items: [PlacedItem]
+    /// Sockets, switches and pipes. They never stand in the way of furniture.
+    public let connections: [PlacedItem]
     private let outlines: [(room: Room, outline: [PlanPoint])]
 
     public init(_ floor: Floor, _ items: [PlacedItem], without moving: Set<PlacedItem.ID> = []) {
         self.floor = floor
-        self.items = items.filter { $0.floor == floor.id && !$0.isHidden && !moving.contains($0.id) }
+        let own = items.filter { $0.floor == floor.id && !$0.isHidden && !moving.contains($0.id) }
+        self.items = own.furniture
+        connections = own.connections
         outlines = floor.rooms.map { ($0, floor.outline(of: $0, .centerline)) }
         faces = floor.rooms.flatMap { room in
             floor.sides(of: room, .finished).compactMap { side in Self.face(side, of: room, in: floor) }
