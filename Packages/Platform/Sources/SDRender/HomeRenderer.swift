@@ -16,7 +16,7 @@ package final class HomeRenderer {
     private var building: Building?
     private var surfaces: [RoomSurfaces] = []
     /// Around a surface that is chosen.
-    private let frame = ModelEntity()
+    private let frame = Entity()
     private var framed: RoomSurface?
     private var shown: [String: (part: ScenePart, entity: ModelEntity)] = [:]
     private var materials: [String: any RealityKit.Material] = [:]
@@ -88,7 +88,9 @@ package final class HomeRenderer {
         furniture.show(items, in: building, selection: selection)
         if framed != self.framed || building != self.building {
             self.framed = framed
-            frame.model = Self.frame(framed, in: building)
+            // A new entity each time. A model given to one that is in the scene already stayed invisible.
+            frame.children.removeAll()
+            if let model = Self.frame(framed, in: building) { frame.addChild(model) }
         }
         guard building != self.building || surfaces != self.surfaces else { return }
         self.building = building
@@ -112,13 +114,13 @@ package final class HomeRenderer {
         }
     }
 
-    private static func frame(_ surface: RoomSurface?, in building: Building) -> ModelComponent? {
+    private static func frame(_ surface: RoomSurface?, in building: Building) -> ModelEntity? {
         guard let surface,
             let floor = building.floors.first(where: { $0.rooms.contains { $0.id == surface.room } }),
             let room = floor.rooms.first(where: { $0.id == surface.room }),
             let mesh = try? resource(HomeOverlay.frame(surface.place, of: room, in: floor), name: "frame")
         else { return nil }
-        return ModelComponent(
+        return ModelEntity(
             mesh: mesh, materials: [UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)])
     }
 
