@@ -38,7 +38,10 @@ public struct ConnectionPlan: Sendable {
         }
         for item in own.filter({ $0.mount == .wall }).sorted(by: { $0.elevation < $1.elevation }) {
             let root = item.position - item.front * (item.size.z / 2)
-            let centers = (0..<6).map { root + item.front * (radius * (1.5 + 2.2 * Double($0))) }
+            let centers = (0..<6).map { (place: Int) -> PlanPoint in
+                let away: Double = radius * (1.5 + 2.2 * Double(place))
+                return root + item.front * away
+            }
             symbols.append(
                 .init(
                     item: item, center: centers.first(where: isFree) ?? centers[0], root: root,

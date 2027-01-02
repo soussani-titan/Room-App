@@ -92,9 +92,8 @@ public struct ConnectionPlanner {
         if let middle { item.elevation = middle - item.size.y / 2 }
         item = around.settled(item)
         let half = item.size.x / 2
-        let steps = (0...Int(slack / 0.02)).flatMap { step in
-            step == 0 ? [0.0] : [Double(step) * 0.02, Double(-step) * 0.02]
-        }
+        var steps: [Double] = [0]
+        for step in stride(from: 0.02, through: max(slack, 0) + 1e-6, by: 0.02) { steps += [step, -step] }
         for shift in steps {
             let now = place + shift
             guard now - half > face.range.lowerBound + 0.04, now + half < face.range.upperBound - 0.04

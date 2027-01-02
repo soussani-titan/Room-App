@@ -17,19 +17,20 @@ struct ConnectionCheck {
         _ guidance: Guidance? = nil, value: Double? = nil
     ) -> Finding {
         // The thing itself is too small to see on a plan.
-        let marks = items.map { item in
-            let (x, y) = (item.along * max(item.size.x / 2, 0.12), item.front * max(item.size.z, 0.24))
-            let back = item.position - item.front * (item.size.z / 2)
-            return item.mount == .wall
-                ? [back - x, back + x, back + x + y, back - x + y]
-                : [
-                    item.position - x - y / 2, item.position + x - y / 2, item.position + x + y / 2,
-                    item.position - x + y / 2,
-                ]
-        }
+        let marks = items.map(Self.mark)
         return Finding(
             .connection, severity, in: survey.around.room(at: items[0].position), on: survey.floor, items,
             title, text, marks: marks, value: value, guidance)
+    }
+
+    /// A square on the floor, in front of the wall or below the ceiling.
+    private static func mark(_ item: PlacedItem) -> [PlanPoint] {
+        let side: PlanPoint = item.along * max(item.size.x / 2, 0.12)
+        let depth: PlanPoint = item.front * max(item.size.z, 0.24)
+        let back: PlanPoint = item.mount == .wall ? item.front * (item.size.z / 2) : depth / 2
+        let start: PlanPoint = item.position - back
+        let end: PlanPoint = start + depth
+        return [start - side, start + side, end + side, end - side]
     }
 
     private func onOpening(_ item: PlacedItem) -> Finding? {
