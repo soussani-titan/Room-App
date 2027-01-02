@@ -177,7 +177,8 @@ struct ProjectView: View {
                     underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
                     onEdit: { session.commit($0) }, items: session.project.items, itemEditor: $itemEditor,
-                    findings: findings, onEditItems: { session.change($0) })
+                    findings: findings, surfaces: session.project.surfaces,
+                    onEditItems: { session.change($0) })
             } else {
                 DollhouseView(
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
@@ -253,7 +254,8 @@ struct ProjectView: View {
                 }
             case .wall(let id, let wall):
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
-                    WallSheet(floor: floor, room: room, wall: wall)
+                    WallSheet(
+                        floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
             case .designs, .space, .north, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
             }

@@ -54,8 +54,8 @@ final class LightRig {
         return entity
     }
 
-    func show(_ building: Building, _ items: [PlacedItem]) {
-        let home = HomeLight(building, items)
+    func show(_ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces]) {
+        let home = HomeLight(building, items, surfaces)
         guard home != self.home || building != self.building else { return }
         self.home = home
         self.building = building

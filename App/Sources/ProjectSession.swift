@@ -116,8 +116,9 @@ final class ProjectSession {
     func apply(_ edits: [Edit]) { change { edits.forEach(record) } }
 
     private func change(_ make: () -> Void) {
-        let before = project.content
+        let (before, old) = (project.content, project)
         make()
+        if let follow = project.lampsFollowing(old) { record(follow) }
         guard project.content != before else { return }
         undoStack.append(before)
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }

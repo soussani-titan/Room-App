@@ -76,7 +76,19 @@ package final class HomeRenderer {
     func light(_ setting: LightSetting, in room: Room.ID?, at eye: SIMD3<Double>, isSudden: Bool) {
         guard let scene = rig?.light(setting, in: room, at: eye, isSudden: isSudden) else { return }
         furniture.lampsShine = scene.lampsOn
+        stripsShine = scene.lampsOn
         ground.model?.materials = [UnlitMaterial(color: UIColor(scene.colors.ground))]
+    }
+
+    /// Whether LED strips in ceilings are on.
+    private var stripsShine = true {
+        didSet {
+            guard stripsShine != oldValue else { return }
+            for (part, entity) in shown.values {
+                if case .strip = part.role { entity.model?.materials = [material(for: part)] }
+                if case .shine = part.role { entity.isEnabled = stripsShine }
+            }
+        }
     }
 
     func step(_ seconds: Double) { rig?.step(seconds) }
@@ -93,7 +105,7 @@ package final class HomeRenderer {
         _ building: Building, _ items: [PlacedItem], surfaces: [RoomSurfaces],
         selection: Set<PlacedItem.ID> = [], wrong: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
     ) {
-        rig?.show(building, items)
+        rig?.show(building, items, surfaces)
         furniture.show(items, in: building, selection: selection, wrong: wrong)
         if framed != self.framed || building != self.building {
             self.framed = framed
@@ -125,6 +137,10 @@ package final class HomeRenderer {
                 if part.role == .glass {
                     entity.components.set(DynamicLightShadowComponent(castsShadow: false))
                 }
+            }
+            if case .shine = part.role {
+                entity.components.set(DynamicLightShadowComponent(castsShadow: false))
+                entity.isEnabled = stripsShine
             }
             home.addChild(entity)
             shown[part.id] = (part, entity)
@@ -198,6 +214,15 @@ package final class HomeRenderer {
     private func material(for part: ScenePart) -> any RealityKit.Material {
         if let covering = part.covering { return material(for: covering) }
         let role = part.role
+        if case .shine(let tint) = role {
+            return StripLight.material(tint) { [weak self] material in
+                guard let self else { return }
+                for (part, entity) in shown.values where part.role == role {
+                    entity.model?.materials = [material]
+                }
+            }
+        }
+        if case .strip = role, !stripsShine { return Finish(.plastic, 0xf2efe8).rendered }
         let key = "\(role)"
         if let material = materials[key] { return material }
         let material = role.finish.rendered

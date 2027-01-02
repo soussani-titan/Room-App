@@ -41,6 +41,13 @@ struct SurfacesScreen: View {
                         }
                     }
                     if choice.isWall { walls(current) }
+                    if choice == .ceiling {
+                        CeilingForm(
+                            lowered: surfaces.lowered, floor: floor, room: current, below: $below
+                        ) { lowered in
+                            draft.edit(room) { $0.lowered = lowered }
+                        }
+                    }
                     CoveringPicker(
                         covering: surfaces.covering(choice, below: below), place: place, change: cover)
                     amounts
@@ -57,6 +64,7 @@ struct SurfacesScreen: View {
             below = false
         }
         .onChange(of: surfaces.dividedHeight(choice) == nil) { _, isWhole in if isWhole { below = false } }
+        .onChange(of: part.wrappedValue) { below = false }
         .interactiveDismissDisabled(draft.canUndo)
     }
 
@@ -192,15 +200,7 @@ struct SurfacesScreen: View {
     // MARK: Amounts
 
     private var rows: [[SDExport.Table.Cell]] {
-        var project = session.project
-        project.building.floors = [floor]
-        for edit in draft.edits { project.apply(edit, at: .now) }
-        // Sections are rooms with something on them, in the order of the floor.
-        let covered = floor.rooms.filter { !project.surfaces(of: $0.id).isPlain }
-        let sections = Schedules.finishes(project).sections
-        guard covered.count == sections.count, let index = covered.firstIndex(where: { $0.id == room })
-        else { return [] }
-        return sections[index].rows
+        current.map { Schedules.finishes(of: $0, in: floor, surfaces) } ?? []
     }
 
     @ViewBuilder private var amounts: some View {

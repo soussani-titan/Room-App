@@ -25,6 +25,7 @@ public struct PlanCanvas: View {
     @Binding private var itemEditor: ItemEditor
     private let onEditItems: ([PlacedItem]) -> Void
     private let findings: [Finding]
+    private let surfaces: [RoomSurfaces]
 
     @Environment(\.units) private var units
     @State private var viewport = PlanViewport()
@@ -49,7 +50,7 @@ public struct PlanCanvas: View {
     public init(
         floor: Floor, editor: Binding<PlanEditor>, options: Options, underlay: Floor? = nil,
         margins: EdgeInsets, onEdit: @escaping (Floor) -> Void, items: [PlacedItem],
-        itemEditor: Binding<ItemEditor>, findings: [Finding] = [],
+        itemEditor: Binding<ItemEditor>, findings: [Finding] = [], surfaces: [RoomSurfaces] = [],
         onEditItems: @escaping ([PlacedItem]) -> Void
     ) {
         self.floor = floor
@@ -62,14 +63,17 @@ public struct PlanCanvas: View {
         _itemEditor = itemEditor
         self.onEditItems = onEditItems
         self.findings = findings
+        self.surfaces = surfaces
     }
 
-    private var planOptions: FloorPlan.Options {
+    private func planOptions(_ shown: Floor) -> FloorPlan.Options {
         var result = FloorPlan.Options(
             scale: viewport.scale, units: units, finished: options.finished,
             showsDimensions: options.showsDimensions)
         result.underlay = underlay
         result.items = itemEditor.shown(items)
+        // Where there is furniture, there is a design, with its ceilings.
+        if options.showsFurniture { result.lowered = shown.loweredShapes(surfaces) }
         return result
     }
 
@@ -78,7 +82,7 @@ public struct PlanCanvas: View {
     public var body: some View {
         GeometryReader { geometry in
             let shown = editor.preview ?? floor
-            let plan = FloorPlan.drawing(of: shown, planOptions)
+            let plan = FloorPlan.drawing(of: shown, planOptions(shown))
             let marks = editor.marks(in: shown, units: units)
             let itemMarks = itemEditor.marks(for: items, in: shown, scale: viewport.scale, units: units)
             let places = findings.drawing(on: shown.id)
