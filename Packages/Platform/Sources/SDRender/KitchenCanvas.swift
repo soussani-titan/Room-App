@@ -47,13 +47,8 @@ public struct KitchenRow: View {
                 }
             }
         }
-        .aspectRatio(ratio, contentMode: .fit)
-    }
-
-    /// Short rows don't become taller than long ones.
-    private var ratio: Double {
-        let size = KitchenElevation.size(run, style)
-        return max(size.x / max(size.y, 0.1), 1.25)
+        .frontHeight(
+            of: KitchenElevation.size(run, style), margins: KitchenElevation.margins, limits: 90...210)
     }
 
     private func viewport(_ size: CGSize) -> PlanViewport {

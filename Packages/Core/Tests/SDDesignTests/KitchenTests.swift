@@ -2,6 +2,7 @@ import Foundation
 import SDCore
 import SDExport
 import SDParametric
+import SDPlan2D
 import SDSolve
 import Testing
 
@@ -50,6 +51,21 @@ struct KitchenTests {
             ).draw(project.items, facing: view.angle).trimmed
             try PNGWriter.write(width: picture.width, height: picture.height, pixels: picture.pixels)
                 .write(to: folder.appending(path: name + ".png"))
+            for (index, run) in plan.kitchen.runs.enumerated() {
+                // As wide as on an iPhone.
+                let size = KitchenElevation.size(run, kitchen.style)
+                let scale = min(300 / size.x, 210 / size.y)
+                let (leading, trailing) = KitchenElevation.margins
+                let drawing = KitchenElevation.drawing(run, kitchen.style, .init(scale: scale))
+                try SVGWriter.svg(
+                    drawing, scale: scale,
+                    frame: (
+                        [-leading.x / scale, -size.y - leading.y / scale],
+                        [size.x + trailing.x / scale, trailing.y / scale]
+                    )
+                ).write(
+                    to: folder.appending(path: "\(name)-row\(index).svg"), atomically: true, encoding: .utf8)
+            }
             let middle = PlanGeometry.labelPoint(in: floor.outline(of: room, .finished))
             let bounds = try #require(PlanGeometry.bounds(floor.walls.flatMap { [$0.start, $0.end] }))
             let center = (bounds.min + bounds.max) / 2

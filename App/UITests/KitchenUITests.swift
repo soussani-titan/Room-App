@@ -31,11 +31,11 @@ final class KitchenUITests: XCTestCase {
         capture("kitchen-selected")
 
         app.buttons["Layout"].tap()
-        XCTAssertTrue(
-            app.switches["Washing Machine"].waitForExistence(timeout: 10) || app.buttons["Oven"].exists)
-        sleep(1)
+        sleep(2)
         capture("kitchen-layout")
+        // The appliances are below the plan of the room.
         app.swipeUp()
+        XCTAssertTrue(app.switches["Washing Machine"].waitForExistence(timeout: 10))
         sleep(1)
         capture("kitchen-appliances")
 
