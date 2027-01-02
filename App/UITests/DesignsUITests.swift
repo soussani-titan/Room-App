@@ -22,6 +22,8 @@ final class DesignsUITests: XCTestCase {
         sleep(1)
         capture("designs")
         app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Add Furniture"].isHittable, "The name of the design needs too much space")
+        XCTAssertTrue(app.buttons["Rooms"].isHittable)
 
         // The copy loses its sofa.
         app.buttons["Plan"].tap()

@@ -77,7 +77,7 @@ struct ProjectView: View {
                 ProgressView()
             }
         }
-        .designTitle(session) { sheet = .designs }
+        .designTitle(session)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard session == nil else { return }
@@ -614,6 +614,7 @@ extension ProjectView {
                 session?.flush()  // The project's own file comes from what is saved.
                 sheet = .export
             }
+            if let session { DesignPicker(session: session).pickerStyle(.menu) }
             Button("Designs", systemImage: "square.on.square") { sheet = .designs }
             Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
         }

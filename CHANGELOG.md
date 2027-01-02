@@ -15,10 +15,10 @@ Doors and windows as they really look.
 
 Try it both ways.
 
-- **Designs**, in the **...** menu or by tapping the name of your home: keep several ways to furnish it side by side. Copy a design and change the copy, or start empty.
+- **Designs**, in the **...** menu: keep several ways to furnish it side by side. Copy a design and change the copy, or start empty.
 - All designs share the walls. When you correct a wall, it moves in every design, and the furniture goes along.
 - **Compare** shows two designs with their plans, marks every piece that is different, and lists what was added, moved or changed, how much floor stays free, and how many places are too narrow. For the whole floor or one room.
-- Switch between designs with one tap in AR, and from the menu in the walkthrough.
+- Switch between designs in the **...** menu, with one tap in AR, and from the menu in the walkthrough.
 - Exports name the design they show.
 
 ## 0.5.3
