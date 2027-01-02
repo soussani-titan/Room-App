@@ -1,7 +1,2918 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
 
+    },
+    "%@" : {
+
+    },
+    "%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ above the floor" : {
+
+    },
+    "%@ are left below it." : {
+
+    },
+    "%@ doesn't fit the paper at this scale. It will be 1:%@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ doesn't fit the paper at this scale. It will be 1:%2$@."
+          }
+        }
+      }
+    },
+    "%@ from floor to floor. The floor above is opened where people need space for their heads. A builder has to check the structure." : {
+
+    },
+    "%@ × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ × %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, about %lld pieces" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, about %2$lld pieces"
+          }
+        }
+      }
+    },
+    "%@, buy %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, buy %2$@"
+          }
+        }
+      }
+    },
+    "%@: %lld × %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld × %3$@"
+          }
+        }
+      }
+    },
+    "%lld mm" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld°" : {
+
+    },
+    "1. Scan two rooms" : {
+
+    },
+    "2. AR" : {
+
+    },
+    "3. Frame rate" : {
+
+    },
+    "3D" : {
+
+    },
+    "3D Model (GLB)" : {
+
+    },
+    "3D Model (OBJ)" : {
+
+    },
+    "3D Model (USDZ)" : {
+
+    },
+    "3D Web Page" : {
+
+    },
+    "3D and CAD" : {
+
+    },
+    "A light in every room, a switch at every door" : {
+
+    },
+    "A name is optional." : {
+
+    },
+    "A new room covers part of %@ and was left out. To replace %@, scan it again from the plan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A new room covers part of %1$@ and was left out. To replace %2$@, scan it again from the plan."
+          }
+        }
+      }
+    },
+    "A person in front hides the box" : {
+
+    },
+    "A slow look around each room, MP4" : {
+
+    },
+    "A3" : {
+
+    },
+    "A4" : {
+
+    },
+    "About" : {
+
+    },
+    "About %@ left" : {
+
+    },
+    "Above" : {
+
+    },
+    "Above Floor" : {
+
+    },
+    "Above the Worktop" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Balcony" : {
+
+    },
+    "Add Floor Above" : {
+
+    },
+    "Add Floor Below" : {
+
+    },
+    "Add Furniture" : {
+
+    },
+    "Add Furniture to the Plan" : {
+
+    },
+    "Add Room" : {
+
+    },
+    "Add Rooms" : {
+
+    },
+    "Add a Board" : {
+
+    },
+    "Add something from the catalog." : {
+
+    },
+    "Add to Favorites" : {
+
+    },
+    "Add to Home" : {
+
+    },
+    "Added %lld, already here %lld, unreadable %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added %1$lld, already here %2$lld, unreadable %3$lld."
+          }
+        }
+      }
+    },
+    "Adds ^[%lld piece](inflect: true)." : {
+
+    },
+    "After" : {
+
+    },
+    "All" : {
+
+    },
+    "All Rooms" : {
+
+    },
+    "All There" : {
+
+    },
+    "All Walls" : {
+
+    },
+    "All around. Another round from higher up shows the top better" : {
+
+    },
+    "All designs share the walls of your home. When you move a wall, it moves in all of them." : {
+
+    },
+    "All its rooms are deleted too. Undo brings them back." : {
+
+    },
+    "All sizes come from the scan or your drawing. Measure important walls by hand before someone builds to them." : {
+
+    },
+    "Along the Walls" : {
+
+    },
+    "Already There" : {
+
+    },
+    "Already there" : {
+
+    },
+    "An Empty Floor" : {
+
+    },
+    "Another Idea" : {
+
+    },
+    "Another Layout" : {
+
+    },
+    "Another Round" : {
+
+    },
+    "Anthracite" : {
+
+    },
+    "Any" : {
+
+    },
+    "Any Color" : {
+
+    },
+    "Appliances" : {
+
+    },
+    "Appliances and worktop" : {
+
+    },
+    "Areas are estimates. Measure on site before ordering." : {
+
+    },
+    "Arrange for" : {
+
+    },
+    "Automatic" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back Panel" : {
+
+    },
+    "Back Up All Projects" : {
+
+    },
+    "Back Up Now" : {
+
+    },
+    "Back up your projects?" : {
+
+    },
+    "Backs" : {
+
+    },
+    "Backsplash" : {
+
+    },
+    "Backup Restored" : {
+
+    },
+    "Balcony" : {
+
+    },
+    "Basin" : {
+
+    },
+    "Basin Width" : {
+
+    },
+    "Bathroom" : {
+
+    },
+    "Bathtub" : {
+
+    },
+    "Bedrooms, hallways, bathrooms without a window" : {
+
+    },
+    "Beds" : {
+
+    },
+    "Before" : {
+
+    },
+    "Before Going Back" : {
+
+    },
+    "Before Scanning" : {
+
+    },
+    "Before and After" : {
+
+    },
+    "Before: %@" : {
+
+    },
+    "Behind" : {
+
+    },
+    "Behind a TV on the Wall" : {
+
+    },
+    "Below" : {
+
+    },
+    "Beside the Bed" : {
+
+    },
+    "Best" : {
+
+    },
+    "Black" : {
+
+    },
+    "Black Stone" : {
+
+    },
+    "Blue" : {
+
+    },
+    "Both Sides" : {
+
+    },
+    "Brass" : {
+
+    },
+    "Brightness" : {
+
+    },
+    "Bring 3D models from makers' pages or from the web, or scan a piece you own with the camera." : {
+
+    },
+    "Bring 3D models from makers' pages or from the web: USDZ, GLB, OBJ or STL files." : {
+
+    },
+    "Build" : {
+
+    },
+    "Build Up to the Ceiling" : {
+
+    },
+    "Build a Wall Here" : {
+
+    },
+    "Build to Measure" : {
+
+    },
+    "Building the Model…" : {
+
+    },
+    "Building your home" : {
+
+    },
+    "Built-In Furniture" : {
+
+    },
+    "By Room" : {
+
+    },
+    "CAD Plans (DXF)" : {
+
+    },
+    "Cabinet Depth" : {
+
+    },
+    "Cabinets" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Ceiling" : {
+
+    },
+    "Ceiling Height" : {
+
+    },
+    "Centers" : {
+
+    },
+    "Change %@" : {
+
+    },
+    "Change All Walls" : {
+
+    },
+    "Change to Something Else" : {
+
+    },
+    "Change to This" : {
+
+    },
+    "Changes %lld more." : {
+
+    },
+    "Changes %lld more. Each keeps its number of parts." : {
+
+    },
+    "Changes %lld more. Each keeps the way it opens." : {
+
+    },
+    "Changes on this page undo changes to single cabinets." : {
+
+    },
+    "Check This Size" : {
+
+    },
+    "Checking" : {
+
+    },
+    "Choose File" : {
+
+    },
+    "Choose Furniture" : {
+
+    },
+    "Choose This Piece" : {
+
+    },
+    "Choose a File" : {
+
+    },
+    "Choose a room above to look at it." : {
+
+    },
+    "Choose every part yourself" : {
+
+    },
+    "Choose the Best Walls for Me" : {
+
+    },
+    "Clear Filters" : {
+
+    },
+    "Close" : {
+
+    },
+    "Coats of Paint" : {
+
+    },
+    "Color" : {
+
+    },
+    "Color %@" : {
+
+    },
+    "Color %lld" : {
+
+    },
+    "Color Between the Slats" : {
+
+    },
+    "Colors" : {
+
+    },
+    "Colors, Walls and Floor" : {
+
+    },
+    "Column %lld" : {
+
+    },
+    "Columns: %lld" : {
+
+    },
+    "Compare" : {
+
+    },
+    "Compartment" : {
+
+    },
+    "Concrete" : {
+
+    },
+    "Contains logs, test results and device details. No room data or project names." : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue Scan" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy %@" : {
+
+    },
+    "Corner %lld" : {
+
+    },
+    "Cost" : {
+
+    },
+    "Cover" : {
+
+    },
+    "Covering" : {
+
+    },
+    "Cream" : {
+
+    },
+    "Create" : {
+
+    },
+    "Creating…" : {
+
+    },
+    "Cross" : {
+
+    },
+    "Currency" : {
+
+    },
+    "Curtains and Blinds" : {
+
+    },
+    "Curved walls are shown straight." : {
+
+    },
+    "Customize" : {
+
+    },
+    "Day" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@" : {
+
+    },
+    "Delete Model" : {
+
+    },
+    "Delete Now" : {
+
+    },
+    "Delete Photo" : {
+
+    },
+    "Delete Room" : {
+
+    },
+    "Delete all scanned rooms?" : {
+
+    },
+    "Delete and Start Over" : {
+
+    },
+    "Delete this floor?" : {
+
+    },
+    "Delete this model?" : {
+
+    },
+    "Delete this photo?" : {
+
+    },
+    "Delete this project for good?" : {
+
+    },
+    "Deleted %@" : {
+
+    },
+    "Deleted projects stay here for 30 days." : {
+
+    },
+    "Depth" : {
+
+    },
+    "Design" : {
+
+    },
+    "Design Book" : {
+
+    },
+    "Designs" : {
+
+    },
+    "Desks" : {
+
+    },
+    "Developer" : {
+
+    },
+    "Device Lab" : {
+
+    },
+    "Diagnostics" : {
+
+    },
+    "Different Size or Color" : {
+
+    },
+    "Different Walls, Floor or Ceiling" : {
+
+    },
+    "Direction" : {
+
+    },
+    "Discard Changes" : {
+
+    },
+    "Discard your changes?" : {
+
+    },
+    "Dishwasher" : {
+
+    },
+    "Distance to Corner" : {
+
+    },
+    "Distance to the Walls" : {
+
+    },
+    "Divide Room" : {
+
+    },
+    "Document" : {
+
+    },
+    "Does It Fit?" : {
+
+    },
+    "Doesn't Work" : {
+
+    },
+    "Done" : {
+
+    },
+    "Door" : {
+
+    },
+    "Doors" : {
+
+    },
+    "Doors and Windows" : {
+
+    },
+    "Doors and windows are left out. What to buy includes the usual offcuts." : {
+
+    },
+    "Doors or windows that could not be placed: %lld" : {
+
+    },
+    "Drag it along the wall to move it." : {
+
+    },
+    "Drag the arrow to where north is." : {
+
+    },
+    "Drag the box until the whole piece is in it" : {
+
+    },
+    "Drag the wall or its corners to move it. Tap a length to enter what you measured." : {
+
+    },
+    "Draw Balcony" : {
+
+    },
+    "Draw Plan" : {
+
+    },
+    "Draw Room" : {
+
+    },
+    "Drawings (SVG)" : {
+
+    },
+    "Duplicate" : {
+
+    },
+    "Each piece has the size, height and angle the scan saw. Select one to change what it is, or to remove it." : {
+
+    },
+    "Edges of Rooms" : {
+
+    },
+    "Edit Kitchen" : {
+
+    },
+    "Elsewhere" : {
+
+    },
+    "Elsewhere, %@" : {
+
+    },
+    "Every Room" : {
+
+    },
+    "Every cabinet with exact sizes" : {
+
+    },
+    "Everyday Sockets" : {
+
+    },
+    "Everything" : {
+
+    },
+    "Everything Stays Here" : {
+
+    },
+    "Everything fits, every door opens, and there is enough space everywhere." : {
+
+    },
+    "Everything in %@ is there" : {
+
+    },
+    "Everything to buy with prices, as a PDF and a spreadsheet" : {
+
+    },
+    "Export" : {
+
+    },
+    "Extractor Hood" : {
+
+    },
+    "Eye Height: %@" : {
+
+    },
+    "Fair" : {
+
+    },
+    "Favorite" : {
+
+    },
+    "Favorites" : {
+
+    },
+    "Feet and Inches" : {
+
+    },
+    "Files" : {
+
+    },
+    "Files often have the wrong size. Compare it with the maker's page." : {
+
+    },
+    "Fill This Wall From End to End" : {
+
+    },
+    "Filters" : {
+
+    },
+    "Find My Room Again" : {
+
+    },
+    "Find Walls Again" : {
+
+    },
+    "Find the Best Place" : {
+
+    },
+    "Finish" : {
+
+    },
+    "Finish Room" : {
+
+    },
+    "Finished Area" : {
+
+    },
+    "Finished Height" : {
+
+    },
+    "Finished Home" : {
+
+    },
+    "Finished Sizes" : {
+
+    },
+    "Fits in a Space" : {
+
+    },
+    "Fix Black Camera Picture" : {
+
+    },
+    "Flat" : {
+
+    },
+    "Floor" : {
+
+    },
+    "Floor Area" : {
+
+    },
+    "Floor Options" : {
+
+    },
+    "Floor Plans" : {
+
+    },
+    "Floor and Design" : {
+
+    },
+    "Following the light…" : {
+
+    },
+    "For AR, Blender, SketchUp and CAD programs" : {
+
+    },
+    "For Blender, SketchUp and others, with materials" : {
+
+    },
+    "For a Builder" : {
+
+    },
+    "For all coats." : {
+
+    },
+    "For browsers and game engines" : {
+
+    },
+    "For drawing programs, one file per floor" : {
+
+    },
+    "For example: water pipe, 40 cm from the corner" : {
+
+    },
+    "For the Electrician and Plumber" : {
+
+    },
+    "For the Kitchen and Wardrobe Maker" : {
+
+    },
+    "Forest Green" : {
+
+    },
+    "Found: %@" : {
+
+    },
+    "Frame" : {
+
+    },
+    "Framed" : {
+
+    },
+    "Free" : {
+
+    },
+    "Free Floor" : {
+
+    },
+    "Free up some storage and try again." : {
+
+    },
+    "Free-Standing Row" : {
+
+    },
+    "Fridge" : {
+
+    },
+    "From %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "From %1$@ to %2$@."
+          }
+        }
+      }
+    },
+    "From Left Corner" : {
+
+    },
+    "From Right Corner" : {
+
+    },
+    "From floor to floor: the ceiling height below, plus the slab." : {
+
+    },
+    "From the finished corner, seen from the room, to the middle." : {
+
+    },
+    "From the finished floor to the lowest point of the item." : {
+
+    },
+    "From the finished floor to the middle of the frame." : {
+
+    },
+    "From the finished floor to the middle." : {
+
+    },
+    "From the floor as it is now to the ceiling as it is now." : {
+
+    },
+    "From the floor as it is now to the top of the railing." : {
+
+    },
+    "Fronts" : {
+
+    },
+    "Full size in millimetres, one file per floor" : {
+
+    },
+    "Furnish for Me" : {
+
+    },
+    "Furnished Plans" : {
+
+    },
+    "Furniture" : {
+
+    },
+    "Furniture Found" : {
+
+    },
+    "Furniture List" : {
+
+    },
+    "Furniture in the Way" : {
+
+    },
+    "Furniture, paint, tiles, doors and sockets show up here." : {
+
+    },
+    "Get Started" : {
+
+    },
+    "Glass" : {
+
+    },
+    "Glass With Bars" : {
+
+    },
+    "Glazing Bars" : {
+
+    },
+    "Go Back" : {
+
+    },
+    "Go around each room slowly, keeping the walls in view. What was scanned is kept and tried again with Continue Scan. Share Diagnostics in Settings shows what went wrong." : {
+
+    },
+    "Go around the whole room, then tap Finish" : {
+
+    },
+    "Go back to this version?" : {
+
+    },
+    "Go closer" : {
+
+    },
+    "Goes On" : {
+
+    },
+    "Goes back to this version" : {
+
+    },
+    "Good" : {
+
+    },
+    "Good, Not Perfect" : {
+
+    },
+    "Gray" : {
+
+    },
+    "Gray Stone" : {
+
+    },
+    "Green" : {
+
+    },
+    "Grid" : {
+
+    },
+    "Grooved" : {
+
+    },
+    "Group" : {
+
+    },
+    "Half Glass" : {
+
+    },
+    "Handles" : {
+
+    },
+    "Hang on Other Side" : {
+
+    },
+    "Heating and Cooling" : {
+
+    },
+    "Height" : {
+
+    },
+    "Height Above %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Height Above %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Height Above Floor" : {
+
+    },
+    "Height Above Floor Below" : {
+
+    },
+    "Height to Middle" : {
+
+    },
+    "Heights" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide" : {
+
+    },
+    "Hide Behind Real Things" : {
+
+    },
+    "Hide What Is There" : {
+
+    },
+    "Hinges on Other Side" : {
+
+    },
+    "Hold your phone flat and turn until the plan lies the way your home does. Then tap Done." : {
+
+    },
+    "Homes that already have it keep it." : {
+
+    },
+    "Import 3D Model" : {
+
+    },
+    "In Front" : {
+
+    },
+    "In One Pack" : {
+
+    },
+    "In This Room" : {
+
+    },
+    "In the Middle" : {
+
+    },
+    "Include my lab scan" : {
+
+    },
+    "Inside" : {
+
+    },
+    "Island" : {
+
+    },
+    "It can't be taken again once the wall is covered." : {
+
+    },
+    "It fits" : {
+
+    },
+    "It just fits. Measure with a tape to be sure" : {
+
+    },
+    "It stands between two walls. %@ stay free on each side, because walls are never quite straight." : {
+
+    },
+    "Join Both Rooms" : {
+
+    },
+    "Joint Color" : {
+
+    },
+    "Joints" : {
+
+    },
+    "Keep It" : {
+
+    },
+    "Keep Proportions" : {
+
+    },
+    "Keep backups outside the app, for example in Files. Restoring never replaces a project you have." : {
+
+    },
+    "Keep the Furniture I Have" : {
+
+    },
+    "Keep the toilet at the wall with the drain. Moving it is a lot of work." : {
+
+    },
+    "Kind" : {
+
+    },
+    "Kitchen" : {
+
+    },
+    "Kitchen, bathroom and washing machine" : {
+
+    },
+    "Kitchens" : {
+
+    },
+    "Kitchens, bathrooms, built-ins, appliances and locked pieces always stay." : {
+
+    },
+    "L-Shaped" : {
+
+    },
+    "LED Strip" : {
+
+    },
+    "Lamps" : {
+
+    },
+    "Lamps Off" : {
+
+    },
+    "Lamps On" : {
+
+    },
+    "Large" : {
+
+    },
+    "Largest That Fits" : {
+
+    },
+    "Last Modified" : {
+
+    },
+    "Last Project" : {
+
+    },
+    "Layout" : {
+
+    },
+    "Left" : {
+
+    },
+    "Left Sides" : {
+
+    },
+    "Length" : {
+
+    },
+    "Lengths on Plans" : {
+
+    },
+    "Letter" : {
+
+    },
+    "LiDAR mesh" : {
+
+    },
+    "Light" : {
+
+    },
+    "Light Gray" : {
+
+    },
+    "Light Switches" : {
+
+    },
+    "Lights and Switches" : {
+
+    },
+    "Line Between Before and After" : {
+
+    },
+    "Line Up" : {
+
+    },
+    "Line Up With Floor Below" : {
+
+    },
+    "Link" : {
+
+    },
+    "Lists (CSV)" : {
+
+    },
+    "LiveContainer" : {
+
+    },
+    "Lock" : {
+
+    },
+    "Locked" : {
+
+    },
+    "Look" : {
+
+    },
+    "Look Inside" : {
+
+    },
+    "Look around slowly until the phone knows where it is" : {
+
+    },
+    "Look around your home from every side, then design it room by room." : {
+
+    },
+    "Looking at the furniture…" : {
+
+    },
+    "Lowered By" : {
+
+    },
+    "Lowered Part" : {
+
+    },
+    "Main Rooms" : {
+
+    },
+    "Maker" : {
+
+    },
+    "Maker's Page" : {
+
+    },
+    "Makes a new project and starts to scan." : {
+
+    },
+    "Mark Corner" : {
+
+    },
+    "Material" : {
+
+    },
+    "Measure" : {
+
+    },
+    "Measure at a door, without the frame." : {
+
+    },
+    "Measure at a window or the front door." : {
+
+    },
+    "Measure from wall to wall in %@, along the whole side." : {
+
+    },
+    "Measure one long side of each room, tap that wall on the plan and enter the length. The plan is corrected to match." : {
+
+    },
+    "Measure one side with a tape to be sure." : {
+
+    },
+    "Measure the wall at the bottom, in the middle and at the top before you order anything." : {
+
+    },
+    "Measured" : {
+
+    },
+    "Measured Length" : {
+
+    },
+    "Measurements" : {
+
+    },
+    "Medium" : {
+
+    },
+    "Merge Rooms" : {
+
+    },
+    "Merged" : {
+
+    },
+    "Merging" : {
+
+    },
+    "Metres" : {
+
+    },
+    "Mirror Cabinet" : {
+
+    },
+    "Model" : {
+
+    },
+    "More" : {
+
+    },
+    "Most appliances need cabinets %@ deep. New sizes undo changes to single cabinets." : {
+
+    },
+    "Move It" : {
+
+    },
+    "Move Left" : {
+
+    },
+    "Move Right" : {
+
+    },
+    "Move There" : {
+
+    },
+    "Move more slowly" : {
+
+    },
+    "Move the phone around to see the whole spot" : {
+
+    },
+    "Move the phone slowly" : {
+
+    },
+    "Moved" : {
+
+    },
+    "My Model" : {
+
+    },
+    "My Models" : {
+
+    },
+    "N" : {
+
+    },
+    "Name" : {
+
+    },
+    "Navy" : {
+
+    },
+    "Needed" : {
+
+    },
+    "Neutral White" : {
+
+    },
+    "New Design" : {
+
+    },
+    "New Home" : {
+
+    },
+    "New Project" : {
+
+    },
+    "New Room" : {
+
+    },
+    "New Scan" : {
+
+    },
+    "New rooms can't be lined up with the earlier ones. Finish, or start over." : {
+
+    },
+    "Next Room" : {
+
+    },
+    "No Favorites Yet" : {
+
+    },
+    "No Floor Above" : {
+
+    },
+    "No Furniture Yet" : {
+
+    },
+    "No Models of Your Own Yet" : {
+
+    },
+    "No Photos Yet" : {
+
+    },
+    "No Projects Yet" : {
+
+    },
+    "No Rooms Found" : {
+
+    },
+    "No Space Here" : {
+
+    },
+    "No Space for a Kitchen" : {
+
+    },
+    "No Tape Measures Yet" : {
+
+    },
+    "No Walls" : {
+
+    },
+    "No account and no uploads. Deleting the app deletes your projects, so make a backup in Settings now and then." : {
+
+    },
+    "No cabinets fit here. Choose other walls, or make the cabinets less deep." : {
+
+    },
+    "No differences here." : {
+
+    },
+    "No place in this room works on both floors." : {
+
+    },
+    "No rooms yet. Draw them on the plan." : {
+
+    },
+    "No space for: %@." : {
+
+    },
+    "No wall of this room has enough space for it." : {
+
+    },
+    "No walls were found in the last room. Scan it again." : {
+
+    },
+    "None" : {
+
+    },
+    "North" : {
+
+    },
+    "North is taken to be at the top of the plan. Change it with Set North in the plan's menu." : {
+
+    },
+    "Not Ideal" : {
+
+    },
+    "Not Now" : {
+
+    },
+    "Not quite here, but it fits close by" : {
+
+    },
+    "Not scanned yet" : {
+
+    },
+    "Note" : {
+
+    },
+    "Notes" : {
+
+    },
+    "Nothing Added Yet" : {
+
+    },
+    "Nothing Found" : {
+
+    },
+    "Nothing Here" : {
+
+    },
+    "Nothing is missing." : {
+
+    },
+    "Nothing to Buy Yet" : {
+
+    },
+    "Numbers" : {
+
+    },
+    "OK" : {
+
+    },
+    "Oak" : {
+
+    },
+    "Occlusion Test" : {
+
+    },
+    "Off by %@ from the others" : {
+
+    },
+    "On Hinges" : {
+
+    },
+    "On long walls and at the basin" : {
+
+    },
+    "On the Wall" : {
+
+    },
+    "One Gallon Covers" : {
+
+    },
+    "One Liter Covers" : {
+
+    },
+    "One PDF. Hold and drag to change the order." : {
+
+    },
+    "One Side" : {
+
+    },
+    "Only in %@" : {
+
+    },
+    "Only what is missing is added." : {
+
+    },
+    "Open" : {
+
+    },
+    "Open Boundary" : {
+
+    },
+    "Open File" : {
+
+    },
+    "Open Home" : {
+
+    },
+    "Open Last Project" : {
+
+    },
+    "Open Other Way" : {
+
+    },
+    "Open Shop" : {
+
+    },
+    "Open Sides Between Areas" : {
+
+    },
+    "Open Steps" : {
+
+    },
+    "Open a Demo Home" : {
+
+    },
+    "Open, Without a Wall" : {
+
+    },
+    "Opens" : {
+
+    },
+    "Opens in other apps" : {
+
+    },
+    "Opens it to zoom in" : {
+
+    },
+    "Opens on any iPhone and Mac, also in AR" : {
+
+    },
+    "Opens the home you worked on last." : {
+
+    },
+    "Options" : {
+
+    },
+    "Or the floor or the ceiling. Then choose what goes on it." : {
+
+    },
+    "Original Colors" : {
+
+    },
+    "Original Look" : {
+
+    },
+    "Outdoors" : {
+
+    },
+    "Outside wall, %@" : {
+
+    },
+    "Oven" : {
+
+    },
+    "PNG" : {
+
+    },
+    "Page" : {
+
+    },
+    "Paint" : {
+
+    },
+    "Paint, Tiles and Flooring" : {
+
+    },
+    "Panels" : {
+
+    },
+    "Paper" : {
+
+    },
+    "Part" : {
+
+    },
+    "Parts of this room's outline are missing." : {
+
+    },
+    "Parts with too few walls to use: %lld" : {
+
+    },
+    "Parts: %lld" : {
+
+    },
+    "Pattern" : {
+
+    },
+    "Pattern Color" : {
+
+    },
+    "Pause" : {
+
+    },
+    "Paused. Stay close to where you stopped." : {
+
+    },
+    "Peninsula" : {
+
+    },
+    "Phone scans are usually off by a few centimetres. Always measure on site before ordering anything custom-made." : {
+
+    },
+    "Photo" : {
+
+    },
+    "Photo of %@" : {
+
+    },
+    "Photograph pipes and cables before they are covered. Later you see them here, in their place on the finished wall." : {
+
+    },
+    "Photos and Video" : {
+
+    },
+    "Photos of Rooms" : {
+
+    },
+    "Photos of Walls" : {
+
+    },
+    "Photos, a video, a 3D web page and pictures of the plans" : {
+
+    },
+    "Picture Size" : {
+
+    },
+    "Picture of the furniture" : {
+
+    },
+    "Picture of the kitchen" : {
+
+    },
+    "Picture of the stairs" : {
+
+    },
+    "Pictures of Plans" : {
+
+    },
+    "Pieces" : {
+
+    },
+    "Place" : {
+
+    },
+    "Place Again With Corners" : {
+
+    },
+    "Place Box Ahead" : {
+
+    },
+    "Plain walls are hard to follow. Keep a door, window or corner in view." : {
+
+    },
+    "Plan" : {
+
+    },
+    "Plan Bathroom" : {
+
+    },
+    "Plan Kitchen" : {
+
+    },
+    "Plan Options" : {
+
+    },
+    "Plan Sockets and Lights" : {
+
+    },
+    "Plan a Bathroom" : {
+
+    },
+    "Plan a Fitted Kitchen" : {
+
+    },
+    "Plan of %@ with the place of the photo" : {
+
+    },
+    "Planning the Kitchen" : {
+
+    },
+    "Plans, walls, doors, windows, sockets and pipes with all sizes" : {
+
+    },
+    "Plans, walls, rooms and furniture in one PDF" : {
+
+    },
+    "Plaster and tiles on every wall of this room." : {
+
+    },
+    "Plaster or a lowered ceiling." : {
+
+    },
+    "Plinth Height" : {
+
+    },
+    "Point at Corners Instead" : {
+
+    },
+    "Point at a piece of furniture that you can walk around" : {
+
+    },
+    "Point at the corners where walls meet the floor and ceiling" : {
+
+    },
+    "Point at the floor where it stands, and try again" : {
+
+    },
+    "Point at the piece" : {
+
+    },
+    "Point the phone at the floor where it should stand" : {
+
+    },
+    "Poor" : {
+
+    },
+    "Position lost. Point back at where you were." : {
+
+    },
+    "Prepare Diagnostics" : {
+
+    },
+    "Preview" : {
+
+    },
+    "Price" : {
+
+    },
+    "Price per %@" : {
+
+    },
+    "Price per Pack" : {
+
+    },
+    "Probably wrong" : {
+
+    },
+    "Processing" : {
+
+    },
+    "Processing the last room" : {
+
+    },
+    "Projects" : {
+
+    },
+    "Put It Here" : {
+
+    },
+    "Quality" : {
+
+    },
+    "Quick" : {
+
+    },
+    "Radiators, air conditioners, thermostat" : {
+
+    },
+    "Railing" : {
+
+    },
+    "Railing Height" : {
+
+    },
+    "Reading the Model…" : {
+
+    },
+    "Ready to Scan" : {
+
+    },
+    "Recent" : {
+
+    },
+    "Recently Deleted" : {
+
+    },
+    "Redo" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove From Favorites" : {
+
+    },
+    "Remove It" : {
+
+    },
+    "Remove Wall, Keep Both Rooms" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename Design" : {
+
+    },
+    "Rename Floor" : {
+
+    },
+    "Rename Project" : {
+
+    },
+    "Rename Room" : {
+
+    },
+    "Rename or change the room type" : {
+
+    },
+    "Repeats Every" : {
+
+    },
+    "Replace Earlier Ones" : {
+
+    },
+    "Rest" : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restore From Backup" : {
+
+    },
+    "Right" : {
+
+    },
+    "Right Sides" : {
+
+    },
+    "Room" : {
+
+    },
+    "Room %lld" : {
+
+    },
+    "Room Type" : {
+
+    },
+    "RoomPlan" : {
+
+    },
+    "Rooms" : {
+
+    },
+    "Rooms left out because their walls don't meet the others: %lld" : {
+
+    },
+    "Rooms with a side where no wall was found: %lld" : {
+
+    },
+    "Rooms, doors, windows and furniture for Excel or Numbers" : {
+
+    },
+    "Sage" : {
+
+    },
+    "Same as the Other Walls" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save Answers" : {
+
+    },
+    "Save Backup" : {
+
+    },
+    "Save This Version" : {
+
+    },
+    "Save as a New Design" : {
+
+    },
+    "Saved Version" : {
+
+    },
+    "Saved Versions" : {
+
+    },
+    "Saving the pictures" : {
+
+    },
+    "Scale" : {
+
+    },
+    "Scan Again" : {
+
+    },
+    "Scan Complete" : {
+
+    },
+    "Scan Home" : {
+
+    },
+    "Scan Quality" : {
+
+    },
+    "Scan Test" : {
+
+    },
+    "Scan Your Own Piece" : {
+
+    },
+    "Scan your home, or open a demo home to look around." : {
+
+    },
+    "Scanning" : {
+
+    },
+    "Scanning %@ again" : {
+
+    },
+    "Scanning Needs LiDAR" : {
+
+    },
+    "Scanning stopped unexpectedly. Finished rooms are saved." : {
+
+    },
+    "Screed, insulation and flooring." : {
+
+    },
+    "See From %@" : {
+
+    },
+    "Select %@" : {
+
+    },
+    "Select More" : {
+
+    },
+    "Separate Top" : {
+
+    },
+    "Set First Point" : {
+
+    },
+    "Set North" : {
+
+    },
+    "Set Second Point" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Shape" : {
+
+    },
+    "Share" : {
+
+    },
+    "Share Diagnostics" : {
+
+    },
+    "Share Project File" : {
+
+    },
+    "Share a Preview" : {
+
+    },
+    "Shelves wider than %@ bend under load." : {
+
+    },
+    "Shopping List" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show Developer Menu" : {
+
+    },
+    "Show Doors" : {
+
+    },
+    "Show Floor Below" : {
+
+    },
+    "Show Furniture" : {
+
+    },
+    "Show Lengths" : {
+
+    },
+    "Show Sockets and Pipes" : {
+
+    },
+    "Show Speed and Memory" : {
+
+    },
+    "Show on Plan and in 3D" : {
+
+    },
+    "Shower" : {
+
+    },
+    "Shows the file" : {
+
+    },
+    "Shows what fits, turned either way." : {
+
+    },
+    "Sideways" : {
+
+    },
+    "Sill Board Inside" : {
+
+    },
+    "Size" : {
+
+    },
+    "Size and Place" : {
+
+    },
+    "Size as published by %@. The shape is our own drawing, not the maker's model. Check the maker's page before you buy." : {
+
+    },
+    "Sizes" : {
+
+    },
+    "Sizes are estimates. Measure before you order anything." : {
+
+    },
+    "Slide Other Way" : {
+
+    },
+    "Sliding" : {
+
+    },
+    "Slightly Left" : {
+
+    },
+    "Slightly Right" : {
+
+    },
+    "Small" : {
+
+    },
+    "Smoke Alarms and Fans" : {
+
+    },
+    "Sockets" : {
+
+    },
+    "Sockets & Pipes" : {
+
+    },
+    "Sockets and Lights" : {
+
+    },
+    "Sockets and a switch on both sides" : {
+
+    },
+    "Sockets and network" : {
+
+    },
+    "Sockets, Lights and Pipes" : {
+
+    },
+    "Sockets, lights and pipes on plans, on walls and as a list" : {
+
+    },
+    "Sockets, network and antenna" : {
+
+    },
+    "Sofa, oak, Samsung" : {
+
+    },
+    "Some rooms overlap, so their walls may be out of place." : {
+
+    },
+    "Some walls of this room weren't seen clearly." : {
+
+    },
+    "Something Else" : {
+
+    },
+    "Something is in the way" : {
+
+    },
+    "Something went wrong" : {
+
+    },
+    "Sort" : {
+
+    },
+    "Space Above Worktop" : {
+
+    },
+    "Space Between" : {
+
+    },
+    "Space Check" : {
+
+    },
+    "Space Evenly" : {
+
+    },
+    "Space to Walls" : {
+
+    },
+    "SpaceDraft Project" : {
+
+    },
+    "SpaceDraft can't read this file." : {
+
+    },
+    "Split in Two" : {
+
+    },
+    "Spreadsheet (XLSX)" : {
+
+    },
+    "Square" : {
+
+    },
+    "Stainless Steel" : {
+
+    },
+    "Stairs" : {
+
+    },
+    "Stairs need a floor to lead to. Add or scan the floor above first." : {
+
+    },
+    "Standing" : {
+
+    },
+    "Stands on" : {
+
+    },
+    "Start" : {
+
+    },
+    "Start Empty" : {
+
+    },
+    "Start New Scan" : {
+
+    },
+    "Start Over" : {
+
+    },
+    "Start Room %lld" : {
+
+    },
+    "Start Room 1" : {
+
+    },
+    "Start With" : {
+
+    },
+    "Start a New Room at Doorways" : {
+
+    },
+    "Starting the camera" : {
+
+    },
+    "Step Depth" : {
+
+    },
+    "Step back a little" : {
+
+    },
+    "Steps" : {
+
+    },
+    "Steps Below the Landing" : {
+
+    },
+    "Steps When Moving" : {
+
+    },
+    "Still to Be Added" : {
+
+    },
+    "Still to Pay" : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop Compass" : {
+
+    },
+    "Stop scanning?" : {
+
+    },
+    "Storage" : {
+
+    },
+    "Storage is full. New rooms aren't saved." : {
+
+    },
+    "Straight" : {
+
+    },
+    "Straighten Walls" : {
+
+    },
+    "Style" : {
+
+    },
+    "Suggest for" : {
+
+    },
+    "Suggestions from usual practice, to go through with your electrician and plumber. They know the rules where you live. Lock what is agreed, and it stays where it is." : {
+
+    },
+    "Surface" : {
+
+    },
+    "Swap Left and Right" : {
+
+    },
+    "TV" : {
+
+    },
+    "Take Photo" : {
+
+    },
+    "Take a Photo" : {
+
+    },
+    "Taken From" : {
+
+    },
+    "Tall Cabinet" : {
+
+    },
+    "Tap View in Your Home, and choose Photos of Walls in the menu there. Photograph pipes and cables before they are covered: later the camera shows them in their place on the finished wall." : {
+
+    },
+    "Tap a Wall" : {
+
+    },
+    "Tap a cabinet to change it." : {
+
+    },
+    "Tap a compartment to change it." : {
+
+    },
+    "Tap a wall in the picture to change only that one." : {
+
+    },
+    "Tap more furniture to select it too." : {
+
+    },
+    "Tap the heart on something you like." : {
+
+    },
+    "Tape Measures" : {
+
+    },
+    "Tape measures removed because their wall is gone: %lld" : {
+
+    },
+    "Terracotta" : {
+
+    },
+    "That Didn't Work" : {
+
+    },
+    "That photo didn't work. Try again." : {
+
+    },
+    "The Same Outer Walls" : {
+
+    },
+    "The app also saves a version before rooms are scanned again." : {
+
+    },
+    "The camera could not take the pictures. Close other apps and try again." : {
+
+    },
+    "The can says how much it covers. Bare plaster drinks more, and needs a primer first." : {
+
+    },
+    "The compass is unsure. Move away from metal, or wave the phone in a figure of eight." : {
+
+    },
+    "The export could not be created." : {
+
+    },
+    "The file will contain the layout of your home. Don't post it publicly." : {
+
+    },
+    "The furniture you have now stays in %@." : {
+
+    },
+    "The last room could not be processed: %@" : {
+
+    },
+    "The last room was too short to keep. Stay for at least 5 seconds." : {
+
+    },
+    "The model" : {
+
+    },
+    "The phone is getting hot. Take a break after this room." : {
+
+    },
+    "The phone is too hot. Let it cool down, then continue." : {
+
+    },
+    "The phone is too hot. Let it cool down." : {
+
+    },
+    "The phone lost its position while scanning this room." : {
+
+    },
+    "The phone lost its position. Go back to a finished room, then continue." : {
+
+    },
+    "The phone lost its position. Try again with more light, and move slowly." : {
+
+    },
+    "The pictures don't fit together. Glass, mirrors and plain shiny surfaces often don't work. Try again with more light and more pictures." : {
+
+    },
+    "The plan says %@. Check the number before saving." : {
+
+    },
+    "The room has changed, so the kitchen was planned again." : {
+
+    },
+    "The room you are scanning now is lost. Finished rooms are kept." : {
+
+    },
+    "The same lists as plain text" : {
+
+    },
+    "The sample could not be written." : {
+
+    },
+    "The scan was interrupted. Finished rooms are saved." : {
+
+    },
+    "The version could not be saved. Free up some storage." : {
+
+    },
+    "The whole plan was slightly too small or too large. That was corrected too." : {
+
+    },
+    "The whole project, to open on another phone" : {
+
+    },
+    "There is no shape in this file." : {
+
+    },
+    "There is not enough free space on the phone for the pictures." : {
+
+    },
+    "There is only space for a width of %@." : {
+
+    },
+    "These lengths can't all be right at once. Check the marked ones, or measure again." : {
+
+    },
+    "They are only on this phone. Deleting the app deletes them too." : {
+
+    },
+    "They don't fit where they are now." : {
+
+    },
+    "They fit here, on both floors." : {
+
+    },
+    "Thickness" : {
+
+    },
+    "This can't be undone." : {
+
+    },
+    "This can't be undone. The new scan replaces your plan." : {
+
+    },
+    "This changes %@. Undo brings it back." : {
+
+    },
+    "This file is compressed in a way SpaceDraft can't read. Look for another download of it." : {
+
+    },
+    "This iPhone has no LiDAR sensor. You can draw your home instead." : {
+
+    },
+    "This is advice for comfort, not a building code. Sizes come from a scan." : {
+
+    },
+    "This isn't in your home any more." : {
+
+    },
+    "This kind of file comes in several parts. Look for the same model as GLB or USDZ." : {
+
+    },
+    "This model has too many details for a phone. Look for a simpler one." : {
+
+    },
+    "This phone" : {
+
+    },
+    "This removes the %lld that are there. Locked ones stay." : {
+
+    },
+    "This room is taking long. Finish it soon for the best accuracy." : {
+
+    },
+    "This room is too large for one scan. Continue with the rest of it." : {
+
+    },
+    "This room: %@" : {
+
+    },
+    "This stands in the same place: %@." : {
+
+    },
+    "This takes a few minutes. Keep the app open." : {
+
+    },
+    "This takes the place of the toilet, basin, shower, tub, mirror and towel radiator in this room. Locked pieces and everything else stay." : {
+
+    },
+    "This version could not be read." : {
+
+    },
+    "Tight" : {
+
+    },
+    "Tight Places" : {
+
+    },
+    "Time of Day" : {
+
+    },
+    "Tip Over" : {
+
+    },
+    "To Wall %@" : {
+
+    },
+    "To turn and walk through in any browser on a computer, offline" : {
+
+    },
+    "Toilet" : {
+
+    },
+    "Toilet Wall" : {
+
+    },
+    "Too dark. Turn on a light" : {
+
+    },
+    "Too deep. There are only %@" : {
+
+    },
+    "Too high. There are only %@" : {
+
+    },
+    "Too wide. There are only %@" : {
+
+    },
+    "Total" : {
+
+    },
+    "Towel Radiator" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Try Another Way" : {
+
+    },
+    "Try another shape or fewer steps, or add them and move them yourself. Space Check says what is in the way." : {
+
+    },
+    "Try another word, or fewer filters." : {
+
+    },
+    "Turn" : {
+
+    },
+    "Turn Left" : {
+
+    },
+    "Turn Right" : {
+
+    },
+    "Turn a Little" : {
+
+    },
+    "Turn it until it stands upright and its front looks at you." : {
+
+    },
+    "Turn on the lights and open the inside doors. On bare walls, a few strips of tape help the phone keep its position." : {
+
+    },
+    "Turned" : {
+
+    },
+    "Two Leaves" : {
+
+    },
+    "Two Parts" : {
+
+    },
+    "Type" : {
+
+    },
+    "U-Shaped" : {
+
+    },
+    "USDZ, GLB, OBJ or STL. The model stays on this phone." : {
+
+    },
+    "Undo" : {
+
+    },
+    "Undo Corner" : {
+
+    },
+    "Undo Last Corner" : {
+
+    },
+    "Ungroup" : {
+
+    },
+    "Units" : {
+
+    },
+    "Unlock" : {
+
+    },
+    "Update" : {
+
+    },
+    "Upright" : {
+
+    },
+    "Use Compass" : {
+
+    },
+    "Use for All Inside Doors" : {
+
+    },
+    "Use for All Outside Doors" : {
+
+    },
+    "Use for All Passages" : {
+
+    },
+    "Use for All Windows" : {
+
+    },
+    "Varies" : {
+
+    },
+    "Version" : {
+
+    },
+    "Versions" : {
+
+    },
+    "Video Tour" : {
+
+    },
+    "View" : {
+
+    },
+    "View Options" : {
+
+    },
+    "View in Your Home" : {
+
+    },
+    "Walk Through" : {
+
+    },
+    "Walk around it slowly. %lld pictures" : {
+
+    },
+    "Walk to the next room when this one is complete" : {
+
+    },
+    "Walking Through" : {
+
+    },
+    "Wall" : {
+
+    },
+    "Wall Cabinet Depth" : {
+
+    },
+    "Wall Cabinet Height" : {
+
+    },
+    "Wall Cabinets" : {
+
+    },
+    "Wall Thickness" : {
+
+    },
+    "Wall between %@ and %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Wall between %1$@ and %2$@"
+          }
+        }
+      }
+    },
+    "Wall to the Left" : {
+
+    },
+    "Wall to the Right" : {
+
+    },
+    "Wall, %@" : {
+
+    },
+    "Walls" : {
+
+    },
+    "Walls From Inside" : {
+
+    },
+    "Walls and Floors" : {
+
+    },
+    "Walls or furniture hide the box" : {
+
+    },
+    "Walls, Room by Room" : {
+
+    },
+    "Walnut" : {
+
+    },
+    "Warm White" : {
+
+    },
+    "Washing Machine" : {
+
+    },
+    "Water and Drains" : {
+
+    },
+    "What you add to your home shows up here." : {
+
+    },
+    "When this is off, tap Next Room each time you enter another room." : {
+
+    },
+    "Where" : {
+
+    },
+    "Where It Fits Best" : {
+
+    },
+    "Where the Numbers Come From" : {
+
+    },
+    "Where you measured, the plan was off by about %@. Expect about the same everywhere else." : {
+
+    },
+    "White" : {
+
+    },
+    "White Stone" : {
+
+    },
+    "Whole Floor" : {
+
+    },
+    "Wide" : {
+
+    },
+    "Width" : {
+
+    },
+    "Window" : {
+
+    },
+    "With Drawers" : {
+
+    },
+    "With a Wall" : {
+
+    },
+    "With real light and shadows. Takes a few minutes" : {
+
+    },
+    "With the usual offcuts." : {
+
+    },
+    "Worktop" : {
+
+    },
+    "Worktop Height" : {
+
+    },
+    "Worktop Thickness" : {
+
+    },
+    "Worth Checking" : {
+
+    },
+    "Worth Knowing" : {
+
+    },
+    "Yes, They Fit" : {
+
+    },
+    "You can change the size after adding it." : {
+
+    },
+    "Your Home in 3D" : {
+
+    },
+    "Your Own Size" : {
+
+    },
+    "Your Piece" : {
+
+    },
+    "Your home as it is now is saved as a version first." : {
+
+    },
+    "^[%lld door](inflect: true)" : {
+
+    },
+    "^[%lld hidden item](inflect: true) left out." : {
+
+    },
+    "^[%lld item](inflect: true)" : {
+
+    },
+    "^[%lld item](inflect: true) from a newer version of the app, shown as plain boxes." : {
+
+    },
+    "^[%lld item](inflect: true) outside of all rooms." : {
+
+    },
+    "^[%lld pack](inflect: true) to buy." : {
+
+    },
+    "^[%lld page](inflect: true)" : {
+
+    },
+    "^[%lld part](inflect: true)" : {
+
+    },
+    "^[%lld photo](inflect: true) in this room. Newer ones are in front." : {
+
+    },
+    "^[%lld piece](inflect: true) of furniture" : {
+
+    },
+    "^[%lld project](inflect: true) could not be read. The files were kept." : {
+
+    },
+    "^[%lld room](inflect: true) done" : {
+
+    },
+    "^[%lld room](inflect: true), %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld room](inflect: true), %2$@"
+          }
+        }
+      }
+    },
+    "^[%lld suggestion](inflect: true)" : {
+
+    },
+    "^[%lld thing](inflect: true) on the shopping list without a price." : {
+
+    },
+    "^[%lld thing](inflect: true) without a price. Tap one to enter it." : {
+
+    },
+    "^[%lld wall](inflect: true)" : {
+
+    },
+    "^[%lld window](inflect: true)" : {
+
+    },
+    "another room" : {
+
+    },
+    "bathtub" : {
+
+    },
+    "bed" : {
+
+    },
+    "cabinet" : {
+
+    },
+    "chair" : {
+
+    },
+    "dishwasher" : {
+
+    },
+    "fireplace" : {
+
+    },
+    "fridge" : {
+
+    },
+    "iOS" : {
+
+    },
+    "oven" : {
+
+    },
+    "piano" : {
+
+    },
+    "sink" : {
+
+    },
+    "sofa" : {
+
+    },
+    "stairs" : {
+
+    },
+    "stove" : {
+
+    },
+    "table" : {
+
+    },
+    "toilet" : {
+
+    },
+    "washing machine" : {
+
+    }
   },
   "version" : "1.0"
 }
