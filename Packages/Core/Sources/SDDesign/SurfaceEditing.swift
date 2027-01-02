@@ -74,6 +74,55 @@ extension RoomSurfaces {
     }
 }
 
+/// Coverings being chosen, with their own history until they are saved.
+public struct SurfacesDraft: Sendable, Equatable {
+    private let start: [RoomSurfaces]
+    public private(set) var all: [RoomSurfaces]
+    private var history: [[RoomSurfaces]] = []
+    private var topic: String?
+
+    public init(_ project: Project) {
+        start = project.surfaces
+        all = project.surfaces
+    }
+
+    public func surfaces(of room: Room.ID) -> RoomSurfaces {
+        all.first { $0.id == room } ?? RoomSurfaces(id: room)
+    }
+
+    /// - Parameter topic: changes about the same thing in a row are undone together, such as all those
+    ///   that come while a colour is being mixed.
+    public mutating func edit(
+        _ room: Room.ID, about topic: String? = nil, _ change: (inout RoomSurfaces) -> Void
+    ) {
+        let old = surfaces(of: room)
+        var new = old
+        change(&new)
+        guard new != old else { return }
+        if topic == nil || topic != self.topic { history.append(all) }
+        self.topic = topic
+        all.removeAll { $0.id == room }
+        if !new.isPlain { all.append(new) }
+    }
+
+    public var canUndo: Bool { !history.isEmpty }
+
+    public mutating func undo() {
+        if let last = history.popLast() { all = last }
+        topic = nil
+    }
+
+    /// What brings the home from where it was to this.
+    public var edits: [Edit] {
+        let rooms = (start + all).map(\.id)
+        return rooms.indices.filter { rooms.firstIndex(of: rooms[$0]) == $0 }.map { rooms[$0] }.compactMap {
+            id in
+            let new = all.first { $0.id == id }
+            return new == start.first { $0.id == id } ? nil : .setSurfaces(id, new)
+        }
+    }
+}
+
 extension Project {
     /// What keeps the coverings of every design where they were after the home changed: rooms that were
     /// divided look alike, and so do both parts of a wall that was cut.
@@ -143,4 +192,9 @@ extension Project {
         }
         return result
     }
+}
+
+extension Floor {
+    /// Where to start when nobody chose a room.
+    public var largestRoom: Room.ID? { rooms.max { area(of: $0) < area(of: $1) }?.id }
 }

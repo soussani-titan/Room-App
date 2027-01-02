@@ -90,3 +90,26 @@ struct LengthSheet: View {
         dismiss()
     }
 }
+
+/// A length to tap and change.
+struct LengthRow: View {
+    let title: LocalizedStringKey
+    let value: Double
+    let range: ClosedRange<Double>
+    @Binding var request: LengthRequest?
+    let save: (Double) -> Void
+    @Environment(\.units) private var units
+
+    var body: some View {
+        Button {
+            request = .init(
+                title: title,
+                message:
+                    "From \(units.smallLength(range.lowerBound)) to \(units.smallLength(range.upperBound)).",
+                current: value, scale: .small, save: save)
+        } label: {
+            LabeledContent(title, value: units.smallLength(value))
+        }
+        .tint(.primary)
+    }
+}

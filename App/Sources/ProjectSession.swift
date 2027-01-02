@@ -99,12 +99,14 @@ final class ProjectSession {
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
-    /// Makes one change. Furniture stays with the walls it stands against.
+    /// Makes one change. Furniture and coverings stay with their walls.
     func apply(_ edit: Edit) {
         let old = project.building
         change {
             record(edit)
-            if project.building != old, let follow = project.furnitureFollowing(old) { record(follow) }
+            guard project.building != old else { return }
+            if let follow = project.furnitureFollowing(old) { record(follow) }
+            project.surfacesFollowing(old).forEach(record)
         }
     }
 
@@ -133,6 +135,10 @@ final class ProjectSession {
     }
 
     func floor(_ id: Floor.ID) -> Floor? { project.building.floors.first { $0.id == id } }
+
+    func floor(with room: Room.ID) -> Floor? {
+        project.building.floors.first { $0.rooms.contains { $0.id == room } }
+    }
 
     /// Saves a changed floor, and says so when the change made a tape measure useless.
     func commit(_ floor: Floor) {

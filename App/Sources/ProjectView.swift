@@ -54,6 +54,7 @@ struct ProjectView: View {
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
         case cabinet(PlacedItem.ID)
+        case surfaces(Room.ID)
         var id: String { "\(self)" }
     }
 
@@ -93,7 +94,8 @@ struct ProjectView: View {
         .fullScreenCover(isPresented: $isWalking) {
             if let session {
                 WalkScreen(
-                    building: session.project.building, items: session.project.items, floor: visibleFloor)
+                    building: session.project.building, items: session.project.items,
+                    surfaces: session.project.surfaces, floor: visibleFloor)
             }
         }
         .fullScreenCover(item: $augmented) { floor in
@@ -168,8 +170,9 @@ struct ProjectView: View {
                     onEditItems: { session.change($0) })
             } else {
                 DollhouseView(
-                    building: building, items: session.project.items, visibleFloor: visibleFloor,
-                    editor: $itemEditor, ruler: ruler == nil ? nil : Binding($ruler),
+                    building: building, items: session.project.items, surfaces: session.project.surfaces,
+                    visibleFloor: visibleFloor, editor: $itemEditor,
+                    ruler: ruler == nil ? nil : Binding($ruler),
                     onEdit: { session.change($0) })
             }
         }
@@ -230,20 +233,31 @@ struct ProjectView: View {
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
-            case .kitchen(let room, let id): kitchenScreen(session, room, id)
-            case .builtIn(let kind, let room):
-                if let floor = building.floors.first(where: { $0.rooms.contains { $0.id == room } }) {
-                    BuiltInScreen(
-                        session: session, floor: floor, start: .new(kind), room: room, onDone: select)
-                }
-            case .cabinet(let id):
-                if let item = session.items([id]).first, let floor = session.floor(item.floor),
-                    let room = floor.room(at: item.position)
-                {
-                    BuiltInScreen(
-                        session: session, floor: floor, start: .change(item), room: room.id, onDone: select)
-                }
+            case .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
             }
+        }
+    }
+
+    /// Full screens that plan something big.
+    @ViewBuilder private func planner(_ sheet: Sheet, _ session: ProjectSession) -> some View {
+        switch sheet {
+        case .kitchen(let room, let id): kitchenScreen(session, room, id)
+        case .builtIn(let kind, let room):
+            if let floor = session.floor(with: room) {
+                BuiltInScreen(session: session, floor: floor, start: .new(kind), room: room, onDone: select)
+            }
+        case .cabinet(let id):
+            if let item = session.items([id]).first, let floor = session.floor(item.floor),
+                let room = floor.room(at: item.position)
+            {
+                BuiltInScreen(
+                    session: session, floor: floor, start: .change(item), room: room.id, onDone: select)
+            }
+        case .surfaces(let room):
+            if let floor = session.floor(with: room) {
+                SurfacesScreen(session: session, floor: floor, room: room)
+            }
+        default: EmptyView()
         }
     }
 
@@ -330,7 +344,7 @@ struct ProjectView: View {
                 if editor.preview == nil {  // Out of the way while something is being dragged.
                     PlanCard(
                         session: session, floor: floor, editor: $editor, onRescan: rescan,
-                        onShowWall: { sheet = .wall($0, $1) }
+                        onShowWall: { sheet = .wall($0, $1) }, onSurfaces: { sheet = .surfaces($0) }
                     )
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.height
@@ -506,6 +520,11 @@ extension ProjectView {
 
     private func furnitureMenu(_ session: ProjectSession) -> some View {
         Section {
+            Button("Walls and Floors", systemImage: "paintbrush") {
+                let floor = planFloor(session.project.building)
+                if let room = chosenRoom(session) ?? floor?.largestRoom { sheet = .surfaces(room) }
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Plan Kitchen", systemImage: "cooktop") {
                 planKitchen(session, in: chosenRoom(session))
             }
@@ -549,7 +568,7 @@ extension ProjectView {
     @ViewBuilder private func kitchenScreen(
         _ session: ProjectSession, _ room: Room.ID, _ id: Kitchen.ID?
     ) -> some View {
-        if let floor = session.project.building.floors.first(where: { $0.rooms.contains { $0.id == room } }) {
+        if let floor = session.floor(with: room) {
             KitchenScreen(
                 session: session, floor: floor, room: room,
                 kitchen: session.project.kitchens.first { $0.id == id }

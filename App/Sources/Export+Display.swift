@@ -42,6 +42,7 @@ extension ExportPlan.Part {
         case .rooms: "Rooms"
         case .elevations: "Walls, Room by Room"
         case .openings: "Doors and Windows"
+        case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
@@ -69,7 +70,7 @@ extension ExportPlan.Part {
         case .workbook: "Rooms, doors, windows and furniture for Excel or Numbers"
         case .csv: "The same lists as plain text"
         case .project: "The whole project, to open on another phone"
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture,
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
             .kitchens, .builtIns:
             ""
         }

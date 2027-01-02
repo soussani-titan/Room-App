@@ -120,3 +120,24 @@ private func makeProject() throws -> Project {
     #expect(abs(area(tiled, 4) + area(painted, 4) - all) < 1e-6)
     #expect(painted[5] == .none)
 }
+
+@Test func theDraftUndoesAndSaves() throws {
+    var project = try makeProject()
+    let room = project.building.floors[0].rooms[0].id
+    var draft = SurfacesDraft(project)
+    draft.edit(room) { $0.cover(.floor, with: tiles) }
+    for shade in [0x100000, 0x200000, 0x300000] as [UInt32] {
+        draft.edit(room, about: "walls") { $0.cover(.allWalls, with: Covering(.paint, shade)) }
+    }
+    #expect(draft.surfaces(of: room).walls.upper?.tint == Tint(0x300000))
+    draft.undo()
+    #expect(draft.surfaces(of: room).walls.isPlain && draft.surfaces(of: room).floor == tiles)
+    #expect(draft.edits.count == 1)
+    for edit in draft.edits { project.apply(edit, at: .now) }
+    #expect(project.surfaces(of: room).floor == tiles)
+    var again = SurfacesDraft(project)
+    #expect(again.edits.isEmpty)
+    again.edit(room) { $0.cover(.floor, with: nil) }
+    for edit in again.edits { project.apply(edit, at: .now) }
+    #expect(project.surfaces.isEmpty)
+}

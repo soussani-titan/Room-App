@@ -33,8 +33,11 @@ final class DesignOverlay {
         root.isEnabled = false
     }
 
-    func show(_ floor: Floor, _ items: [PlacedItem], _ look: RealityLook, selection: Set<PlacedItem.ID>) {
-        home.show(Building(floors: [floor]), items, selection: selection)
+    func show(
+        _ floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces], _ look: RealityLook,
+        selection: Set<PlacedItem.ID>
+    ) {
+        home.show(Building(floors: [floor]), items, surfaces: surfaces, selection: selection)
         home.showsShell = look == .finished
         home.showsFurniture = look != .edges
         bareWalls.isEnabled = hidesOtherRooms && look == .furniture

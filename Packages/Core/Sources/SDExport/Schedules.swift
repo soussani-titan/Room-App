@@ -71,7 +71,7 @@ public enum Schedules {
     /// What to paint, tile and lay in each room, and how much to order.
     public static func finishes(_ project: Project) -> Table {
         var table = Table(
-            title: "Paint, Tiles and Floors",
+            title: "Paint, Tiles and Flooring",
             columns: [
                 .init("Surface", width: 1.1), .init("Material", width: 2.2), .init("Piece length", .length),
                 .init("Piece width", .length), .init("Area", .area), .init("With waste", .area),

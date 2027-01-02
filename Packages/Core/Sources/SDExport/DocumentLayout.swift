@@ -63,7 +63,7 @@ public struct DocumentLayout {
         case .elevations: "Walls, Room by Room"
         case .rooms: "Rooms"
         case .openings: "Doors and Windows"
-        case .finishes: "Paint, Tiles and Floors"
+        case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"

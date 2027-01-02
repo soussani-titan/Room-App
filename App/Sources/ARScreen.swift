@@ -34,7 +34,8 @@ struct ARScreen: View {
     var body: some View {
         if let floor = session.floor(floorID) {
             ARDesignView(
-                controller: controller, floor: floor, items: session.project.items, look: look,
+                controller: controller, floor: floor, items: session.project.items,
+                surfaces: session.project.surfaces, look: look,
                 editor: $editor, onEdit: { session.change($0) }
             )
             .ignoresSafeArea()

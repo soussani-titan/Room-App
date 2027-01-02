@@ -13,6 +13,8 @@ struct PlanCard: View {
     let onRescan: ((Room) -> Void)?
     /// Shows a room's walls from inside, starting with one of them.
     let onShowWall: (Room.ID, Wall.ID?) -> Void
+    /// Changes what the walls, floor and ceiling are covered with.
+    let onSurfaces: (Room.ID) -> Void
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var isRenaming = false
@@ -108,6 +110,7 @@ struct PlanCard: View {
             row("Finished Height", units.length(room.finishedHeight))
         }
         row("Walls From Inside", "") { onShowWall(room.id, nil) }
+        row("Paint, Tiles and Flooring", "") { onSurfaces(room.id) }
         if let quality = session.scanQuality[room.id] { row("Scan Quality", quality.title) }
         Divider().padding(.vertical, 6)
         Text("Still to Be Added").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)

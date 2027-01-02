@@ -9,18 +9,21 @@ public struct ARDesignView: View {
     private let controller: ARController
     private let floor: Floor
     private let items: [PlacedItem]
+    private let surfaces: [RoomSurfaces]
     private let look: RealityLook
     @Binding private var editor: ItemEditor
     private let onEdit: ([PlacedItem]) -> Void
     @State private var touches = ItemTouches()
 
     public init(
-        controller: ARController, floor: Floor, items: [PlacedItem], look: RealityLook,
+        controller: ARController, floor: Floor, items: [PlacedItem], surfaces: [RoomSurfaces],
+        look: RealityLook,
         editor: Binding<ItemEditor>, onEdit: @escaping ([PlacedItem]) -> Void
     ) {
         self.controller = controller
         self.floor = floor
         self.items = items
+        self.surfaces = surfaces
         self.look = look
         _editor = editor
         self.onEdit = onEdit
@@ -55,7 +58,8 @@ public struct ARDesignView: View {
                 }
             )
             .onChange(of: content, initial: true) {
-                controller.overlay.show(floor, editor.shown(items), look, selection: editor.selection)
+                controller.overlay.show(
+                    floor, editor.shown(items), surfaces, look, selection: editor.selection)
             }
             .sensoryFeedback(.alignment, trigger: editor.snaps)
             .sensoryFeedback(.selection, trigger: editor.selection)
@@ -67,12 +71,15 @@ public struct ARDesignView: View {
     private struct Content: Equatable {
         let floor: Floor
         let items: [PlacedItem]
+        let surfaces: [RoomSurfaces]
         let selection: Set<PlacedItem.ID>
         let look: RealityLook
     }
 
     private var content: Content {
-        Content(floor: floor, items: editor.shown(items), selection: editor.selection, look: look)
+        Content(
+            floor: floor, items: editor.shown(items), surfaces: surfaces, selection: editor.selection,
+            look: look)
     }
 
     private func save(_ outcome: ItemTouches.Outcome?) {

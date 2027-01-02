@@ -82,10 +82,8 @@ struct FinishSwatches: View {
         Binding {
             Color(now.tint)
         } set: { color in
-            let resolved = color.resolve(in: EnvironmentValues())
             var finish = now
-            finish.tint = Tint(
-                red: Double(resolved.red), green: Double(resolved.green), blue: Double(resolved.blue))
+            finish.tint = Tint(color)
             choose(finish, true)
         }
     }
