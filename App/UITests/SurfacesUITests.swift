@@ -49,8 +49,7 @@ final class SurfacesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Walls and Floors"].buttons["Undo"].isEnabled)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
-        app.buttons["Walk Through"].tap()
-        waitForRooms()
+        walkThrough(app)
         capture("surfaces-walk")
         // The strip comes on with the lamps.
         app.buttons["Light"].tap()

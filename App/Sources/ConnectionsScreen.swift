@@ -149,15 +149,15 @@ struct ConnectionsScreen: View {
                             if isOn { wishes.topics.insert(topic) } else { wishes.topics.remove(topic) }
                         })
                 ) {
-                    LabeledContent {
-                        Text(counts[topic] ?? 0, format: .number).monospacedDigit()
-                    } label: {
-                        Label {
+                    HStack(spacing: 12) {
+                        Image(systemName: topic.symbol).foregroundStyle(.tint).frame(width: 28)
+                        VStack(alignment: .leading) {
                             Text(topic.title)
-                            Text(topic.summary)
-                        } icon: {
-                            Image(systemName: topic.symbol)
+                            Text(topic.summary).font(.footnote).foregroundStyle(.secondary)
                         }
+                        Spacer(minLength: 0)
+                        Text(counts[topic] ?? 0, format: .number).monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
