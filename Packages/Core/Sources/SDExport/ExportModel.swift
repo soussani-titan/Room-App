@@ -99,7 +99,10 @@ public struct ExportModel: Sendable {
     ) -> [Node] {
         let rooms = Dictionary(floor.rooms.map { ("\($0.id)", $0.name) }, uniquingKeysWith: { $1 })
         var counts: [String: Int] = [:]
-        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces)
+        // Light on a ceiling is for screens, not a thing.
+        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces).filter {
+            if case .shine = $0.role { false } else { true }
+        }
         let owned = Dictionary(grouping: parts.filter { !$0.mesh.isEmpty }, by: \.owner)
         return parts.filter { $0.id == $0.owner }.compactMap { part in
             let kind: (name: String, group: String)
@@ -111,7 +114,7 @@ public struct ExportModel: Sendable {
             case .fitting: kind = ("Doorway", "Doors and Windows")
             case .glass: kind = ("Window", "Doors and Windows")
             case .floor: kind = ("\(room ?? "Room") Floor", "Floors")
-            case .ceiling:
+            case .ceiling, .strip, .shine:
                 guard selection.includesCeilings else { return nil }
                 kind = ("\(room ?? "Room") Ceiling", "Ceilings")
             }

@@ -17,11 +17,11 @@ public enum SurfaceChoice: Sendable, Hashable {
 }
 
 extension RoomSurfaces {
-    /// - Parameter below: the lower part of a divided wall.
+    /// - Parameter below: the lower part of a divided wall, or of a ceiling.
     public func covering(_ choice: SurfaceChoice, below: Bool = false) -> Covering? {
         switch choice {
         case .floor: return floor
-        case .ceiling: return ceiling
+        case .ceiling: return below ? lowered?.covering ?? ceiling : ceiling
         case .allWalls, .wall:
             let wall = walls(choice)
             return below ? wall.lower : wall.upper
@@ -32,7 +32,7 @@ extension RoomSurfaces {
     public mutating func cover(_ choice: SurfaceChoice, with covering: Covering?, below: Bool = false) {
         switch choice {
         case .floor: floor = covering
-        case .ceiling: ceiling = covering
+        case .ceiling: if below { lowered?.covering = covering } else { ceiling = covering }
         case .allWalls, .wall:
             change(choice) { if below { $0.lower = covering } else { $0.upper = covering } }
         }
@@ -167,9 +167,11 @@ extension Project {
                 guard let source else { continue }
                 var own = RoomSurfaces(
                     id: room.id, walls: source.walls, accents: source.accents, floor: source.floor,
-                    ceiling: source.ceiling)
+                    ceiling: source.ceiling, lowered: source.lowered)
                 if source.id != room.id {
                     own.accents.removeAll { !room.boundary.contains($0.edge) }
+                    own.lowered?.edges?.removeAll { !room.boundary.contains($0) }
+                    if own.lowered?.edges?.isEmpty == true { own.lowered = nil }
                 }
                 for edge in room.boundary where !known.contains(edge.wall) {
                     guard let wall = floor.wall(edge.wall) else { continue }
@@ -191,6 +193,35 @@ extension Project {
             }
         }
         return result
+    }
+}
+
+extension Project {
+    /// What keeps lamps hanging from the ceiling after part of it was lowered or raised, or after they
+    /// were moved below another part. Lamps that someone hung elsewhere stay.
+    public func lampsFollowing(_ old: Project) -> Edit? {
+        guard old.activeDesign == activeDesign, old.surfaces != surfaces || old.items != items else {
+            return nil
+        }
+        let moved = building.floors.flatMap { floor -> [PlacedItem] in
+            let hanging = items.filter { $0.floor == floor.id && $0.mount == .ceiling }
+            guard !hanging.isEmpty else { return [] }
+            let (now, before) = (floor.loweredShapes(surfaces), floor.loweredShapes(old.surfaces))
+            return hanging.compactMap { item in
+                guard let room = floor.room(at: item.position), !room.type.isOutdoor else { return nil }
+                let shape = now.first { $0.room == room.id }
+                let known =
+                    [room.finishedHeight] + [shape, before.first { $0.room == room.id }].compactMap(\.?.low)
+                guard known.contains(where: { abs($0 - item.heights.upperBound) < 0.02 }) else { return nil }
+                var item = item
+                let height = shape?.height(at: item.position) ?? room.finishedHeight
+                let elevation = max(height - item.size.y, 0)
+                guard abs(elevation - item.elevation) > 1e-6 else { return nil }
+                item.elevation = elevation
+                return item
+            }
+        }
+        return moved.isEmpty ? nil : .changeItems(moved, removed: [])
     }
 }
 

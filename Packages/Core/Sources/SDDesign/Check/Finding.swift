@@ -75,7 +75,7 @@ public struct Finding: Sendable, Equatable, Identifiable {
         switch text {
         case .plain(let text): ("\(title): \(text.dropLast())", "", "")
         case .overlap(let depth): ("\(title) overlap", Self.rounded(depth, units), "")
-        case .tooHigh(let excess): ("\(title) is higher than the room", Self.rounded(excess, units), "")
+        case .tooHigh(let excess): ("\(title) is higher than the ceiling", Self.rounded(excess, units), "")
         case .opens(let degrees, let what): ("\(title), behind it \(what)", "\(degrees)°", "90°")
         case .free(let space, let guidance, let goal):
             (
@@ -97,7 +97,7 @@ public struct Finding: Sendable, Equatable, Identifiable {
             (space < 0.02 ? "There is no space" : "\(Self.rounded(space, units)) of space")
                 + (goal.map { " on the way to \($0)" } ?? "")
                 + ". \(units.smallLength(guidance.wanted)) is comfortable."
-        case .tooHigh(let excess): "It is \(units.smallLength(excess)) higher than the room."
+        case .tooHigh(let excess): "It is \(units.smallLength(excess)) higher than the ceiling there."
         case .opens(let degrees, let what):
             degrees < 10 ? "\(what) is in the way." : "It stops at \(degrees)°, because of \(what)."
         case .tooFar(let distance, let guidance):

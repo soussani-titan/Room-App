@@ -34,6 +34,7 @@ public enum ExportFiles {
                     scale: planScale, units: plan.units, finished: plan.finished,
                     showsDimensions: plan.showsDimensions)
                 options.items = project.items
+                options.lowered = floor.loweredShapes(project.surfaces)
                 let drawing = FloorPlan.drawing(of: floor, options)
                 let isCAD = part == .dxf
                 let text =
@@ -66,7 +67,8 @@ public enum ExportFiles {
     private static func tables(_ project: Project, _ plan: ExportPlan) -> [Table] {
         [
             Schedules.rooms(project.building, finished: plan.finished), Schedules.openings(project.building),
-            Schedules.finishes(project), Schedules.furniture(project), Schedules.cabinets(project),
+            Schedules.finishes(project), Schedules.ceilings(project), Schedules.furniture(project),
+            Schedules.cabinets(project),
         ].filter { !$0.isEmpty }
     }
 

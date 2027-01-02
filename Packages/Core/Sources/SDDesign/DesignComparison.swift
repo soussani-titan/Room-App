@@ -47,8 +47,8 @@ public struct DesignComparison: Sendable, Equatable {
             return room == nil || floor.room(at: item.position)?.id == room
         }
         let (mine, others) = (first.items.filter(isShown), second.items.filter(isShown))
-        self.first = Self.side(mine, floors, room)
-        self.second = Self.side(others, floors, room)
+        self.first = Self.side(mine, first.surfaces, floors, room)
+        self.second = Self.side(others, second.surfaces, floors, room)
 
         let (pairs, onlyMine, onlyOthers) = Self.match(mine, others)
         for item in onlyMine { note(.onlyFirst, item.name) }
@@ -76,7 +76,9 @@ public struct DesignComparison: Sendable, Equatable {
         }
     }
 
-    private static func side(_ items: [PlacedItem], _ floors: [Floor], _ room: Room.ID?) -> Side {
+    private static func side(
+        _ items: [PlacedItem], _ surfaces: [RoomSurfaces]?, _ floors: [Floor], _ room: Room.ID?
+    ) -> Side {
         var side = Side(pieces: items.count)
         for floor in floors {
             let own = items.filter { $0.floor == floor.id }
@@ -86,7 +88,7 @@ public struct DesignComparison: Sendable, Equatable {
                 let outline = floor.outline(of: shown, .finished)
                 side.freeFloor += freeArea(of: outline, among: onFloor.map(\.polygon))
             }
-            side.problems += DesignChecker.findings(on: floor, own)
+            side.problems += DesignChecker.findings(on: floor, own, surfaces ?? [])
                 .count { $0.severity != .hint && (room == nil || $0.room == room) }
         }
         return side

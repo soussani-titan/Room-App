@@ -43,9 +43,12 @@ extension Shape {
 
 extension Lamp {
     /// All lamps of a home, and a bulb on the ceiling of every room without one.
-    public static func all(in building: Building, _ items: [PlacedItem]) -> [Lamp] {
+    /// - Parameter glowing: rooms with other light, such as LED strips.
+    public static func all(
+        in building: Building, _ items: [PlacedItem], glowing: Set<Room.ID> = []
+    ) -> [Lamp] {
         let lamps = ItemScene.places(of: items, in: building).compactMap { lamp(at: $0, in: building) }
-        let lit = Set(lamps.filter { $0.lumens > 400 }.compactMap(\.room))
+        let lit = glowing.union(lamps.filter { $0.lumens > 400 }.compactMap(\.room))
         let bulbs = building.floors.flatMap { floor in
             floor.rooms.filter { !$0.type.isOutdoor && !lit.contains($0.id) }.compactMap { room -> Lamp? in
                 let outline = floor.outline(of: room, .finished)

@@ -82,7 +82,7 @@ public struct DocumentLayout {
             building.floors.flatMap { floor in floor.rooms.flatMap { elevations(of: $0, in: floor) } }
         case .rooms: table(Schedules.rooms(building, finished: plan.finished))
         case .openings: table(Schedules.openings(building))
-        case .finishes: table(Schedules.finishes(project))
+        case .finishes: table(Schedules.finishes(project)) + table(Schedules.ceilings(project))
         case .furniture: table(Schedules.furniture(project))
         case .kitchens:
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
@@ -248,6 +248,7 @@ public struct DocumentLayout {
             scale: points / Self.weight, units: plan.units, finished: plan.finished,
             showsDimensions: showsDimensions)
         options.items = items
+        options.lowered = floor.loweredShapes(project.surfaces)
         page.drawing.add(
             FloorPlan.drawing(of: floor, options), at: origin, scale: points, weight: Self.weight)
     }
@@ -315,11 +316,13 @@ public struct DocumentLayout {
         var pages = [newPage()]
         let height = drawKey(room, in: floor, sides, on: &pages[0])
         var (x, y, row) = (Self.margin, Self.top + height + 14, 0.0)
+        let lowered = floor.loweredShapes(project.surfaces).first { $0.room == room.id }
         for (letter, side) in sides {
+            var options = WallElevation.Options(
+                scale: points / Self.weight, units: plan.units, finished: plan.finished)
+            options.lowered = lowered
             guard let edge = side.edges.first(where: { floor.wall($0.wall) != nil }),
-                let drawing = WallElevation.drawing(
-                    of: edge, in: floor,
-                    .init(scale: points / Self.weight, units: plan.units, finished: plan.finished))
+                let drawing = WallElevation.drawing(of: edge, in: floor, options)
             else { continue }
             let extent = PlanPoint(x: side.length, y: room.ceilingHeight) * points + around + [0, 18]
             if x > Self.margin, x + extent.x > size.x - Self.margin {

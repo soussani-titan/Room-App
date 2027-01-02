@@ -9,13 +9,15 @@ import SDPlan2D
 public enum DesignChecker {
     /// Everything worth mentioning about the design being shown, worst first.
     public static func findings(in project: Project) -> [Finding] {
-        project.building.floors.flatMap { findings(on: $0, project.items) }
+        project.building.floors.flatMap { findings(on: $0, project.items, project.surfaces) }
             .enumerated().sorted { ($0.element.severity, $0.offset) < ($1.element.severity, $1.offset) }
             .map(\.element)
     }
 
-    static func findings(on floor: Floor, _ items: [PlacedItem]) -> [Finding] {
-        let survey = Surveyor(floor, items)
+    static func findings(
+        on floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces] = []
+    ) -> [Finding] {
+        let survey = Surveyor(floor, items, floor.loweredShapes(surfaces))
         return overlaps(survey) + walls(survey) + heights(survey) + DoorCheck(survey: survey).findings
             + floor.rooms.flatMap { use(of: $0, survey) }
     }
@@ -133,7 +135,8 @@ public enum DesignChecker {
             guard let room = survey.floor.rooms.first(where: { $0.id == body.room }), !room.type.isOutdoor,
                 body.item.mount != .ceiling
             else { return nil }
-            let excess = body.item.heights.upperBound - room.finishedHeight
+            let lowest = survey.lowered.first { $0.room == room.id && $0.isAbove(body.item) }?.low
+            let excess = body.item.heights.upperBound - (lowest ?? room.finishedHeight)
             guard excess > 0.005 else { return nil }
             return Finding(
                 .height, .problem, in: room, on: survey.floor, [body.item], body.item.name, .tooHigh(excess),

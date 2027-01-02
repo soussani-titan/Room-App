@@ -140,7 +140,9 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         if part == .openings {
             return project.building.floors.contains { $0.walls.contains { !$0.openings.isEmpty } }
         }
-        if part == .finishes { return !Schedules.finishes(project).isEmpty }
+        if part == .finishes {
+            return !Schedules.finishes(project).isEmpty || !Schedules.ceilings(project).isEmpty
+        }
         if part == .kitchens { return !project.kitchens.isEmpty }
         if part == .builtIns { return !project.builtIns.isEmpty }
         return !part.needsFurniture || project.items.contains { !$0.isHidden }

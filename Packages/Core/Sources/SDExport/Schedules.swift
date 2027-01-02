@@ -79,48 +79,80 @@ public enum Schedules {
             ], sections: [])
         for floor in project.building.floors {
             for room in floor.rooms {
-                let surfaces = project.surfaces(of: room.id)
-                guard !surfaces.isPlain else { continue }
-                var amounts: [(place: String, covering: Covering, area: Double)] = []
-                func add(_ place: String, _ covering: Covering?, _ area: Double) {
-                    guard let covering, area > 0.005 else { return }
-                    if let index = amounts.firstIndex(where: { $0.place == place && $0.covering == covering })
-                    {
-                        amounts[index].area += area
-                    } else {
-                        amounts.append((place, covering, area))
-                    }
-                }
-                let low = room.floorBuildUp
-                let high = max(room.ceilingHeight - room.ceilingBuildUp, low)
-                for edge in room.boundary {
-                    let wall = surfaces.covering(of: edge)
-                    let split = wall.lower == nil ? low : min(max(low + wall.height, low), high)
-                    add(
-                        "Walls", wall.lower,
-                        wallArea(of: room, in: floor, .finished, low...split) { $0 == edge })
-                    add(
-                        "Walls", wall.upper,
-                        wallArea(of: room, in: floor, .finished, split...high) { $0 == edge })
-                }
-                let area = floor.area(of: room, .finished)
-                add("Floor", surfaces.floor, area)
-                if !room.type.isOutdoor { add("Ceiling", surfaces.ceiling, area) }
-                guard !amounts.isEmpty else { continue }
-                table.sections.append(
-                    .init(
-                        title: room.name,
-                        rows: amounts.map { amount in
-                            let pieces = amount.covering.pieces
-                            return [
-                                .text(amount.place), .text(Coverings.name(of: amount.covering)),
-                                pieces.map { .length($0.length) } ?? .none,
-                                pieces.map { .length($0.width) } ?? .none, .area(amount.area),
-                                amount.covering.waste > 0
-                                    ? .area(amount.area * (1 + amount.covering.waste)) : .none,
-                            ]
-                        }))
+                let rows = finishes(of: room, in: floor, project.surfaces(of: room.id))
+                if !rows.isEmpty { table.sections.append(.init(title: room.name, rows: rows)) }
             }
+        }
+        return table
+    }
+
+    /// What covers one room: surface, material, size of a piece, area, and area with offcuts.
+    public static func finishes(
+        of room: Room, in floor: Floor, _ surfaces: RoomSurfaces
+    ) -> [[Table.Cell]] {
+        var amounts: [(place: String, covering: Covering, area: Double)] = []
+        func add(_ place: String, _ covering: Covering?, _ area: Double) {
+            guard let covering, area > 0.005 else { return }
+            if let index = amounts.firstIndex(where: { $0.place == place && $0.covering == covering }) {
+                amounts[index].area += area
+            } else {
+                amounts.append((place, covering, area))
+            }
+        }
+        let low = room.floorBuildUp
+        let high = max(room.ceilingHeight - room.ceilingBuildUp, low)
+        for edge in room.boundary {
+            let wall = surfaces.covering(of: edge)
+            let split = wall.lower == nil ? low : min(max(low + wall.height, low), high)
+            add("Walls", wall.lower, wallArea(of: room, in: floor, .finished, low...split) { $0 == edge })
+            add("Walls", wall.upper, wallArea(of: room, in: floor, .finished, split...high) { $0 == edge })
+        }
+        let area = floor.area(of: room, .finished)
+        add("Floor", surfaces.floor, area)
+        if !room.type.isOutdoor {
+            let lowered = surfaces.lowered
+            let shape = lowered.flatMap { floor.shape(of: $0, in: room) }
+            // Nobody paints what the boards hide.
+            add("Ceiling", surfaces.ceiling, area - (shape?.area ?? 0))
+            if let lowered, let shape {
+                add(
+                    "Ceiling", lowered.covering ?? surfaces.ceiling,
+                    shape.area + shape.edgeLength * (shape.high - shape.low - lowered.slot))
+            }
+        }
+        return amounts.map { amount in
+            let pieces = amount.covering.pieces
+            return [
+                .text(amount.place), .text(Coverings.name(of: amount.covering)),
+                pieces.map { .length($0.length) } ?? .none, pieces.map { .length($0.width) } ?? .none,
+                .area(amount.area),
+                amount.covering.waste > 0 ? .area(amount.area * (1 + amount.covering.waste)) : .none,
+            ]
+        }
+    }
+
+    /// Lowered ceilings, for whoever builds them.
+    static func ceilings(_ project: Project) -> Table {
+        var table = Table(
+            title: "Lowered Ceilings",
+            columns: [
+                .init("Room", width: 1.3), .init("Form", width: 0.8), .init("Lowered by", .length),
+                .init("Clear height", .length), .init("Width", .length), .init("Boards", .area),
+                .init("Edge", .length), .init("LED strip", .length),
+            ], sections: [])
+        for floor in project.building.floors {
+            let rows = floor.rooms.compactMap { room -> [Table.Cell]? in
+                guard let lowered = project.surfaces(of: room.id).lowered,
+                    let shape = floor.shape(of: lowered, in: room)
+                else { return nil }
+                return [
+                    .text(room.name), .text(lowered.form == .border ? "Border" : "Panel"),
+                    .exact(shape.high - shape.low), .exact(shape.low), .exact(shape.width),
+                    .area(shape.area), .length(shape.edgeLength),
+                    lowered.strip == nil ? .none : .length(shape.edgeLength),
+                ]
+            }
+            if !rows.isEmpty { table.sections.append(.init(title: floor.name, rows: rows)) }
         }
         return table
     }

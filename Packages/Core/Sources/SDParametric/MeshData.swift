@@ -65,6 +65,14 @@ public struct MeshData: Sendable, Equatable {
         }
     }
 
+    mutating func add(_ other: MeshData) {
+        let base = UInt32(positions.count)
+        positions += other.positions
+        normals += other.normals
+        textureCoordinates += other.textureCoordinates
+        indices += other.indices.map { base + $0 }
+    }
+
     mutating func clamp(_ low: SIMD3<Float>, _ high: SIMD3<Float>) {
         for index in positions.indices {
             positions[index] = pointwiseMin(pointwiseMax(positions[index], low), high)

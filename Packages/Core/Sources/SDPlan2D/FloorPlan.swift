@@ -14,6 +14,8 @@ public struct FloorPlan: Sendable {
         public var underlay: Floor?
         /// Furniture. Only what stands on this floor and isn't hidden is drawn.
         public var items: [PlacedItem] = []
+        /// Where ceilings will hang lower.
+        public var lowered: [LoweredShape] = []
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -31,6 +33,7 @@ public struct FloorPlan: Sendable {
         plan.drawRooms()
         plan.drawWalls()
         plan.drawItems()
+        plan.drawCeilings()
         for room in floor.rooms { plan.label(room) }
         if options.showsDimensions { plan.drawDimensions() }
         return plan.drawing
@@ -137,6 +140,15 @@ public struct FloorPlan: Sendable {
     private mutating func drawItems() {
         for item in Self.order(options.items.filter { $0.floor == floor.id && !$0.isHidden }) {
             for shape in ItemSymbol.shapes(of: item) { drawing.add(.furniture, shape) }
+        }
+    }
+
+    /// Dashed, as it is above where the plan is cut.
+    private mutating func drawCeilings() {
+        for shape in options.lowered where floor.rooms.contains(where: { $0.id == shape.room }) {
+            for step in shape.steps {
+                drawing.add(.ceilings, .line(step.from, step.to, .init(.line, 1, dash: [6, 4])))
+            }
         }
     }
 

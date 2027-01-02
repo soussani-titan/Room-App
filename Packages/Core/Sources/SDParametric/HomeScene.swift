@@ -12,6 +12,18 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
         case floor(RoomType)
         /// Only for views from inside.
         case ceiling
+        /// An LED strip, and its light on the ceiling above. The light fades from 0 to 1 along the
+        /// second texture coordinate.
+        case strip(Tint)
+        case shine(Tint)
+
+        /// Seen from above, it would hide the room.
+        var isOverhead: Bool {
+            switch self {
+            case .ceiling, .strip, .shine: true
+            default: false
+            }
+        }
     }
 
     public let id: String
@@ -141,6 +153,10 @@ public enum HomeScene {
                 level(
                     "ceiling-\(room.id)", room, floor, role: .ceiling, height: ground + room.finishedHeight,
                     covering: chosen?.ceiling))
+            if let lowered = chosen?.lowered, let shape = floor.shape(of: lowered, in: room) {
+                parts += CeilingMesher.parts(
+                    lowered, shape, of: room, in: floor, covering: lowered.covering ?? chosen?.ceiling)
+            }
         }
         return parts
     }
@@ -173,29 +189,33 @@ public enum HomeScene {
         mesh.addTriangles(
             outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
             normal: [0, role == .ceiling ? -1 : 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
-        if let covering {
-            // Along the longest wall, starting in a corner.
-            let inside = floor.outline(of: room, .finished)
-            let sides = zip(inside, inside.dropFirst() + inside.prefix(1)).map { $1 - $0 }
-            var along = (sides.max { $0.length < $1.length } ?? [1, 0]).normalized
-            if along.x < -1e-9 || (abs(along.x) < 1e-9 && along.y < 0) { along = -along }
-            let across: PlanPoint = [along.y, -along.x]
-            let corner =
-                along * (inside.map { $0.dot(along) }.min() ?? 0)
-                + across * (inside.map { $0.dot(across) }.min() ?? 0)
-            mesh = mesh.mapped(
-                for: covering, from: [corner.x, height, corner.y], uAxis: [along.x, 0, along.y],
-                vAxis: [across.x, 0, across.y])
-        }
+        if let covering { mesh = laid(mesh, covering, in: room, of: floor, at: height) }
         return ScenePart(
             id: id, floor: floor.id, role: role, mesh: mesh, outward: nil, covering: covering, owner: id,
             room: room.id)
     }
 
+    /// Lays the pattern of a level along the longest wall, starting in a corner.
+    static func laid(
+        _ mesh: MeshData, _ covering: Covering, in room: Room, of floor: Floor, at height: Double
+    ) -> MeshData {
+        let inside = floor.outline(of: room, .finished)
+        let sides = zip(inside, inside.dropFirst() + inside.prefix(1)).map { $1 - $0 }
+        var along = (sides.max { $0.length < $1.length } ?? [1, 0]).normalized
+        if along.x < -1e-9 || (abs(along.x) < 1e-9 && along.y < 0) { along = -along }
+        let across: PlanPoint = [along.y, -along.x]
+        let corner =
+            along * (inside.map { $0.dot(along) }.min() ?? 0)
+            + across * (inside.map { $0.dot(across) }.min() ?? 0)
+        return mesh.mapped(
+            for: covering, from: [corner.x, height, corner.y], uAxis: [along.x, 0, along.y],
+            vAxis: [across.x, 0, across.y])
+    }
+
     /// Hides ceilings, and exterior walls that stand between the camera and the rooms.
     /// - Parameter towardCamera: plan direction from the home to the camera.
     public static func isCutAway(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
-        if part.role == .ceiling { return true }
+        if part.role.isOverhead { return true }
         return isInFront(part, towardCamera: towardCamera)
     }
 
@@ -215,13 +235,14 @@ public enum HomeScene {
     public static func surface(along ray: Ray, _ parts: [ScenePart], in building: Building) -> RoomSurface? {
         var best: (distance: Double, part: ScenePart, normal: SIMD3<Double>)?
         for part in parts where part.role != .glass {
+            if case .shine = part.role { continue }
             guard let hit = PointSnapper.surface(ray, part.mesh), hit.distance < best?.distance ?? .infinity
             else { continue }
             best = (hit.distance, part, hit.normal)
         }
         guard let (_, part, normal) = best, let floor = building.floors.first(where: { $0.id == part.floor })
         else { return nil }
-        if let room = part.room { return .init(room: room, place: part.role == .ceiling ? .ceiling : .floor) }
+        if let room = part.room { return .init(room: room, place: part.role.isOverhead ? .ceiling : .floor) }
         guard let wall = part.wall.flatMap(floor.wall) else { return nil }
         let facing = wall.normal(.positive).dot([normal.x, normal.z])
         // Not its top, nor the sides of a window.

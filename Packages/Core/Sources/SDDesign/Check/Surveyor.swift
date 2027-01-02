@@ -19,6 +19,7 @@ struct Surveyor {
 
     let floor: Floor
     let around: Surroundings
+    let lowered: [LoweredShape]
     /// Everything but rugs and curtains.
     let bodies: [Body]
     /// Solid stretches of wall, without doors and passages.
@@ -26,8 +27,9 @@ struct Surveyor {
     /// The same with doors closed.
     let closedWalls: [Side]
 
-    init(_ floor: Floor, _ items: [PlacedItem]) {
+    init(_ floor: Floor, _ items: [PlacedItem], _ lowered: [LoweredShape] = []) {
         self.floor = floor
+        self.lowered = lowered
         let around = Surroundings(floor, items)
         self.around = around
         bodies = around.items.filter { !$0.isSoft }.map {

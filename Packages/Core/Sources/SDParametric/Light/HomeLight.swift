@@ -12,7 +12,12 @@ public struct HomeLight: Sendable, Equatable {
     /// What a window with its frames lets through.
     static let transmittance = 0.6
 
+    /// What a metre of LED strip in a ceiling sends into the room, in lumens. About half gets lost.
+    static let strip = 500.0
+
     public let lamps: [Lamp]
+    /// Lumens of light without a lamp one can see, from strips in lowered ceilings.
+    private var hidden: [Room.ID: Double] = [:]
     private var spaces: [Room.ID: Space] = [:]
     private var order: [Room.ID] = []
 
@@ -29,8 +34,14 @@ public struct HomeLight: Sendable, Equatable {
         let outward: PlanPoint
     }
 
-    public init(_ building: Building, _ items: [PlacedItem]) {
-        lamps = Lamp.all(in: building, items)
+    public init(_ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces] = []) {
+        var hidden: [Room.ID: Double] = [:]
+        for shape in building.floors.flatMap({ $0.loweredShapes(surfaces) }) {
+            let hasStrip = surfaces.contains { $0.id == shape.room && $0.lowered?.strip != nil }
+            if hasStrip, shape.edgeLength > 1 { hidden[shape.room] = shape.edgeLength * Self.strip }
+        }
+        lamps = Lamp.all(in: building, items, glowing: Set(hidden.keys))
+        self.hidden = hidden
         for floor in building.floors { add(floor) }
     }
 
@@ -112,6 +123,7 @@ public struct HomeLight: Sendable, Equatable {
         }
         var bulbs: [Room.ID: Double] = [:]
         if lampsOn {
+            bulbs = hidden
             for lamp in lamps { if let room = lamp.room { bulbs[room, default: 0] += lamp.lumens } }
         }
         return Levels(day: spread(day), lamps: spread(bulbs), outdoors: sky.total)

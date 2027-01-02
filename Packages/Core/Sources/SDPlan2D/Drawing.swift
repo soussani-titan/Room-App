@@ -7,7 +7,7 @@ import SDCore
 /// every zoom level.
 public struct Drawing: Sendable, Equatable {
     public enum Layer: String, Sendable, CaseIterable {
-        case rooms, finishes, walls, openings, furniture, dimensions, labels, marks
+        case rooms, finishes, walls, openings, furniture, ceilings, dimensions, labels, marks
     }
 
     /// What a shape means. Each output picks its own colours.
