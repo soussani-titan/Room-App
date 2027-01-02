@@ -1,5 +1,6 @@
 #if !targetEnvironment(simulator)
     import ARKit
+    import Combine
     import RealityKit
     import SDCore
     import SDDiagnostics
@@ -24,6 +25,9 @@
         private var nextCheck: TimeInterval?
         private var checksLeft = 0
         private var blackPictures = 0
+        private var frames = FrameWatch(levels: 2)
+        private var stretches = 0
+        private var frameEvents: (any Cancellable)?
 
         override init() {
             feedInput = feed.input
@@ -36,6 +40,56 @@
             arView.environment.background = .cameraFeed()
             arView.scene.addAnchor(world)
             arView.session.delegate = self
+            // Effects of a film camera. They take time for every picture and blur the furniture.
+            arView.renderOptions = [
+                .disableMotionBlur, .disableDepthOfField, .disableCameraGrain, .disableFaceMesh,
+            ]
+            lowerQuality()
+            frameEvents = arView.scene.subscribe(to: SceneEvents.Update.self) { [weak self] event in
+                MainActor.assumeIsolated { self?.count(event.deltaTime) }
+            }
+        }
+
+        // MARK: Speed
+
+        private func count(_ seconds: TimeInterval) {
+            let before = frames.level
+            guard frames.add(seconds) else { return }
+            if ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
+                frames.level == 0
+            {
+                frames.lower()
+            }
+            stretches += 1
+            // UIKit can set the scale back when the view comes on screen.
+            if frames.level != before || arView.contentScaleFactor > pixels { lowerQuality() }
+            if frames.level != before || stretches % 15 == 1 {
+                Log.info(.ar, "\(Int(frames.rate.rounded())) pictures a second, level \(frames.level)")
+            }
+        }
+
+        /// For each point. Three would be sharper than the camera picture itself.
+        private var pixels: CGFloat { frames.level < 2 ? 2 : 1.5 }
+
+        /// Leaves out what is missed least: first people in front of furniture, then sharpness and
+        /// the shadows under things.
+        private func lowerQuality() {
+            arView.contentScaleFactor = pixels
+            if frames.level >= 2 { arView.renderOptions.insert(.disableGroundingShadows) }
+            guard frames.level >= 1,
+                let configuration = arView.session.configuration as? ARWorldTrackingConfiguration,
+                configuration.frameSemantics.contains(.personSegmentationWithDepth)
+            else { return }
+            configuration.frameSemantics.remove(.personSegmentationWithDepth)
+            configuration.initialWorldMap = nil
+            arView.session.run(configuration)
+        }
+
+        /// People are cut out of RealityKit's own picture, so they need that, and a phone that is fast
+        /// enough.
+        private var showsPeopleInFront: Bool {
+            !feed.isOn && frames.level == 0
+                && ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth)
         }
 
         func add(_ entity: Entity) { world.addChild(entity) }
@@ -47,8 +101,7 @@
             if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
                 configuration.sceneReconstruction = .mesh
             }
-            // People are cut out of RealityKit's own picture, so they need that.
-            if !feed.isOn, ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+            if showsPeopleInFront {
                 configuration.frameSemantics.insert(.personSegmentationWithDepth)
             }
             if let worldMap {
@@ -87,10 +140,10 @@
             arView.backgroundColor = isOwn ? .clear : .black
             arView.environment.background = isOwn ? .color(.clear) : .cameraFeed()
             if let configuration = arView.session.configuration as? ARWorldTrackingConfiguration {
-                if isOwn {
-                    configuration.frameSemantics.remove(.personSegmentationWithDepth)
-                } else if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+                if showsPeopleInFront {
                     configuration.frameSemantics.insert(.personSegmentationWithDepth)
+                } else {
+                    configuration.frameSemantics.remove(.personSegmentationWithDepth)
                 }
                 // Tracking goes on, and so does everything that was found.
                 configuration.initialWorldMap = nil
@@ -125,6 +178,8 @@
                 "Picture check: screen \(screen.map { Int($0 * 100) } ?? -1)% dark, camera \(Int(camera * 100))%"
             )
             blackPictures = isBlack ? blackPictures + 1 : 0
+            // Pictures of the screen cost time, so one more is enough when this one is fine.
+            if screen != nil, !isBlack { checksLeft = min(checksLeft, 1) }
             // Once can be a picture that wasn't there yet.
             if blackPictures >= 2 { usePicture(own: true) }
         }
@@ -236,7 +291,12 @@
 
         func triangles(near point: PlanPoint, reach: Double) -> [SIMD3<Double>] {
             guard let frame = arView.session.currentFrame else { return [] }
-            return frame.anchors.compactMap { $0 as? ARMeshAnchor }.flatMap { anchor -> [SIMD3<Double>] in
+            // Each of them covers a metre or two. Going through all corners of a whole home takes long.
+            let close = frame.anchors.compactMap { $0 as? ARMeshAnchor }.filter { anchor in
+                let place = SIMD3<Double>(Transform(matrix: anchor.transform).translation)
+                return abs(place.x - point.x) < reach + 4 && abs(place.z - point.y) < reach + 4
+            }
+            return close.flatMap { anchor -> [SIMD3<Double>] in
                 let vertices = Self.vertices(anchor)
                 let isNear = vertices.contains {
                     abs($0.x - point.x) < reach && abs($0.z - point.y) < reach

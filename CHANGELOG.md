@@ -30,6 +30,8 @@ Scans that stay, furniture that is found, and the camera in AR.
 - **AR no longer stays black.** When the camera picture is missing although the camera works, the app notices within a few seconds and draws it by another way. You can also switch that on yourself: **...**, then **Fix Black Camera Picture**.
 - The 3D view is put away while the camera is in use. Other apps report it as a cause of a black camera picture.
 - A closed walkthrough no longer stays in memory.
+- **AR is smoother, above all while you add furniture.** The pictures of the catalog were all drawn at once, at full speed, next to the running camera. They now wait for each other, and most are ready before you open the catalog. The camera picture leaves out effects nobody asked for, cards no longer blur it, and when a phone still can't keep up, the app takes away detail by itself.
+- Furniture in AR no longer trembles: the home used to be moved a little twice a second, even when it was off by only a millimeter.
 
 ## 0.5.6
 
