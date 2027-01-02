@@ -122,12 +122,13 @@ struct BathroomScreen: View {
         VStack(spacing: 10) {
             ZStack(alignment: .bottomTrailing) {
                 if let current, let alone = floor.keeping([room]) {
-                    switch view {
-                    case .model:
-                        RoomSurfacesView(
-                            alone, current, items: items, surfaces: session.project.surfaces, chosen: nil
-                        ) { _ in }
-                    case .plan:
+                    // Hidden, not removed: a 3D view that is made again can take long to show anything.
+                    RoomSurfacesView(
+                        alone, current, items: items, surfaces: session.project.surfaces, chosen: nil
+                    ) { _ in }
+                    .opacity(view == .model ? 1 : 0)
+                    .accessibilityHidden(view != .model)
+                    if view == .plan {
                         SpacePlan(alone, items, plan?.findings ?? [], chosen: nil).padding(.horizontal)
                     }
                 }

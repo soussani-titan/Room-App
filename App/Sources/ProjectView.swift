@@ -59,8 +59,10 @@ struct ProjectView: View {
 
     /// A screen in front shows the home in 3D itself.
     private var hasOther3DView: Bool {
-        if case .surfaces = sheet { return true }
-        return isWalking || augmented != nil || checkedItem != nil || scan != nil
+        switch sheet {
+        case .surfaces, .bathroom: true
+        default: isWalking || augmented != nil || checkedItem != nil || scan != nil
+        }
     }
 
     private enum Sheet: Identifiable {

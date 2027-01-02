@@ -37,7 +37,7 @@ final class BathroomUITests: XCTestCase {
         sleep(2)
         XCTAssertTrue(wait(until: 60) { bar.buttons["Add"].isEnabled }, "No plan with a bathtub")
         front(app, "3D").tap()
-        sleep(15)  // The room is built anew.
+        sleep(5)
         capture("bathroom-tub")
 
         bar.buttons["Add"].tap()
