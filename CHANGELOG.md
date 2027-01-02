@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+A fitted kitchen, planned like a kitchen maker would.
+
+- **Plan Kitchen**, in the **...** menu and in the catalog under Kitchen. The app picks the best walls, puts sink, dishwasher, hob, oven and fridge where they work well, and fills the rest with cabinets in standard widths. Every row adds up to its wall, with filler panels for the last centimeters.
+- It goes around corners and keeps clear of doors, low windows and pillars. The sink goes under the window if there is one.
+- Choose the walls yourself, add a peninsula or an island, and decide on each appliance: built in, freestanding or none. **Another Layout** shows a different plan. If something doesn't fit, the app says what.
+- Tap a cabinet in the front view to move it, split it, or make it drawers, doors or shelves. The row keeps its length.
+- Colors and materials for fronts, worktop, handles and backsplash, and all sizes, such as a higher worktop for tall people. A picture shows the kitchen while you choose.
+- Change a kitchen at any time: select it and tap **Edit Kitchen**, also in AR.
+- Exports have a front view of every row with all widths, and a list of cabinets for the kitchen maker.
+- The demo homes have fitted kitchens.
+
 ## 0.4.2
 
 Take your design out of the app.

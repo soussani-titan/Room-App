@@ -108,6 +108,17 @@ On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEdit
 - `ItemEditor` is the furniture counterpart of `PlanEditor`, and the plan and the 3D view share it. Items change in a preview and are saved when the finger lifts.
 - `ItemFollower` puts furniture back against its wall after the walls changed.
 
+### Kitchens
+
+`Kitchen` (SDCore) is a plan: rows along walls or free in the room, each a list of units with a width, plus wishes and style. Its pieces are ordinary `PlacedItem`s in one group whose ID is the kitchen's. They carry their own cabinet or worktop in `joinery`, so AR, plans and exports need to know nothing about kitchens.
+
+- `KitchenSite` finds lines along the walls and what is free on them: no doors, door swings, low windows or pillars.
+- `KitchenFiller` fills those lines in steps of 5 cm with a beam search. It works in whole millimetres, and a filler panel takes the rest. The same input always gives the same plan; a seed gives the alternatives.
+- `KitchenPlanner` tries walls and ways to go around corners, and keeps the cheapest plan. `WallUnits` hangs the wall cabinets, and `KitchenEditor` changes single units.
+- `KitchenBuilder` turns the plan into pieces with IDs that stay the same when it is changed.
+- `KitchenDraft` is the planner screen's state with its own undo. The app changes it in the background.
+- `KitchenElevation` (SDPlan2D) draws the front view for the screen and the exports.
+
 ## 9. AR (SDSolve, SDAR)
 
 `HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.

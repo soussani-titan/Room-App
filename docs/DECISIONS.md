@@ -50,3 +50,8 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 44 | Own XLSX writer, about 150 lines on top of our zip writer | The brief allows XLSX only with a small free writer. Numbers stay numbers, which CSV can't promise in every language | Accepted |
 | 45 | Presets show only what exists: no kitchen maker, electrician or video yet | An empty promise in the first screen is worse than a short list. They come with their contents in M4 and M5 | Accepted; the brief lists them for M3 |
 | 46 | No HTML viewer yet | USDZ opens without an app on Apple devices. A bundled viewer adds about 1 MB and a second renderer to keep working | Revisit in M5 |
+| 47 | A kitchen is stored as a plan next to its pieces, and the pieces are ordinary furniture | Everything that handles furniture works at once. If pieces are moved or recoloured by hand, the plan stays as it was and the next update overwrites them | Accepted |
+| 48 | Own search for the layout, in 5 cm steps with costs, not fixed templates | Real walls have doors, windows and odd lengths. Costs for working order and standard widths cover them all, and each rule is one number to tune | Accepted; costs are guesses until someone plans a real kitchen with it |
+| 49 | Planning again drops changes to single cabinets, with undo in the planner | Keeping them would need to guess which cabinet of the new row is the old one. The screen says so beforehand | Accepted |
+| 50 | The planner shows a picture from our own renderer, not a second 3D view | Two RealityViews at once are a known source of blank ones, and a picture is enough to choose a colour. It takes under half a second | Accepted |
+| 51 | Journal entries keep full kitchens and their pieces | Same reason as 19 | Accepted |

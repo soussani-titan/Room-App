@@ -1,6 +1,20 @@
-# Device checklist: 0.4.2
+# Device checklist: 0.5.0
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.0: kitchen planner (10 minutes)
+
+Use your scanned kitchen, after its tape measures. Or a demo home.
+
+1. **...** > **Plan Kitchen**. How long until the first picture appears? Would you build it like this? What would a kitchen maker do differently?
+2. **Another Layout** a few times. Does each one make sense?
+3. **Layout**: choose other walls, then an island or a peninsula. Is there really enough space to walk around it in your room?
+4. **Cabinets**: tap a narrow cabinet. Can you hit it with your finger? Move it, split it, and change its type.
+5. **Look**: change fronts and worktop. Does the picture follow quickly?
+6. **Add**, then look at it in **3D** and in **AR**. Stand at the real wall: are the cabinets where the plan says, and is the worktop at the right height?
+7. If you have a kitchen now: compare the widths of its cabinets with what the app suggests for the same wall.
+
+Report: steps 1, 3 and 6 above all.
 
 ## New in 0.4.2: export (5 minutes)
 
