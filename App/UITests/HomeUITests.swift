@@ -73,7 +73,7 @@ final class HomeUITests: XCTestCase {
     func testWallsCanBeSeenFromInside() {
         let app = launch()
         openDemo("Two-Bedroom Apartment", in: app)
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         text(app, containing: "Living Room, 1").tap()
         let row = text(app, containing: "Walls From Inside")
         XCTAssertTrue(row.waitForExistence(timeout: 5))

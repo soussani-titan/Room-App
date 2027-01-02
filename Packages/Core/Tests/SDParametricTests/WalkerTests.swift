@@ -1,4 +1,5 @@
 import SDCore
+import SDDesign
 import Testing
 
 @testable import SDParametric
@@ -27,7 +28,29 @@ private func walk(_ walker: inout Walker, to target: PlanPoint, seconds: Double 
     #expect(room(floor, at: walker.position) == "Living Room")
     #expect(abs(walker.eye.y - 1.65) < 1e-9)
     #expect((walker.gaze - walker.eye).y == 0)
-    #expect(walker.ahead.dot(PlanPoint(x: 2.3, y: 2.2) - walker.position) < 0.5)
+}
+
+/// The first picture shows the room, not the nearest wall or the inside of a wardrobe.
+@Test(arguments: DemoHome.allCases)
+func aWalkStartsWithAView(demo: DemoHome) throws {
+    let project = demo.makeFurnishedProject()
+    for floor in project.building.floors {
+        var walker = Walker()
+        walker.enter(floor, among: project.items)
+        let room = try #require(floor.room(at: walker.position))
+        let outline = floor.outline(of: room)
+        let bounds = try #require(PlanGeometry.bounds(outline))
+        let depth = max(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y)
+        let end = walker.position + walker.ahead * (depth * 0.7)
+        #expect(PlanGeometry.contains(outline, end), "\(room.name) from \(walker.position)")
+        for item in project.items where item.floor == floor.id && item.heights.upperBound > 0.3 {
+            guard item.heights.lowerBound < 1.9 else { continue }
+            let way = walker.position - item.position
+            #expect(
+                abs(way.dot(item.along)) > item.size.x / 2 || abs(way.dot(item.front)) > item.size.z / 2,
+                "In \(item.name)")
+        }
+    }
 }
 
 @Test func doorsLetYouThroughAndWallsDoNot() {

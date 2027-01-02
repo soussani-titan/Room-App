@@ -42,6 +42,7 @@ struct KitchenScreen: View {
                         }
                     }
                     .listSectionSpacing(.compact)
+                    .id(page)  // Every page starts at its top.
                     .safeAreaInset(edge: .top, spacing: 0) { header(draft) }
                 } else {
                     ProgressView("Planning the Kitchen")

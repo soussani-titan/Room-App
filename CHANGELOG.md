@@ -18,6 +18,7 @@ Does it fit here?
 - The furniture appears there in its real size. LiDAR looks at everything around it, and the app says whether it fits, what is missing if it doesn't, and how much space stays free on every side.
 - If something is in the way, **Move There** takes it to the closest free place.
 - It turns towards you, stands with its back against real walls and slides into corners. Put it down to look at it from all sides.
+- **Finished Home** in AR shows whole walls and floors. Before, the real ones came through in patches. Real furniture doesn't hide anything in this view, people still do.
 
 ## 0.5.5
 

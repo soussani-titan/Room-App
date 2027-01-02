@@ -22,8 +22,7 @@ final class OpeningUITests: XCTestCase {
         app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
         openDemo("Two-Bedroom Apartment", in: app)
-        app.buttons["Plan"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 10))
+        openPlan(of: app)
 
         // The kitchen door.
         select("Door, 0.90 m", in: app)
@@ -69,6 +68,8 @@ final class OpeningUITests: XCTestCase {
         sleep(1)
         capture("opening-plan")
 
+        app.buttons["3D"].tap()
+        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
         app.buttons["Walk Through"].tap()
         sleep(15)
         capture("opening-walk")

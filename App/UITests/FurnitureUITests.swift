@@ -48,7 +48,7 @@ final class FurnitureUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
         sleep(2)
         capture("item-added-3d")
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 10))
         sleep(1)
         capture("item-plan")
@@ -64,7 +64,7 @@ final class FurnitureUITests: XCTestCase {
     func testMovingAndChangingFurniture() {
         let app = launch()
         openDemo("Two-Bedroom Apartment", in: app)
-        app.buttons["Plan"].tap()
+        openPlan(of: app)
         XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 10))
         sleep(1)
         capture("furnished-plan")

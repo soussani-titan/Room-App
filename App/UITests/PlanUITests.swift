@@ -9,8 +9,7 @@ final class PlanUITests: XCTestCase {
         app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
         openDemo(demo, in: app)
-        app.buttons["Plan"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 10))
+        openPlan(of: app)
         return app
     }
 

@@ -158,3 +158,25 @@ private func noon() throws -> LightSetting {
     for part in split where part.role == .ceiling { #expect(part.litIn == part.room) }
     #expect(split.contains { if case .leaf = $0.role { $0.litIn != nil } else { false } })
 }
+
+/// Sunlight must not get in where a wall meets the ceiling.
+@Test(arguments: DemoHome.allCases)
+func everyRoomHasASlabOnTop(demo: DemoHome) {
+    let building = demo.makeProject().building
+    let slabs = HomeOverlay.slabs(of: building)
+    for floor in building.floors {
+        for room in floor.rooms where !room.type.isOutdoor {
+            let ceiling = Float(floor.elevation + room.floorBuildUp + room.finishedHeight)
+            let corners = floor.outline(of: room, .centerline).map { SIMD2<Float>(Float($0.x), Float($0.y)) }
+            let above = slabs.positions.filter { $0.y > ceiling && $0.y < ceiling + 0.3 }
+            for corner in corners {
+                let heights = above.filter { abs($0.x - corner.x) + abs($0.z - corner.y) < 1e-4 }.map(\.y)
+                #expect((heights.max() ?? 0) - (heights.min() ?? 0) > 0.1, "\(room.name)")
+            }
+        }
+        // Nobody sees them in the rooms above.
+        for other in building.floors where other.elevation > floor.elevation {
+            #expect(!slabs.positions.contains { abs($0.y - Float(other.elevation)) < 0.01 })
+        }
+    }
+}
