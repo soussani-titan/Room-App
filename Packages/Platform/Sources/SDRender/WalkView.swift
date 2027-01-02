@@ -68,11 +68,19 @@ public struct WalkView: View {
             VStack {
                 Text(note).font(.caption2).accessibilityIdentifier("probe-note")
                 Button("PNote") { note = walk.describe() }
-                Button("PAgain") { attempt += 1 }
-                Button("PRoot") {
-                    let parent = walk.renderer.root.parent
-                    walk.renderer.root.removeFromParent()
-                    parent?.addChild(walk.renderer.root)
+                Button("PCam") { walk.renderer.renewCamera() }
+                Button("PToggle") {
+                    walk.renderer.toggle(false)
+                    Task {
+                        try? await Task.sleep(for: .seconds(1))
+                        walk.renderer.toggle(true)
+                    }
+                }
+                Button("PNew") {
+                    walk = Walk()
+                    attempt += 1
+                    walk.onRoomChange = onRoomChange
+                    walk.enter(building, items, surfaces, floor, eyeHeight: eyeHeight)
                 }
                 Button("PTurn") { walk.turn(right: 0.3, up: 0) }
             }
@@ -119,7 +127,7 @@ private final class Walk {
         }
         let root = renderer.root
         return "makes \(makes) updates \(updates) scene \(root.scene != nil) active \(root.isActive) "
-            + "entities \(count(root)) cameras \(cameras(root))"
+            + "entities \(count(root)) cameras \(cameras(root)) " + renderer.describeCamera()
     }
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero

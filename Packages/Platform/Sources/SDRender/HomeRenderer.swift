@@ -11,7 +11,7 @@ package final class HomeRenderer {
     package let root = Entity()
     private let home = Entity()
     private let furniture = FurnitureRenderer()
-    private let camera = PerspectiveCamera()
+    private var camera = PerspectiveCamera()
     /// What one sees outside the windows.
     private let ground = ModelEntity()
     private var building: Building?
@@ -77,6 +77,23 @@ package final class HomeRenderer {
                 ])
             root.addChild(ground)
         }
+    }
+
+    func renewCamera() {
+        let new = PerspectiveCamera()
+        new.camera = camera.camera
+        new.transform = camera.transform
+        for child in Array(camera.children) { new.addChild(child) }
+        camera.removeFromParent()
+        camera = new
+        root.addChild(new)
+    }
+
+    func toggle(_ isOn: Bool) { root.isEnabled = isOn }
+
+    func describeCamera() -> String {
+        "camera \(camera.isActive) \(camera.isEnabledInHierarchy) at \(camera.position(relativeTo: nil)) "
+            + "turned \(camera.orientation(relativeTo: nil).vector)"
     }
 
     func look(from walker: Walker) {

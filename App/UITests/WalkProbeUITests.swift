@@ -33,6 +33,7 @@ final class WalkProbeUITests: XCTestCase {
             app.buttons["PNote"].tap()
             return app.staticTexts["probe-note"].label
         }
+        var order = ["PCam", "PToggle", "PNew", "PNew"]
         for round in 0..<14 {
             app.buttons["Walk Through"].tap()
             if let time = wait(12) {
@@ -42,12 +43,13 @@ final class WalkProbeUITests: XCTestCase {
                 sleep(3)
                 say("  3 s later: \(note())")
                 capture("empty-\(round)")
-                for remedy in ["PTurn", "PRoot", "PAgain", "PAgain"] {
+                for remedy in order {
                     app.buttons[remedy].tap()
                     let time = wait(8)
                     say("  \(remedy): \(time ?? "no"), \(note())")
                     if time != nil { break }
                 }
+                order = Array(order[1..<3] + [order[0], "PNew"])
             }
             app.buttons["Close"].tap()
             _ = app.buttons["Walk Through"].waitForExistence(timeout: 20)
