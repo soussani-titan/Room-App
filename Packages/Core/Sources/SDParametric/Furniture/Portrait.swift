@@ -75,7 +75,16 @@ public struct Portrait: Sendable {
     private struct Piece {
         let mesh: MeshData
         let finish: Finish?
+        /// Wood grain runs up and down, as on a door.
+        var isUpright = false
         var isClear: Bool { finish?.material == .glass }
+
+        func color(
+            _ paint: Paint, _ normal: Vector, toEye: Vector, lit: Float, at point: Vector
+        ) -> Vector {
+            paint.color(
+                normal, toEye: toEye, lit: lit, at: isUpright ? [point.y, point.x, point.z] : point)
+        }
     }
 
     /// A door, a window or a passage in a piece of wall, from the side it opens to.
@@ -94,7 +103,11 @@ public struct Portrait: Sendable {
         if low < 0 { wall.box(.body, -half...half, low...0, wallDepth, round: 0) }
         pieces += wall.meshes.map { Piece(mesh: $0.mesh, finish: Finish(.plaster, 0xDAD8D2)) }
         return draw(
-            pieces.map { Piece(mesh: $0.mesh.turned(by: 0, movedBy: [0, -low, 0]), finish: $0.finish) },
+            pieces.map {
+                Piece(
+                    mesh: $0.mesh.turned(by: 0, movedBy: [0, -low, 0]), finish: $0.finish,
+                    isUpright: opening.kind != .window)
+            },
             size: [opening.width + 2 * rim, opening.height + rim - low, 0.2])
     }
 
@@ -132,7 +145,8 @@ public struct Portrait: Sendable {
                 depths[index] = depth
                 let lit = light.brightness(point, normal)
                 image[index] = SIMD4(
-                    paint.color(normal, toEye: direction(eye.position - point), lit: lit, at: point), 1)
+                    part.color(
+                        paint, normal, toEye: direction(eye.position - point), lit: lit, at: point), 1)
             }
         }
         for part in parts where part.isClear {
@@ -145,7 +159,7 @@ public struct Portrait: Sendable {
                 let toEye = direction(eye.position - point)
                 let edge = pow(1 - max((normal * toEye).sum(), 0), 3)
                 let alpha = 0.22 + 0.5 * edge
-                layer[index] = SIMD4(paint.color(normal, toEye: toEye, lit: 1, at: point), 1) * alpha
+                layer[index] = SIMD4(part.color(paint, normal, toEye: toEye, lit: 1, at: point), 1) * alpha
             }
             for index in image.indices where layer[index].w > 0 {
                 image[index] = layer[index] + image[index] * (1 - layer[index].w)
