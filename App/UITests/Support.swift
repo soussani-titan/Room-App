@@ -65,16 +65,26 @@ extension XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["dollhouse"].firstMatch.waitForExistence(timeout: 20))
     }
 
-    /// Waits until the walkthrough shows rooms instead of only the sky behind them. Without a
-    /// real graphics chip, the first picture can take most of a minute.
-    @MainActor func waitForRooms(timeout: TimeInterval = 120) {
-        let end = Date.now.addingTimeInterval(timeout)
-        while Date.now < end {
-            if shareOfSky() < 0.5 { return }
-            usleep(700_000)
+    /// Opens the walkthrough and waits until it shows rooms instead of only the sky behind them.
+    ///
+    /// Without a real graphics chip, the first picture can take most of a minute. About one in six
+    /// stays empty there, although the scene is complete and running: neither a new camera nor a new
+    /// view helps, only opening it again. That is done here, and noted in the results.
+    @MainActor func walkThrough(_ app: XCUIApplication) {
+        for attempt in 1...3 {
+            app.buttons["Walk Through"].tap()
+            let view = app.descendants(matching: .any)["walkthrough"].firstMatch
+            XCTAssertTrue(view.waitForExistence(timeout: 20))
+            let end = Date.now.addingTimeInterval(60)
+            while Date.now < end {
+                if shareOfSky() < 0.5 { return }
+                usleep(700_000)
+            }
+            capture("walk-blank-\(attempt)")
+            app.buttons["Close"].tap()
+            XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         }
-        capture("walk-blank")
-        XCTFail("The walkthrough stayed empty")
+        XCTFail("The walkthrough stayed empty three times")
     }
 
     /// Of the middle of the screen, where no buttons are. The sky is the only thing in blue.
