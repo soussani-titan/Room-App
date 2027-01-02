@@ -47,7 +47,8 @@ public struct CabinetFront: View {
                 }
             }
         }
-        .aspectRatio(min(max(size.x / max(size.y, 0.1), 0.95), 2.2), contentMode: .fit)
+        .frontHeight(
+            of: [size.x, size.y], margins: CabinetElevation.margins, limits: 110...280)
     }
 
     private func viewport(_ area: CGSize) -> PlanViewport {
