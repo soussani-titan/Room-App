@@ -95,6 +95,36 @@ extension XCTestCase {
         XCTFail("\(expectation), but the brightness is \(brightness())")
     }
 
+    /// Does something that has to change what the walkthrough shows, and waits until the picture
+    /// has changed and stands still again. Without that, a picture drawn late would be taken for
+    /// the effect of the next touch.
+    @MainActor func expectMove(_ name: String, timeout: TimeInterval = 90, after action: () -> Void) {
+        let before = smallScreen().pixels
+        action()
+        let end = Date.now.addingTimeInterval(timeout)
+        var last = before
+        var still = Date.now
+        while Date.now < end {
+            let now = smallScreen().pixels
+            if difference(now, last) > 0.3 {
+                last = now
+                still = .now
+            }
+            if difference(last, before) > 1, Date.now.timeIntervalSince(still) > 6 { return }
+            usleep(700_000)
+        }
+        capture("\(name)-unchanged")
+        XCTFail("The view did not change: \(name)")
+    }
+
+    /// How far apart two pictures are on average, from 0 to 255, without what is above and below
+    /// the walkthrough's own buttons.
+    private func difference(_ one: [UInt8], _ other: [UInt8]) -> Double {
+        let middle = one.count / 4..<one.count * 2 / 3
+        let sum = middle.reduce(0) { $0 + abs(Int(one[$1]) - Int(other[$1])) }
+        return Double(sum) / Double(max(middle.count, 1))
+    }
+
     /// Of the walkthrough, below its panels and above the stick.
     @MainActor func brightness() -> Double {
         let (pixels, side) = smallScreen()
