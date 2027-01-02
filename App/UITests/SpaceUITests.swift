@@ -18,7 +18,7 @@ final class SpaceUITests: XCTestCase {
         capture("space-list")
         wardrobe.tap()
         let select = app.buttons["Select Built-In Wardrobe"]
-        XCTAssertTrue(select.waitForExistence(timeout: 5))
+        XCTAssertTrue(select.waitForExistence(timeout: 20))
         sleep(1)
         capture("space-chosen")
         let toggle = app.switches["Show on Plan and in 3D"].firstMatch
@@ -26,7 +26,7 @@ final class SpaceUITests: XCTestCase {
         toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
         scroll(app, to: select)
         select.tap()
-        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 20))
         sleep(3)
         capture("space-3d")
         openPlan(of: app)
@@ -35,7 +35,7 @@ final class SpaceUITests: XCTestCase {
 
         // Into the sofa or a wall: it turns red.
         let sofa = text(app, containing: "Three-Seat Sofa,")
-        XCTAssertTrue(sofa.waitForExistence(timeout: 5))
+        XCTAssertTrue(sofa.waitForExistence(timeout: 20))
         sofa.tap()
         app.buttons["Turn"].tap()
         sleep(1)

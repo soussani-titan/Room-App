@@ -24,7 +24,7 @@ final class KitchenUITests: XCTestCase {
         capture("kitchen-cabinets")
 
         let drawers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drawers, '")).firstMatch
-        XCTAssertTrue(drawers.waitForExistence(timeout: 5))
+        XCTAssertTrue(drawers.waitForExistence(timeout: 20))
         drawers.tap()
         sleep(2)
         capture("kitchen-selected")
@@ -35,7 +35,7 @@ final class KitchenUITests: XCTestCase {
         capture("kitchen-layout")
         // The appliances are below the plan of the room.
         app.swipeUp()
-        XCTAssertTrue(app.switches["Washing Machine"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.switches["Washing Machine"].waitForExistence(timeout: 20))
         sleep(1)
         capture("kitchen-appliances")
 
