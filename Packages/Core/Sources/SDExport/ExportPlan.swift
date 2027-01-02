@@ -45,6 +45,11 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         public var part: Part
         public var isIncluded: Bool
         public var id: Part { part }
+
+        public init(part: Part, isIncluded: Bool) {
+            self.part = part
+            self.isIncluded = isIncluded
+        }
     }
 
     public enum Paper: String, Codable, Sendable, CaseIterable {
@@ -149,11 +154,11 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             guard let rooms else { return floor.rooms.isEmpty ? nil : floor }
             return floor.keeping(rooms)
         }
-        let floors = Dictionary(
+        let kept = Dictionary(
             project.building.floors.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let keepsAll = rooms == nil
         project.items.removeAll { item in
-            guard let floor = floors[item.floor] else { return true }
+            guard let floor = kept[item.floor] else { return true }
             return !keepsAll && floor.room(at: item.position) == nil
         }
         return project
