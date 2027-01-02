@@ -74,7 +74,7 @@ extension Shaper {
         case .washbasin(let hasTap): washbasin(hasTap, w, h, d)
         case .vanity(let basins): vanity(basins, w, h, d)
         case .bathtub(let isFreestanding): bathtub(isFreestanding, w, h, d)
-        case .shower: shower(w, h, d)
+        case .shower(let front): shower(front, w, h, d)
         case .towelRadiator: towelRadiator(w, h, d)
         case .radiator: radiator(w, h, d)
         case .airConditioner: airConditioner(w, h, d)

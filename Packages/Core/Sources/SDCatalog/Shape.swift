@@ -40,7 +40,7 @@ public enum Shape: Sendable, Hashable {
     case washbasin(hasTap: Bool)
     case vanity(basins: Int)
     case bathtub(isFreestanding: Bool)
-    case shower
+    case shower(ShowerFront)
     case towelRadiator
     case radiator
     case airConditioner
@@ -100,6 +100,15 @@ public enum Shape: Sendable, Hashable {
     }
 
     public enum Chair: Sendable, Hashable { case wood, shell, upholstered, wire, lounge, kids }
+    /// Where a shower has glass. Its back is against a wall, and so is its left side in a corner.
+    public enum ShowerFront: Sendable, Hashable {
+        /// Glass to the front and to the right, with a door.
+        case corner
+        /// Between two walls: a door and a fixed part.
+        case niche
+        /// One fixed pane, and open beside it.
+        case walkIn
+    }
     /// How a screen stands. `none` is for a screen on the wall.
     public enum TelevisionStand: Sendable, Hashable { case none, feet, center }
     public enum StoolStyle: Sendable, Hashable { case low, bar, barWithBack }

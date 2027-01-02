@@ -137,12 +137,16 @@ extension Catalog {
             .bathtub(isFreestanding: true), cm(170, 80, 58), bath, styles: [.modern, .classic],
             words: "bath tub", flex: .some),
         CatalogItem(
-            "shower-90", "Corner Shower 90 cm", .bathroom, [.bathroom], .shower, cm(90, 90, 215), bath,
+            "shower-90", "Corner Shower 90 cm", .bathroom, [.bathroom], .shower(.corner), cm(90, 90, 215),
+            bath,
             words: "glass cabin", flex: .some),
         CatalogItem(
-            "shower-120", "Walk-In Shower 120 cm", .bathroom, [.bathroom], .shower, cm(120, 90, 215),
+            "shower-120", "Walk-In Shower 120 cm", .bathroom, [.bathroom], .shower(.walkIn), cm(120, 90, 215),
             bath.merging([.metal: P.black, .handles: P.black]) { $1 }, styles: [.modern, .industrial],
             words: "glass cabin", flex: .some),
+        CatalogItem(
+            "shower-niche", "Shower Between Walls 90 cm", .bathroom, [.bathroom], .shower(.niche),
+            cm(90, 90, 210), bath, words: "glass door niche alcove", flex: .much),
         CatalogItem(
             "towel-radiator", "Towel Radiator", .heating, [.bathroom], .towelRadiator, cm(50, 10, 120),
             [.body: P.whiteMetal], words: "warmer rail heater", flex: .some, mount: .wall, elevation: 0.6),

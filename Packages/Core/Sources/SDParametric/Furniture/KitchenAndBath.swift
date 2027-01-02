@@ -443,21 +443,43 @@ extension Shaper {
         }
     }
 
-    mutating func shower(_ w: Double, _ h: Double, _ d: Double) {
-        let tray = 0.04
-        box(.basin, -w / 2...w / 2, 0...tray, -d / 2...d / 2, round: 0.006)
+    mutating func shower(_ front: Shape.ShowerFront, _ w: Double, _ h: Double, _ d: Double) {
+        // A floor that runs through needs no step.
+        let tray = front == .walkIn ? 0.012 : 0.04
+        box(.basin, -w / 2...w / 2, 0...tray, -d / 2...d / 2, round: front == .walkIn ? 0.002 : 0.006)
         cylinder(.metal, y: tray - 0.002...tray + 0.003, radius: 0.045)
         let glass = h - 0.1
-        // Glass to the front and to the right, for a corner at the back left.
-        box(.glass, w / 2 - 0.012...w / 2 - 0.004, tray...glass, -d / 2...d / 2 - 0.004, round: 0)
-        box(.glass, -w / 2...w * 0.02, tray...glass, d / 2 - 0.012...d / 2 - 0.004, round: 0)
-        box(.glass, w * 0.03...w / 2 - 0.014, tray + 0.01...glass, d / 2 - 0.012...d / 2 - 0.004, round: 0)
-        for x in [w / 2 - 0.014, -w / 2 + 0.004] {
-            box(.metal, x - 0.006...x + 0.01, tray...glass, d / 2 - 0.016...d / 2, round: 0.001)
+        /// A pane in the front, with a frame above and a post at each end.
+        func pane(_ from: Double, _ to: Double, posts: [Double]) {
+            box(.glass, from...to, tray...glass, d / 2 - 0.012...d / 2 - 0.004, round: 0)
+            for x in posts {
+                box(.metal, x - 0.006...x + 0.01, tray...glass, d / 2 - 0.016...d / 2, round: 0.001)
+            }
         }
-        box(.metal, -w / 2...w / 2, glass...glass + 0.02, d / 2 - 0.016...d / 2, round: 0.002)
-        box(.metal, w / 2 - 0.016...w / 2, glass...glass + 0.02, -d / 2...d / 2, round: 0.002)
-        box(.handles, w * 0.07...w * 0.08, 0.95...1.2, d / 2 - 0.02...d / 2, round: 0.003)
+        switch front {
+        case .corner:
+            // For a corner at the back left.
+            box(.glass, w / 2 - 0.012...w / 2 - 0.004, tray...glass, -d / 2...d / 2 - 0.004, round: 0)
+            pane(-w / 2, w * 0.02, posts: [-w / 2 + 0.006])
+            pane(w * 0.03, w / 2 - 0.014, posts: [w / 2 - 0.014])
+            box(.metal, w / 2 - 0.016...w / 2, glass...glass + 0.02, -d / 2...d / 2, round: 0.002)
+            box(.metal, -w / 2...w / 2, glass...glass + 0.02, d / 2 - 0.016...d / 2, round: 0.002)
+            box(.handles, w * 0.07...w * 0.08, 0.95...1.2, d / 2 - 0.02...d / 2, round: 0.003)
+        case .niche:
+            // A door of 60 cm is enough.
+            let split = max(w / 2 - 0.62, -w / 2 + 0.02)
+            if split > -w / 2 + 0.05 { pane(-w / 2, split - 0.004, posts: [-w / 2 + 0.006]) }
+            pane(split + 0.004, w / 2 - 0.014, posts: [w / 2 - 0.014])
+            box(.metal, -w / 2...w / 2, glass...glass + 0.02, d / 2 - 0.016...d / 2, round: 0.002)
+            box(.handles, split + 0.04...split + 0.05, 0.95...1.2, d / 2 - 0.02...d / 2, round: 0.003)
+        case .walkIn:
+            let end = max(w / 2 - 0.55, 0)
+            pane(-w / 2, end, posts: [-w / 2 + 0.006])
+            // A bar holds the free end.
+            rod(
+                .metal, [end - 0.03, glass - 0.01, d / 2 - 0.008], [end - 0.03, glass - 0.01, -d / 2],
+                radius: 0.007)
+        }
         // The pipe on the back wall, with a rain head.
         let z = -d / 2 + 0.03
         tube(
