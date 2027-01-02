@@ -56,22 +56,7 @@ struct KitchenScreen: View {
             await planning.start(floor, room, changing: kitchen)
         }
         .interactiveDismissDisabled(planning.draft?.canUndo == true)
-        .confirmationDialog(
-            "Furniture in the Way",
-            isPresented: .init(get: { inTheWay != nil }, set: { if !$0 { inTheWay = nil } }),
-            titleVisibility: .visible, presenting: inTheWay
-        ) { items in
-            Button("Remove It", role: .destructive) { save(removing: items) }
-            Button("Keep It") { save(removing: []) }
-        } message: { items in
-            Text("The new kitchen stands where this is now: \(Self.names(of: items)).")
-        }
-    }
-
-    private static func names(of items: [PlacedItem]) -> String {
-        var names: [String] = []
-        for item in items where !names.contains(item.name) { names.append(item.name) }
-        return names.formatted(.list(type: .and))
+        .asksAboutFurniture(inTheWay: $inTheWay, save: save)
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -101,7 +86,9 @@ struct KitchenScreen: View {
         VStack(spacing: 10) {
             ZStack(alignment: .bottomTrailing) {
                 if let view = draft.kitchen.view(in: draft.floor) {
-                    KitchenPicture(planning.pieces, angle: view.angle, isFromLeft: view.isFromLeft)
+                    DesignPicture(
+                        planning.pieces, angle: view.angle, turn: view.isFromLeft ? -0.5 : 0.5, lift: 0.42,
+                        title: "Picture of the kitchen")
                 } else {
                     ContentUnavailableView("No Space for a Kitchen", systemImage: "cooktop")
                 }

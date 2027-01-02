@@ -32,7 +32,7 @@ struct KitchenCabinets: View {
 
     private func title(of run: Kitchen.Run) -> Text {
         switch run.place {
-        case .wall(let edge): Text("Wall, \(Text(draft.title(of: edge)))")
+        case .wall(let edge): Text("Wall, \(Text(draft.floor.title(of: edge, in: draft.room)))")
         case .free: Text(draft.kitchen.wishes.extra == .island ? "Island" : "Peninsula")
         }
     }
@@ -118,7 +118,8 @@ struct KitchenLayout: View {
                 Picker("Room", selection: $room) { ForEach(rooms) { Text($0.name).tag($0.id) } }
             }
             if let plan = draft.floor.keeping([draft.room.id]) {
-                KitchenWalls(plan, items: planning.pieces, walls: walls) { wall in
+                WallSpots(plan, items: planning.pieces, spots: spots) { spot in
+                    let wall = spot.wall
                     planning.perform { draft, selection in
                         draft.toggle(wall)
                         selection = nil
@@ -157,11 +158,13 @@ struct KitchenLayout: View {
         }
     }
 
-    private var walls: [KitchenWalls.Wall] {
+    private var spots: [WallSpots.Spot] {
         let used = draft.usedWalls
         return planning.possibleWalls.compactMap { edge in
             draft.middle(of: edge).map {
-                .init(edge: edge, middle: $0, isUsed: used.contains(edge), title: draft.title(of: edge))
+                .init(
+                    edge, middle: $0, isUsed: used.contains(edge),
+                    title: draft.floor.title(of: edge, in: draft.room))
             }
         }
     }
@@ -181,14 +184,5 @@ struct KitchenLayout: View {
                 selection = nil
             }
         }
-    }
-}
-
-extension KitchenDraft {
-    fileprivate func title(of wall: Room.Edge) -> LocalizedStringKey {
-        guard let side = floor.sides(of: room).first(where: { $0.edges.contains(wall) }) else {
-            return "Wall"
-        }
-        return Floor.position(of: side).title
     }
 }

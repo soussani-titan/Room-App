@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1
+
+Furniture built to measure.
+
+- **Build to Measure**, in the **...** menu and in the catalog: wardrobes with hinged or sliding doors, open closets, shelves, TV walls, sideboards and desks. Each starts out at the best wall, goes up to the ceiling if that suits it, and fills an alcove from end to end with 1 cm to spare on both sides.
+- Tap a compartment in the front view to make it a shelf, a drawer, a door or a clothes rail. Enter exact heights and widths: the rest makes room, so everything always adds up.
+- Arrange a whole column at once, for example for long clothes, or with a rail over drawers.
+- Move it to another wall, fill that wall, or enter its size. Choose handles, feet, colors and materials, with a picture of the result. **Look Inside** shows it without its doors.
+- **Customize** does the same for every cabinet, shelf and dresser of the catalog that stands on the floor.
+- Exports have a drawing of each piece for the joiner, inside and closed, with all sizes.
+
 ## 0.5.0
 
 A fitted kitchen, planned like a kitchen maker would.

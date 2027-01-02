@@ -14,7 +14,7 @@ extension DemoHome {
                         at: project.createdAt)
                 }
                 for id in Self.furniture(for: room, area: floor.area(of: room)) {
-                    if let kind = BuiltIn.allCases.first(where: { $0.catalogID == id }) {
+                    if let kind = BuiltIn(catalogID: id) {
                         if let item = BuiltInDraft(kind, floor, room, among: project.items)?.item {
                             project.items.append(item)
                         }
@@ -43,7 +43,10 @@ extension DemoHome {
                 "dining-table-small", "dining-chair-wood", "dining-chair-wood", "pendant-dome-small",
             ]
         case .bedroom:
-            ["bed-160", "built-wardrobe", "nightstand", "nightstand", "table-lamp", "curtains", "ceiling-light"]
+            [
+                "bed-160", "built-wardrobe", "nightstand", "nightstand", "table-lamp", "curtains",
+                "ceiling-light",
+            ]
         case .kids: ["bed-90", "built-openCloset", "nightstand", "desk-120", "office-chair", "ceiling-light"]
         case .bathroom:
             ["bathtub", "vanity-60", "toilet", "washing-machine", "mirror-round", "ceiling-light"]

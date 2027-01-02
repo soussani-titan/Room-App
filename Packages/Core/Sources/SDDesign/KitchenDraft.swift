@@ -248,7 +248,8 @@ extension Kitchen {
         let own = Set(pieces.compactMap(\.group))
         let ids = Set(pieces.map(\.id))
         return items.filter { item in
-            guard !item.isLocked, !ids.contains(item.id), item.catalogItem?.isRug != true, item.group.map(own.contains) != true
+            guard !item.isLocked, !ids.contains(item.id), item.catalogItem?.isRug != true,
+                item.group.map(own.contains) != true
             else { return false }
             return pieces.contains {
                 $0.floor == item.floor && $0.overlaps(item, tolerance: 0.02)

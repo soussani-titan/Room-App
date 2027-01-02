@@ -101,6 +101,21 @@ public struct CabinetEditor: Sendable, Equatable {
         normalize()
     }
 
+    /// Doors in front of everything leave no fronts and no space for legs behind them.
+    public mutating func setDoors(_ doors: Cabinet.Doors?) {
+        change {
+            $0.doors = doors
+            if doors == nil { $0.isShownOpen = nil }
+            guard doors != nil else { return }
+            for column in $0.columns.indices {
+                for row in $0.columns[column].rows.indices
+                where ![.rail, .drawer].contains($0.columns[column].rows[row].fill) {
+                    $0.columns[column].rows[row].fill = .open
+                }
+            }
+        }
+    }
+
     // MARK: Columns
 
     public var mostColumns: Int { max(Int(size.x / Self.narrowest), 1) }
@@ -187,7 +202,9 @@ public struct CabinetEditor: Sendable, Equatable {
         cabinet.columns[cell.column].rows.insert(row, at: cell.row + 1)
     }
 
-    public func canRemove(_ cell: Cell) -> Bool { contains(cell) && cabinet.columns[cell.column].rows.count > 1 }
+    public func canRemove(_ cell: Cell) -> Bool {
+        contains(cell) && cabinet.columns[cell.column].rows.count > 1
+    }
 
     /// Takes a compartment out. An open neighbour gets its height, or else the one above it.
     public mutating func remove(_ cell: Cell) {

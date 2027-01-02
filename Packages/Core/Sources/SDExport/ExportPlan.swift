@@ -13,7 +13,10 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         var parts: [Part] {
             switch self {
             case .book:
-                [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens, .builtIns]
+                [
+                    .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
+                    .builtIns,
+                ]
             case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens, .builtIns]
             case .shopping: [.furnishedPlans, .furniture, .kitchens, .builtIns, .workbook]
             case .model: [.usdz, .obj, .dxf]

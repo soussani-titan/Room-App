@@ -8,6 +8,11 @@ public enum BuiltIn: String, Sendable, CaseIterable, Identifiable {
 
     public var catalogID: String { "built-" + rawValue }
 
+    public init?(catalogID: String) {
+        guard let kind = Self.allCases.first(where: { $0.catalogID == catalogID }) else { return nil }
+        self = kind
+    }
+
     /// Width, height and depth. A height of nil goes up to the ceiling.
     public var usual: (width: Double, height: Double?, depth: Double) {
         switch self {
@@ -31,7 +36,9 @@ public enum BuiltIn: String, Sendable, CaseIterable, Identifiable {
                 let count = max(Int((space / 0.36).rounded()), 1)
                 return Array(repeating: .init(.open, space / Double(count)), count: count)
             }
-            func drawers(_ count: Int) -> [Cabinet.Row] { Array(repeating: .init(.drawer, 0.2), count: count) }
+            func drawers(_ count: Int) -> [Cabinet.Row] {
+                Array(repeating: .init(.drawer, 0.2), count: count)
+            }
             switch self {
             case .shelves: return shelves(height)
             case .drawersBelow:
@@ -39,7 +46,8 @@ public enum BuiltIn: String, Sendable, CaseIterable, Identifiable {
                 return shelves(max(height - Double(count) * 0.2, 0.2)) + drawers(count)
             case .hanging:
                 // Long coats need 1.5 m.
-                return height > 1.9 ? [.init(.open, height - 1.6), .init(.rail, 1.6)] : [.init(.rail, height)]
+                return height > 1.9
+                    ? [.init(.open, height - 1.6), .init(.rail, 1.6)] : [.init(.rail, height)]
             case .doubleHanging:
                 return height > 2.2
                     ? [.init(.open, height - 2), .init(.rail, 1), .init(.rail, 1)]

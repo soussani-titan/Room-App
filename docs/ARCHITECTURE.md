@@ -119,6 +119,15 @@ On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEdit
 - `KitchenDraft` is the planner screen's state with its own undo. The app changes it in the background.
 - `KitchenElevation` (SDPlan2D) draws the front view for the screen and the exports.
 
+### Furniture built to measure
+
+A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with a fill, and doors in front of them.
+
+- `BuiltIn` (SDCatalog) has the kinds and how each starts out.
+- `CabinetEditor` changes columns and rows. Widths always add up to the piece, heights to what is inside it.
+- `BuiltInDraft` finds free stretches of wall, moves and fits the piece there, and has its own undo. It opens any cabinet of the catalog that stands on the floor.
+- `CabinetElevation` (SDPlan2D) draws the front view for the screen and the exports.
+
 ## 9. AR (SDSolve, SDAR)
 
 `HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.

@@ -6,7 +6,7 @@ final class KitchenUITests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func waitForPicture(_ app: XCUIApplication) {
-        let picture = app.descendants(matching: .any)["kitchen-picture"].firstMatch
+        let picture = app.descendants(matching: .any)["design-picture"].firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 120), "The kitchen was never drawn")
         // A changed kitchen replaces the picture some seconds later.
         sleep(12)

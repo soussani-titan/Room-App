@@ -1,6 +1,17 @@
-# Device checklist: 0.5.0
+# Device checklist: 0.5.1
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.1: built-in furniture (5 minutes)
+
+1. Measure an alcove, or the free wall where a wardrobe could go, with a tape: width at the bottom, in the middle and at the top, and the height.
+2. **...** > **Build to Measure** > **Built-In Wardrobe**, in that room. Does it choose the right wall? Compare **Width** and **Height** with your tape.
+3. **Inside**: tap a drawer and a shelf. Are they big enough for your finger? Enter a height of 30 cm.
+4. **Look Inside** and **Show Doors**. How long does the picture take?
+5. **Add**, then look at it in AR. Does it end at the walls?
+6. Select a bookcase or dresser from the catalog, and tap **Customize**.
+
+Report: steps 2 and 5.
 
 ## New in 0.5.0: kitchen planner (10 minutes)
 

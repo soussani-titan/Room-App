@@ -9,10 +9,22 @@ import SwiftUI
 struct ItemCard: View {
     let session: ProjectSession
     @Binding var editor: ItemEditor
-    let onEditKitchen: (Kitchen) -> Void
+    /// Opens the editor for what is made of parts.
+    let onEdit: (Parts) -> Void
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
+
+    enum Parts: Identifiable {
+        case kitchen(Kitchen)
+        case cabinet(PlacedItem)
+        var id: UUID {
+            switch self {
+            case .kitchen(let kitchen): kitchen.id
+            case .cabinet(let item): item.id
+            }
+        }
+    }
 
     private var items: [PlacedItem] { session.items(editor.selection) }
 
@@ -31,13 +43,9 @@ struct ItemCard: View {
                 header(items)
                 if items.count == 1 { details(item) }
                 if let kitchen = kitchen(of: items) {
-                    Button {
-                        onEditKitchen(kitchen)
-                    } label: {
-                        Label("Edit Kitchen", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.top, 8)
+                    editButton("Edit Kitchen", .kitchen(kitchen))
+                } else if items.count == 1, !item.isLocked, BuiltInDraft.canChange(item) {
+                    editButton("Customize", .cabinet(item))
                 }
                 buttons(items)
                 if editor.selectsMore {
@@ -53,6 +61,16 @@ struct ItemCard: View {
         .sheet(item: $painting) { ItemColors(session: session, id: $0.id) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("item-card")
+    }
+
+    private func editButton(_ title: LocalizedStringKey, _ parts: Parts) -> some View {
+        Button {
+            onEdit(parts)
+        } label: {
+            Label(title, systemImage: "slider.horizontal.3").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .padding(.top, 8)
     }
 
     private func floor(of item: PlacedItem) -> Floor? { session.floor(item.floor) }
@@ -296,7 +314,7 @@ struct ItemColors: View {
     /// The same order as in 3D: what one sees most comes first.
     static func slots(of item: PlacedItem) -> [Slot] {
         let used = item.catalogItem?.finishes ?? [:]
-        return Slot.allCases.filter { used[$0] != nil && $0.isPaintable }
+        return Slot.allCases.filter { (used[$0] != nil || item.colors[$0] != nil) && $0.isPaintable }
     }
 
     private static let palette: [Tint] = [

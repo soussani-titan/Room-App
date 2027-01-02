@@ -81,13 +81,3 @@ extension Kitchen.Style.Backsplash {
         }
     }
 }
-
-extension Cabinet.Handle {
-    public var title: LocalizedStringKey {
-        switch self {
-        case .none: "None"
-        case .knob: "Knobs"
-        case .bar: "Bars"
-        }
-    }
-}

@@ -79,7 +79,9 @@ public struct BuiltInDraft: Sendable, Equatable {
         self.floor = floor
         self.room = room
         self.item = item
-        if item.joinery == nil, case .cabinet(let cabinet) = item.shape { self.item.joinery = .cabinet(cabinet) }
+        if item.joinery == nil, case .cabinet(let cabinet) = item.shape {
+            self.item.joinery = .cabinet(cabinet)
+        }
         normalize()
     }
 
@@ -179,6 +181,29 @@ public struct BuiltInDraft: Sendable, Equatable {
         item.size = editor.size
         item.size.z += editor.cabinet.hasHandles ? Cabinet.handleDepth : 0
         item.position = back + item.front * (item.size.z / 2)
+        // Parts that the piece from the catalog doesn't have.
+        let known = item.catalogItem?.finishes ?? [:]
+        for slot in slots where known[slot] == nil && item.colors[slot] == nil {
+            switch slot {
+            case .handles, .legs, .metal: item.setFinish(Finish(.metal, 0x2A2B2D), of: slot)
+            default: item.setFinish(item.finish(.body), of: slot)
+            }
+        }
+    }
+
+    /// Parts that have a colour to choose.
+    public var slots: [Slot] {
+        let cabinet = cabinet
+        let fills = cabinet.columns.flatMap { $0.rows.map(\.fill) }
+        var slots: [Slot] = [.body]
+        if cabinet.doors != nil || fills.contains(where: \.hasFront) { slots.append(.front) }
+        if cabinet.hasTop { slots.append(.top) }
+        if cabinet.base == .legs || cabinet.base == .castors || cabinet.baseHeight != nil {
+            slots.append(.legs)
+        }
+        if cabinet.hasHandles { slots.append(.handles) }
+        if fills.contains(.rail) { slots.append(.metal) }
+        return slots
     }
 
     /// Changes what it is made of.
@@ -252,5 +277,15 @@ extension PlacedItem {
         let normal = space.direction.perpendicular
         angle = atan2(-normal.x, normal.y)
         position = space.start + space.direction * (left + size.x / 2) + normal * (size.z / 2)
+    }
+}
+
+extension BuiltIn {
+    /// The room it suits best.
+    public func room(in floor: Floor) -> Room? {
+        let suited = Catalog.item(catalogID)?.rooms ?? []
+        let inside = floor.rooms.filter { !$0.type.isOutdoor }
+        func largest(_ rooms: [Room]) -> Room? { rooms.max { floor.area(of: $0) < floor.area(of: $1) } }
+        return largest(inside.filter { suited.contains($0.type) }) ?? largest(inside) ?? floor.rooms.first
     }
 }

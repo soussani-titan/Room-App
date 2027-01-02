@@ -11,6 +11,8 @@ struct CatalogView: View {
     @State var room: Room.ID?
     let onAdd: (CatalogItem, Room.ID?) -> Void
     var onPlanKitchen: ((Room.ID?) -> Void)?
+    /// Opens the editor for what is built to measure, instead of adding it as it is.
+    var onBuild: ((BuiltIn, Room.ID?) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
@@ -77,7 +79,9 @@ struct CatalogView: View {
                 if let item = Catalog.item(id) {
                     CatalogDetail(
                         item: item, rooms: rooms, room: $room,
-                        isFavorite: favorites.binding(for: id, $favorites)
+                        isFavorite: favorites.binding(for: id, $favorites),
+                        buttonTitle: onBuild != nil && BuiltIn(catalogID: id) != nil
+                            ? "Build to Measure" : "Add to Home"
                     ) { add(item) }
                 }
             }
@@ -87,6 +91,10 @@ struct CatalogView: View {
 
     private func add(_ item: CatalogItem) {
         recents.moveToFront(item.id, limit: 30)
+        if let onBuild, let kind = BuiltIn(catalogID: item.id) {
+            onBuild(kind, room)
+            return
+        }
         onAdd(item, room)
         dismiss()
     }
@@ -189,6 +197,7 @@ private struct CatalogDetail: View {
     let rooms: [Room]
     @Binding var room: Room.ID?
     @Binding var isFavorite: Bool
+    let buttonTitle: LocalizedStringKey
     let onAdd: () -> Void
     @Environment(\.units) private var units
 
@@ -234,7 +243,7 @@ private struct CatalogDetail: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button(action: onAdd) { Text("Add to Home").frame(maxWidth: .infinity) }
+            Button(action: onAdd) { Text(buttonTitle).frame(maxWidth: .infinity) }
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .padding()

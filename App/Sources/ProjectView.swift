@@ -52,6 +52,8 @@ struct ProjectView: View {
         case rooms, tapeMeasures, versions, catalog, items, export
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
+        case builtIn(BuiltIn, Room.ID)
+        case cabinet(PlacedItem.ID)
         var id: String { "\(self)" }
     }
 
@@ -229,6 +231,18 @@ struct ProjectView: View {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
             case .kitchen(let room, let id): kitchenScreen(session, room, id)
+            case .builtIn(let kind, let room):
+                if let floor = building.floors.first(where: { $0.rooms.contains { $0.id == room } }) {
+                    BuiltInScreen(
+                        session: session, floor: floor, start: .new(kind), room: room, onDone: select)
+                }
+            case .cabinet(let id):
+                if let item = session.items([id]).first, let floor = session.floor(item.floor),
+                    let room = floor.room(at: item.position)
+                {
+                    BuiltInScreen(
+                        session: session, floor: floor, start: .change(item), room: room.id, onDone: select)
+                }
             }
         }
     }
@@ -267,6 +281,8 @@ struct ProjectView: View {
             select(placed)
         } onPlanKitchen: {
             planKitchen(session, in: $0)
+        } onBuild: {
+            build(session, $0, in: $1)
         }
     }
 
@@ -325,13 +341,18 @@ struct ProjectView: View {
                 }
             } else if !itemEditor.selection.isEmpty, !isDrawing {
                 if !itemEditor.isDragging {
-                    ItemCard(session: session, editor: $itemEditor) { sheet = .kitchen($0.room, $0.id) }
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            cardHeight = $0
+                    ItemCard(session: session, editor: $itemEditor) { parts in
+                        switch parts {
+                        case .kitchen(let kitchen): sheet = .kitchen(kitchen.room, kitchen.id)
+                        case .cabinet(let item): sheet = .cabinet(item.id)
                         }
-                        .onDisappear { cardHeight = 0 }
+                    }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        cardHeight = $0
+                    }
+                    .onDisappear { cardHeight = 0 }
                 }
             } else if floors.count > 1, !isDrawing {
                 Picker("Floor", selection: $visibleFloor) {
@@ -489,6 +510,14 @@ extension ProjectView {
                 planKitchen(session, in: chosenRoom(session))
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            Menu("Build to Measure", systemImage: "ruler") {
+                ForEach(BuiltIn.allCases) { kind in
+                    Button(Catalog.item(kind.catalogID)?.name ?? "") {
+                        build(session, kind, in: chosenRoom(session))
+                    }
+                }
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
             Picker("Space to Walls", selection: $wallGap) {
                 Text("None").tag(0.0)
@@ -508,6 +537,13 @@ extension ProjectView {
             let room = floor.rooms.first(where: { $0.id == room }) ?? KitchenPlanner.room(in: floor)
         else { return }
         sheet = .kitchen(room.id, session.project.kitchens.first { $0.room == room.id }?.id)
+    }
+
+    private func build(_ session: ProjectSession, _ kind: BuiltIn, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building),
+            let room = floor.rooms.first(where: { $0.id == room }) ?? kind.room(in: floor)
+        else { return }
+        sheet = .builtIn(kind, room.id)
     }
 
     @ViewBuilder private func kitchenScreen(

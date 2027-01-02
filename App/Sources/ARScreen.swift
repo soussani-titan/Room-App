@@ -16,7 +16,7 @@ struct ARScreen: View {
     @State private var look = RealityLook.furniture
     @State private var showsCatalog = false
     /// The one being changed.
-    @State private var kitchen: Kitchen?
+    @State private var parts: ItemCard.Parts?
     @State private var pointingRoom: Room.ID?
     @AppStorage("wallGap") private var wallGap = 0.0
     @AppStorage("snapGrid") private var snapGrid = 0.05
@@ -42,12 +42,7 @@ struct ARScreen: View {
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottom) { bottom(floor).padding(.bottom, 8) }
             .sheet(isPresented: $showsCatalog) { catalog(floor) }
-            .sheet(item: $kitchen) { kitchen in
-                KitchenScreen(session: session, floor: floor, room: kitchen.room, kitchen: kitchen) {
-                    pieces in
-                    editor.select(Set(pieces.map(\.id)))
-                }
-            }
+            .sheet(item: $parts) { partsEditor($0, floor) }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
@@ -180,7 +175,7 @@ struct ARScreen: View {
             if controller.isMeasuring {
                 measuring
             } else if !editor.selection.isEmpty {
-                if !editor.isDragging { ItemCard(session: session, editor: $editor) { kitchen = $0 } }
+                if !editor.isDragging { ItemCard(session: session, editor: $editor) { parts = $0 } }
             } else {
                 tools
             }
@@ -288,6 +283,21 @@ struct ARScreen: View {
     }
 
     // MARK: Furniture
+
+    @ViewBuilder private func partsEditor(_ parts: ItemCard.Parts, _ floor: Floor) -> some View {
+        switch parts {
+        case .kitchen(let kitchen):
+            KitchenScreen(session: session, floor: floor, room: kitchen.room, kitchen: kitchen) { pieces in
+                editor.select(Set(pieces.map(\.id)))
+            }
+        case .cabinet(let item):
+            if let room = floor.room(at: item.position) {
+                BuiltInScreen(session: session, floor: floor, start: .change(item), room: room.id) {
+                    editor.select([$0.id])
+                }
+            }
+        }
+    }
 
     private func catalog(_ floor: Floor) -> some View {
         CatalogView(rooms: floor.rooms, room: controller.room) { item, room in

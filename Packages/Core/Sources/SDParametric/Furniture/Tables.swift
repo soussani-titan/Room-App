@@ -235,7 +235,8 @@ extension Shaper {
 
     /// What is in one compartment.
     private mutating func fill(
-        _ cabinet: Shape.Cabinet, _ fill: Shape.Cabinet.Fill, x: Span, y: Span, d: Double, _ caseFront: Double,
+        _ cabinet: Shape.Cabinet, _ fill: Shape.Cabinet.Fill, x: Span, y: Span, d: Double,
+        _ caseFront: Double,
         _ front: Double, _ column: Int
     ) {
         switch fill {

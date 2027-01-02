@@ -66,15 +66,17 @@ struct BuiltInTests {
             case 2: editor.divide(cell)
             case 3: editor.remove(cell)
             case 4: editor.setHeight(Double.random(in: 0.01...2, using: &random), of: cell)
-            case 5: if let fill = editor.fills(for: cell).randomElement(using: &random) {
-                editor.setFill(fill, at: cell)
-            }
+            case 5:
+                if let fill = editor.fills(for: cell).randomElement(using: &random) {
+                    editor.setFill(fill, at: cell)
+                }
             case 6:
                 let inside = BuiltIn.Inside.allCases.randomElement(using: &random)!
                 editor.setRows(inside.rows(editor.innerHeight), of: column)
             case 7:
                 editor.resize(to: [
-                    Double.random(in: 1.5...3.5, using: &random), Double.random(in: 1.9...2.7, using: &random),
+                    Double.random(in: 1.5...3.5, using: &random),
+                    Double.random(in: 1.9...2.7, using: &random),
                     0.5,
                 ])
             default: editor.change { $0.doors = [nil, .hinged, .sliding].randomElement(using: &random)! }
@@ -152,14 +154,20 @@ struct BuiltInTests {
             let middle = draft.item.along.dot(draft.item.position)
             let half = draft.item.size.x / 2
             return (
-                middle - half, middle + half, draft.item.front.dot(draft.item.position) - draft.item.size.z / 2
+                middle - half, middle + half,
+                draft.item.front.dot(draft.item.position) - draft.item.size.z / 2
             )
         }
         let start = ends()
         draft.setWidth(1.5)
         #expect(abs(ends().left - start.left) < 1e-6 && abs(draft.item.size.x - 1.5) < 1e-9)
         draft.setDepth(0.5)
-        draft.edit { $0.change { $0.doors = .hinged; $0.handle = .bar } }
+        draft.edit {
+            $0.change {
+                $0.doors = .hinged
+                $0.handle = .bar
+            }
+        }
         #expect(abs(ends().back - start.back) < 1e-6)
         #expect(abs(draft.item.size.z - 0.5 - Cabinet.handleDepth) < 1e-9 && draft.editor.size.z == 0.5)
         draft.setWidth(99)
@@ -167,7 +175,10 @@ struct BuiltInTests {
         draft.setHeight(99)
         #expect(abs(draft.item.size.y - room.finishedHeight + 0.01) < 0.002)
         var steps = 0
-        while draft.canUndo { draft.undo(); steps += 1 }
+        while draft.canUndo {
+            draft.undo()
+            steps += 1
+        }
         #expect(steps == 5 && abs(ends().right - start.right) < 1e-6)
     }
 
@@ -184,6 +195,43 @@ struct BuiltInTests {
         #expect(count > 25)
         let sofa = try #require(Catalog.items.first { $0.category == .seating })
         #expect(BuiltInDraft(changing: sofa.placed(on: floor.id, at: [3, 2.5]), in: floor) == nil)
+    }
+
+    @Test func doorsLeaveNoFrontsBehindThem() throws {
+        let size = SIMD3(2.4, 2.4, 0.4)
+        var editor = CabinetEditor(BuiltIn.mediaWall.cabinet(size), size: size)
+        editor.setDoors(.sliding)
+        let fills = Set(editor.cabinet.columns.flatMap { $0.rows.map(\.fill) })
+        #expect(fills == [.open, .drawer])
+        check(editor)
+    }
+
+    /// Parts that are added get a colour that suits the rest, and every part can be painted.
+    @Test func newPartsHaveColors() throws {
+        let (floor, room) = try makeRoom()
+        var draft = try #require(BuiltInDraft(.shelves, floor, room))
+        #expect(!draft.slots.contains(.handles))
+        draft.edit {
+            $0.setDoors(.hinged)
+            $0.change { $0.handle = .bar }
+        }
+        #expect(draft.slots.contains(.handles) && draft.slots.contains(.front))
+        let bookcase = try #require(Catalog.item("bookcase")).placed(on: floor.id, at: [1.5, 2])
+        var other = try #require(BuiltInDraft(changing: bookcase, in: floor))
+        other.edit { $0.setDoors(.hinged) }
+        let gray = Finish(.lacquer, 0xC8C8C8)
+        for slot in other.slots { #expect(other.item.finish(slot) != gray, "\(slot)") }
+        #expect(other.item.finish(.front) == other.item.finish(.body))
+        other.paint(.front, Finish(.lacquer, 0x2D4763), about: "front")
+        other.paint(.front, Finish(.lacquer, 0x2D4764), about: "front")
+        other.undo()
+        #expect(other.item.finish(.front) == other.item.finish(.body))
+    }
+
+    @Test func findsTheRightRoom() {
+        let floor = DemoHome.apartment.makeProject().building.floors[0]
+        #expect(BuiltIn.wardrobe.room(in: floor)?.type == .bedroom)
+        #expect(BuiltIn.mediaWall.room(in: floor)?.type == .living)
     }
 
     @Test func findsNoPlaceInATinyRoom() throws {

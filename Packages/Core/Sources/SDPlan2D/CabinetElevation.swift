@@ -159,7 +159,8 @@ public struct CabinetElevation: Sendable {
         let text = sizing.text(high - low)
         let space = (right - left) * options.scale
         let isDrawer = box.fill == .drawer
-        guard (high - low) * options.scale > (isDrawer ? 24 : 15), FloorPlan.width(of: text, size: 10) + 8 < space,
+        guard (high - low) * options.scale > (isDrawer ? 24 : 15),
+            FloorPlan.width(of: text, size: 10) + 8 < space,
             !(options.isClosed && cabinet.doors != nil)
         else { return }
         drawing.add(

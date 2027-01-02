@@ -196,7 +196,10 @@ final class ProjectSession {
         guard let room = floor.rooms.first(where: { $0.id == room }) ?? spots.room(for: item) else {
             return nil
         }
-        let placed = spots.place(item, in: room)
+        let fitted = BuiltIn(catalogID: item.id).flatMap {
+            BuiltInDraft($0, floor, room, among: project.items.filter { $0.floor == floorID })?.item
+        }
+        let placed = fitted ?? spots.place(item, in: room)
         apply(.changeItems([placed], removed: []))
         return placed
     }
@@ -204,7 +207,9 @@ final class ProjectSession {
     /// Adds an item where the user looks, or close by where it belongs.
     func add(_ item: CatalogItem, at spot: PlanPoint?, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem?
     {
-        guard let spot, item.mount == .floor, let floor = floor(floorID), floor.room(at: spot) != nil else {
+        guard let spot, item.mount == .floor, BuiltIn(catalogID: item.id) == nil, let floor = floor(floorID),
+            floor.room(at: spot) != nil
+        else {
             return add(item, in: room, on: floorID)
         }
         let snapper = ItemSnapper(Surroundings(floor, project.items))

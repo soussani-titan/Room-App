@@ -54,7 +54,8 @@ public enum ExportFiles {
                 try Data(CSVWriter.csv(table, units: plan.units).utf8).write(to: url)
                 return url
             }
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens, .builtIns,
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
+            .builtIns,
             .images, .project:
             return []
         }

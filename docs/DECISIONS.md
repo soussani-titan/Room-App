@@ -55,3 +55,5 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 49 | Planning again drops changes to single cabinets, with undo in the planner | Keeping them would need to guess which cabinet of the new row is the old one. The screen says so beforehand | Accepted |
 | 50 | The planner shows a picture from our own renderer, not a second 3D view | Two RealityViews at once are a known source of blank ones, and a picture is enough to choose a colour. An optimized build draws it in under half a second on a server; the phone is still to be timed | Accepted |
 | 51 | Journal entries keep full kitchens and their pieces | Same reason as 19 | Accepted |
+| 52 | Furniture built to measure is an ordinary item with its own joinery, edited in metres that always add up | One editor serves built-ins and every cabinet of the catalog. Nothing new to store, move, export or undo | Accepted |
+| 53 | 1 cm stays free beside solid walls and under the ceiling | Walls are never quite straight, and a scan is off by more than that. A joiner closes the gap with a strip | Accepted; the sizes still have to be measured on site |

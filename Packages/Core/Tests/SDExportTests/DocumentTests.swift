@@ -107,8 +107,11 @@ func everythingStaysOnThePaper(paper: ExportPlan.Paper, orientation: ExportPlan.
             let page = try #require(DocumentLayout.pages(of: project, plan, imprint).first)
             let bounds = try #require(PlanGeometry.bounds(page.drawing.points))
             #expect(bounds.min.x >= 20 && bounds.min.y >= 20, "\(width) \(height)")
-            #expect(bounds.max.x <= page.size.x - 20 && bounds.max.y <= page.size.y - 20, "\(width) \(height)")
-            #expect(texts(page).contains { $0.string == "Closed" } == (kind.rawValue.lowercased().contains("wardrobe")))
+            #expect(
+                bounds.max.x <= page.size.x - 20 && bounds.max.y <= page.size.y - 20, "\(width) \(height)")
+            #expect(
+                texts(page).contains { $0.string == "Closed" }
+                    == (kind.rawValue.lowercased().contains("wardrobe")))
             if units == .metric {
                 try keep("built-\(kind)-\(width).svg") {
                     Data(SVGWriter.svg(page.drawing, scale: 1, frame: (.zero, page.size)).utf8)
