@@ -263,3 +263,19 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
     )
     #expect((old - new).length < 1e-6)
 }
+
+@Test func aScannedPianoStandsAgainstItsWall() throws {
+    let floor = try openFlat()
+    let scans = scanned(floor) { camera in
+        [
+            floor.rooms[1].id: [
+                camera.object("piano", at: [5.68, 7], angle: 0, [0.6, 1.2, 1.5]),
+                camera.object("piano", at: [3, 6.8], angle: 0.2, [1.9, 1, 1.5]),
+            ]
+        ]
+    }
+    let items = ScannedHome(.init(home: Building()), old: [], new: scans).furniture
+    #expect(items.map(\.catalogID).sorted() == ["piano-grand", "piano-upright"])
+    let upright = try #require(items.first { $0.catalogID == "piano-upright" })
+    #expect(abs(upright.size.x - 1.5) < 0.01 && abs(upright.size.z - 0.6) < 0.01)
+}

@@ -10,6 +10,7 @@ If you have time for only one thing, do the home scan below. Nothing in AR has r
 4. At night, go from a room with a lamp into the next one. Do your eyes "get used to it", or does it flicker?
 5. **Walls and Floors** > **Ceiling** > **Lowered Part** > **Along the Walls**, with an LED strip. Walk through at night. Does the light look like a real strip?
 6. **Plan Bathroom** in your real bathroom, with the toilet where the drain is. Would a plumber build one of the layouts? What is missing?
+7. Scan the room with the piano, and the kitchen. Walk past each piece slowly, 1 to 3 m away. Does **Found** say piano, fridge, dishwasher? What is still called cabinet or table?
 
 ## New in 0.5.7: scans, furniture and the camera (15 minutes)
 

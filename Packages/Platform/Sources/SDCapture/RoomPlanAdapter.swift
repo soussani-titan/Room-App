@@ -131,10 +131,11 @@
             return sections.lazy.compactMap(\.label.roomType).first
         }
 
-        var seen: Seen {
-            Seen(
+        func seen(_ sightings: Sightings) -> Seen {
+            let objects = sightings.naming(ScannedRoom(self, id: identifier)).objects
+            return Seen(
                 walls: walls.count, doors: doors.count, windows: windows.count,
-                furniture: Dictionary(objects.map { ($0.category.name, 1) }, uniquingKeysWith: +))
+                furniture: Dictionary(objects.map { ($0.category, 1) }, uniquingKeysWith: +))
         }
     }
 

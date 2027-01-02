@@ -4,6 +4,7 @@
 
 Light at any time of day, lowered ceilings and a bathroom planner.
 
+- **The scan looks twice.** Apple's scanner has no word for a piano, and takes a fridge in a white kitchen for a cabinet. While you scan, the phone now also looks at every cabinet and table with its own image recognition and corrects pianos, fridges, washing machines, dishwashers, open shelves, desks and fireplaces. This happens on the phone, and no picture is kept.
 - **Light**, in the walkthrough: choose the day and the time. The sun stands where it really stands then, comes in through the windows and throws shadows.
 - Every room is as bright as its windows make it. A hallway without a window is darker than the living room, and your eyes get used to it as you walk.
 - Lamps really light the room, from what you placed: pendants, spots, floor and table lamps. Rooms without one get a plain bulb. They come on by themselves when it gets dark, or when you say so.

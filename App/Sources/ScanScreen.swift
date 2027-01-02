@@ -389,6 +389,7 @@ extension ScanScreen {
         switch category {
         case "storage": String(localized: "cabinet")
         case "refrigerator": String(localized: "fridge")
+        case "piano": String(localized: "piano")
         case "stove": String(localized: "stove")
         case "bed": String(localized: "bed")
         case "sink": String(localized: "sink")

@@ -115,9 +115,10 @@ public enum ScannedFurniture {
 
     private enum Back { case none, wall, headboard }
 
-    private static func back(_ category: String) -> Back {
+    private static func back(_ category: String, _ size: SIMD3<Double>) -> Back {
         switch category {
         case "chair", "table": .none
+        case "piano" where min(size.x, size.z) > 1: .none  // A grand piano.
         case "bed": .headboard
         default: .wall
         }
@@ -216,6 +217,9 @@ public enum ScannedFurniture {
         case "table": return [Match(table(box, in: room))]
         case "television": return [television(box, among: boxes)]
         case "fireplace": return [Match("fireplace")]
+        case "piano":
+            if min(w, d) > 1 { return [Match("piano-grand", size: box.size)] }
+            return [Match(h < 0.98 ? "piano-digital" : "piano-upright")]
         // Stairs need a hole in the floor above, so they aren't furniture.
         default: return []
         }
@@ -268,7 +272,9 @@ public enum ScannedFurniture {
         if w < 0.6, d < 0.6 { return "side-table" }
         if box.kind.contains("coffee") || h < 0.56 { return isRound ? "coffee-table-round" : "coffee-table" }
         if isRound { return "dining-table-round" }
-        if [.office, .bedroom, .kids].contains(room.type) { return w > 1.4 ? "desk-160" : "desk-120" }
+        if box.kind.contains("desk") || [.office, .bedroom, .kids].contains(room.type) {
+            return w > 1.4 ? "desk-160" : "desk-120"
+        }
         if w < 0.95 { return "dining-table-small" }
         return w < 1.5
             ? "dining-table-4" : w < 2 ? "dining-table-6" : w < 2.5 ? "dining-table-8" : "dining-table-10"
@@ -295,9 +301,10 @@ public enum ScannedFurniture {
         {
             side in side.edges.contains { floor.wall($0.wall)?.kind == .solid }
         }
-        let back = back(scanned.category)
+        let back = back(scanned.category, scanned.size)
         guard back != .none else {
             return scanned.size.x < scanned.size.z * 0.95 && scanned.category == "table"
+                || scanned.size.x > scanned.size.z * 1.05 && scanned.category == "piano"
                 ? scanned.turned : scanned
         }
         /// How far the back is from a wall that runs along it, and that wall.

@@ -19,6 +19,7 @@
         private let presentation = NoPresentation()
         /// RoomPlan's running result. If processing the raw data fails, the room is made from this.
         private nonisolated let live = Mutex<(room: CapturedRoom?, updates: Int)>((nil, 0))
+        private nonisolated let namer = ObjectNamer()
         /// Frames up to this time belong to the tracking before the last restart.
         private var staleUntil = 0.0
 
@@ -46,6 +47,7 @@
 
         public func startCapture() {
             live.withLock { $0 = (nil, 0) }
+            namer.reset()
             captureView.captureSession.run(configuration: RoomCaptureSession.Configuration())
         }
 
@@ -106,7 +108,8 @@
             _ part: UUID, in store: ScanStore
         ) async throws -> ScannedRoom {
             let data = try Coding.decoder.decode(CapturedRoomData.self, from: store.raw(part))
-            return try await build(data, live: nil, part: part, in: store)
+            let sightings = store.parts().first { $0.id == part }?.sightings
+            return try await build(data, live: nil, sightings, part: part, in: store)
         }
 
         /// Saves the raw data first, so a failure later never costs the scan. And when that can't be
@@ -120,11 +123,12 @@
                 Log.error(.capture, "Raw scan not saved: \(error)")
                 try store.saveInfo(part)
             }
-            return try await build(data, live: live, part: part.id, in: store)
+            return try await build(data, live: live, part.sightings, part: part.id, in: store)
         }
 
         private nonisolated static func build(
-            _ data: CapturedRoomData, live: CapturedRoom?, part: UUID, in store: ScanStore
+            _ data: CapturedRoomData, live: CapturedRoom?, _ sightings: Sightings?, part: UUID,
+            in store: ScanStore
         ) async throws -> ScannedRoom {
             var captured: CapturedRoom
             do {
@@ -140,7 +144,12 @@
                 Log.info(.capture, "Using the running result with \(live.walls.count) walls")
                 captured = live
             }
-            let room = ScannedRoom(captured, id: part)
+            let found = ScannedRoom(captured, id: part)
+            let room = sightings?.naming(found) ?? found
+            let named = zip(room.objects, found.objects).filter { $0 != $1 }.map {
+                $0.0.kind ?? $0.0.category
+            }
+            Log.info(.capture, "Recognized by looking: \(named.sorted().joined(separator: ", "))")
             // Only lining up with other rooms needs RoomPlan's own version.
             let own = try? Coding.encoder.encode(captured)
             if own == nil { Log.error(.capture, "RoomPlan's room not saved") }
@@ -160,8 +169,12 @@
             let ids = Dictionary(
                 zip(rooms.map(\.identifier), parts), uniquingKeysWith: { first, _ in first })
             let isMatched = structure.rooms.allSatisfy { ids[$0.identifier] != nil }
+            let sightings = Dictionary(
+                store.parts().map { ($0.id, $0.sightings) }, uniquingKeysWith: { first, _ in first })
             return structure.rooms.enumerated().map { index, room in
-                ScannedRoom(room, id: isMatched ? ids[room.identifier]! : parts[index])
+                let id = isMatched ? ids[room.identifier]! : parts[index]
+                let found = ScannedRoom(room, id: id)
+                return (sightings[id] ?? nil)?.naming(found) ?? found
             }
         }
     }
@@ -169,7 +182,8 @@
     extension RoomPlanDriver: RoomCaptureSessionDelegate {
         public nonisolated func captureSession(_ session: RoomCaptureSession, didUpdate room: CapturedRoom) {
             live.withLock { $0 = (room, $0.updates + 1) }
-            let (seen, doorways) = (room.seen, room.doorways)
+            if let frame = session.arSession.currentFrame { namer.look(at: room, in: frame) }
+            let (seen, doorways) = (room.seen(namer.sightings), room.doorways)
             Task { @MainActor in onEvent?(.roomChanged(seen, doorways: doorways)) }
         }
 
@@ -191,8 +205,11 @@
             }
             Log.info(
                 .capture, "Room capture ended after \(updates) updates, \(live?.walls.count ?? 0) walls seen")
+            let sightings = namer.finish()
             let part = CapturedPart { info, store in
-                try await RoomPlanDriver.save(data, live: live, part: info, in: store)
+                var info = info
+                info.sightings = sightings
+                return try await RoomPlanDriver.save(data, live: live, part: info, in: store)
             }
             Task { @MainActor in onEvent?(.ended(part, problem)) }
         }
