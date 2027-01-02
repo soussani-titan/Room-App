@@ -29,6 +29,7 @@ struct LibraryView: View {
     @State private var checksFit = false
     @State private var choosesFile = false
     @State private var exported: ExportedFile?
+    @State private var isBackingUp = false
 
     private struct ExportedFile: Identifiable {
         let url: URL
@@ -125,6 +126,7 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
+            if search.isEmpty, model.wantsBackup || isBackingUp { backupReminder }
             ForEach(visibleProjects) { project in
                 NavigationLink(value: project.id) { ProjectRow(project: project) }
                     .swipeActions {
@@ -163,6 +165,34 @@ struct LibraryView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var backupReminder: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Back up your projects?", systemImage: "externaldrive.badge.timemachine")
+                    .font(.headline)
+                Text("They are only on this phone. Deleting the app deletes them too.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                HStack {
+                    Button("Back Up Now") {
+                        isBackingUp = true
+                        Task {
+                            exported = await model.makeBackup().map(ExportedFile.init)
+                            isBackingUp = false
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isBackingUp)
+                    Button("Not Now") { model.dismissBackup() }
+                        .buttonStyle(.bordered)
+                        .disabled(isBackingUp)
+                    if isBackingUp { ProgressView() }
+                }
+            }
+            .padding(.vertical, 4)
         }
     }
 

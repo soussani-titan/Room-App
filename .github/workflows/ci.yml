@@ -58,6 +58,19 @@ jobs:
           path: build/*.ipa
           retention-days: 14
           if-no-files-found: error
+      # Every text of the app, as a catalog ready to translate.
+      - name: Collect texts
+        continue-on-error: true
+        run: |
+          mkdir -p build/texts && cp App/Resources/Localizable.xcstrings build/texts/
+          find ~/Library/Developer/Xcode/DerivedData -name '*.stringsdata' -path '*iphoneos*' -print0 \
+            | xargs -0 -n 2000 xcrun xcstringstool sync build/texts/Localizable.xcstrings --stringsdata
+          grep -c '^    "' build/texts/Localizable.xcstrings
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: texts
+          path: build/texts
+          retention-days: 7
       # A failed test runs once more, as queries time out on a slow cloud Mac. Both runs are in the results.
       - name: UI tests
         run: |

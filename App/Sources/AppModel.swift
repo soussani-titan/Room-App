@@ -116,6 +116,18 @@ final class AppModel {
 
     // MARK: Backup
 
+    /// Whether the library suggests a backup.
+    var wantsBackup: Bool { reminder.isDue(projects) }
+
+    private var reminder = BackupReminder(
+        lastBackup: UserDefaults.standard.object(forKey: "lastBackup") as? Date,
+        lastDismissed: UserDefaults.standard.object(forKey: "backupDismissed") as? Date)
+
+    func dismissBackup() {
+        reminder.lastDismissed = .now
+        UserDefaults.standard.set(Date.now, forKey: "backupDismissed")
+    }
+
     func makeBackup() async -> URL? {
         guard let store else { return nil }
         let date = Date.now.formatted(.iso8601.year().month().day())
@@ -123,6 +135,8 @@ final class AppModel {
         do {
             try await Self.write(Backup(store: store), to: url)
             Log.info(.storage, "Backup created")
+            reminder.lastBackup = .now
+            UserDefaults.standard.set(Date.now, forKey: "lastBackup")
             return url
         } catch {
             report(error, "The backup could not be created.")
