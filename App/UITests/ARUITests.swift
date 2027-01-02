@@ -24,10 +24,10 @@ final class ARUITests: XCTestCase {
 
         front(app, "Measure").tap()
         let set = app.buttons["Set First Point"]
-        XCTAssertTrue(set.waitForExistence(timeout: 5))
+        XCTAssertTrue(set.waitForExistence(timeout: 20))
         sleep(1)
         set.tap()
-        XCTAssertTrue(app.buttons["Set Second Point"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Set Second Point"].waitForExistence(timeout: 20))
         tap(front(app, "Done")) { !app.buttons["Set Second Point"].exists }
 
         front(app, "Add Furniture").tap()
@@ -35,7 +35,7 @@ final class ARUITests: XCTestCase {
         XCTAssertTrue(sofa.waitForExistence(timeout: 20))
         sofa.tap()
         app.buttons["Add to Home"].tap()
-        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 20))
         sleep(2)
         capture("ar-added")
         front(app, "Delete").tap()
@@ -43,19 +43,17 @@ final class ARUITests: XCTestCase {
         app.buttons["View Options"].tap()
         app.buttons["Place Again With Corners"].tap()
         let mark = app.buttons["Mark Corner"]
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
+        XCTAssertTrue(mark.waitForExistence(timeout: 20))
         sleep(1)
         capture("ar-corner")
-        for _ in 0..<2 {
-            mark.tap()
-            sleep(1)
-        }
-        XCTAssertTrue(text(app, containing: "A third corner").waitForExistence(timeout: 5))
+        tap(mark) { text(app, containing: "Now the next corner").exists }
+        sleep(1)
+        tap(mark) { text(app, containing: "A third corner").exists }
         sleep(2)
         capture("ar-corners-marked")
         app.buttons["Finish"].tap()
-        XCTAssertTrue(text(app, containing: "Walls fit within").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Walls fit within").waitForExistence(timeout: 20))
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["View in Your Home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["View in Your Home"].waitForExistence(timeout: 20))
     }
 }

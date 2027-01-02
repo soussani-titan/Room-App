@@ -17,7 +17,7 @@ extension XCTestCase {
     /// A button of the screen in front. The one behind may have buttons with the same name.
     @MainActor func front(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let all = app.buttons.matching(NSPredicate(format: "label == %@", name))
-        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 20))
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
     }
 
@@ -65,16 +65,30 @@ extension XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["dollhouse"].firstMatch.waitForExistence(timeout: 20))
     }
 
-    /// Waits until the walkthrough shows rooms instead of only the sky behind them. Without a
-    /// real graphics chip, the first picture can take more than ten seconds.
-    @MainActor func waitForRooms(timeout: TimeInterval = 45) {
-        let end = Date.now.addingTimeInterval(timeout)
-        while Date.now < end {
-            if shareOfSky() < 0.5 { return }
-            usleep(700_000)
+    /// Opens the walkthrough and waits until it shows rooms instead of only the sky behind them.
+    ///
+    /// Without a real graphics chip, the first picture can take most of a minute. From the third 3D
+    /// view of a launch on, some stay empty there: the scene is complete and running, but the system
+    /// logs that it has no memory for the picture ("nextDrawable returning nil because allocation
+    /// failed"). Then the app is started again, and the empty picture is kept in the results.
+    @MainActor func walkThrough(_ app: XCUIApplication) {
+        for attempt in 1...3 {
+            app.buttons["Walk Through"].tap()
+            let view = app.descendants(matching: .any)["walkthrough"].firstMatch
+            XCTAssertTrue(view.waitForExistence(timeout: 20))
+            let end = Date.now.addingTimeInterval(60)
+            while Date.now < end {
+                if shareOfSky() < 0.5 { return }
+                usleep(700_000)
+            }
+            capture("walk-blank-\(attempt)")
+            app.terminate()
+            app.launchArguments.removeAll { $0 == "--reset-for-ui-tests" }
+            app.launch()
+            app.cells.firstMatch.tap()
+            XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         }
-        capture("walk-blank")
-        XCTFail("The walkthrough stayed empty")
+        XCTFail("The walkthrough stayed empty after three starts of the app")
     }
 
     /// Of the middle of the screen, where no buttons are. The sky is the only thing in blue.

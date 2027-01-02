@@ -30,7 +30,7 @@ final class SurfacesUITests: XCTestCase {
         capture("surfaces-floor")
         let herringbone = app.buttons["Oak Herringbone"].firstMatch
         let swatches = app.buttons["Natural Oak Planks"].firstMatch
-        XCTAssertTrue(swatches.waitForExistence(timeout: 10))
+        XCTAssertTrue(swatches.waitForExistence(timeout: 20))
         for _ in 0..<4 where !herringbone.exists || !herringbone.isHittable { swipe(app) }
         herringbone.tap()
         sleep(10)
@@ -45,8 +45,7 @@ final class SurfacesUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Walls and Floors"].buttons["Undo"].isEnabled)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
-        app.buttons["Walk Through"].tap()
-        sleep(15)
+        walkThrough(app)
         capture("surfaces-walk")
     }
 

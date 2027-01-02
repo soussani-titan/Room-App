@@ -11,6 +11,8 @@ public struct HomeAssembler: Sendable {
         public var issues: [Issue]
         /// Wall pieces whose thickness was measured from both sides and is believable.
         public var measuredWalls: Int
+        /// The scans as they were used, which says where the furniture in them is.
+        public var scans: [ScannedRoom] = []
     }
 
     public enum Issue: Sendable, Equatable {
@@ -70,11 +72,32 @@ public struct HomeAssembler: Sendable {
             }
             if !isRepeat { kept.append((scan.id, outline, scan.base)) }
         }
-        return scans.filter { scan in kept.contains { $0.id == scan.id } }
+        // What only the smaller pass saw still counts: nobody sees a kitchen better than from inside it.
+        var extra: [ScannedRoom.ID: [ScannedRoom]] = [:]
+        for (scan, outline) in candidates where !kept.contains(where: { $0.id == scan.id }) {
+            let whole = kept.first {
+                abs($0.base - scan.base) < storeyGap && PlanGeometry.sharedArea($0.outline, outline) > 0
+            }
+            if let whole { extra[whole.id, default: []].append(scan) }
+        }
+        return scans.compactMap { scan in
+            guard kept.contains(where: { $0.id == scan.id }) else { return nil }
+            var scan = scan
+            for other in extra[scan.id] ?? [] {
+                scan.objects += other.objects
+                let middle = other.walls.reduce(PlanPoint.zero) { $0 + ($1.start + $1.end) / 2 }
+                let own = other.suggestedType.map {
+                    ScannedRoom.Area(type: $0, center: middle / Double(max(other.walls.count, 1)))
+                }
+                let areas = other.areas ?? []
+                scan.areas = (scan.areas ?? []) + (areas.isEmpty ? [own].compactMap(\.self) : areas)
+            }
+            return scan
+        }
     }
 
     public func assemble(_ scans: [ScannedRoom]) -> Result {
-        var result = Result(building: Building(), issues: [], measuredWalls: 0)
+        var result = Result(building: Building(), issues: [], measuredWalls: 0, scans: scans)
         var outlined: [(scan: ScannedRoom, edges: [RoomOutliner.Edge])] = []
         for scan in scans {
             if let edges = RoomOutliner.outline(of: scan) {

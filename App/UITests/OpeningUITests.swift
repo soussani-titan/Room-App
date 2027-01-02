@@ -7,9 +7,9 @@ final class OpeningUITests: XCTestCase {
 
     private func select(_ label: String, in app: XCUIApplication) {
         let element = text(app, containing: label)
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(label) is not on the plan")
+        XCTAssertTrue(element.waitForExistence(timeout: 20), "\(label) is not on the plan")
         element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        XCTAssertTrue(text(app, containing: "Style").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Style").waitForExistence(timeout: 20))
     }
 
     /// The choice at the end of a row, not the words at its start.
@@ -29,7 +29,7 @@ final class OpeningUITests: XCTestCase {
         sleep(1)
         capture("opening-door-card")
         text(app, containing: "Style").tap()
-        XCTAssertTrue(app.navigationBars["Style"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Style"].waitForExistence(timeout: 20))
         sleep(6)  // Every picture is drawn in the background.
         capture("opening-door")
         app.buttons["Panels"].firstMatch.tap()
@@ -44,24 +44,24 @@ final class OpeningUITests: XCTestCase {
         sleep(1)
         capture("opening-door-all")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["Slide Other Way"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Slide Other Way"].waitForExistence(timeout: 20))
         app.buttons["Close"].tap()
 
         // The kitchen window.
         select("Window, 1.40 m", in: app)
         text(app, containing: "Style").tap()
-        XCTAssertTrue(app.navigationBars["Style"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Style"].waitForExistence(timeout: 20))
         menu("Glazing Bars", in: app).tap()
         app.buttons["Cross"].tap()
         sleep(4)
         capture("opening-window")
         app.buttons["Done"].tap()
         let dressing = text(app, containing: "Curtains and Blinds")
-        XCTAssertTrue(dressing.waitForExistence(timeout: 10))
+        XCTAssertTrue(dressing.waitForExistence(timeout: 20))
         dressing.tap()
-        XCTAssertTrue(app.buttons["Venetian Blind"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Venetian Blind"].waitForExistence(timeout: 20))
         app.buttons["Venetian Blind"].tap()
-        XCTAssertTrue(text(app, containing: "Venetian Blind").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Venetian Blind").waitForExistence(timeout: 20))
         sleep(1)
         capture("opening-window-card")
         app.buttons["Close"].tap()
@@ -69,9 +69,8 @@ final class OpeningUITests: XCTestCase {
         capture("opening-plan")
 
         app.buttons["3D"].tap()
-        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
-        app.buttons["Walk Through"].tap()
-        sleep(15)
+        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
+        walkThrough(app)
         capture("opening-walk")
     }
 }

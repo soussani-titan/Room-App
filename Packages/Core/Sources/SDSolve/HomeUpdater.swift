@@ -42,7 +42,7 @@ public struct HomeUpdater: Sendable {
     ///   - scans: the new ones. A scan with the ID of an existing room replaces it.
     ///   - known: the scans the home was built from, which say how high each floor is.
     public func add(_ scans: [ScannedRoom], to home: Building, known: [ScannedRoom]) -> HomeAssembler.Result {
-        var result = HomeAssembler.Result(building: home, issues: [], measuredWalls: 0)
+        var result = HomeAssembler.Result(building: home, issues: [], measuredWalls: 0, scans: scans)
         guard let frame = home.floors.lazy.compactMap(\.scanFrame).first else {
             return result
         }

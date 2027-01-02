@@ -34,8 +34,9 @@ public struct WalkView: View {
                 content.camera = .virtual
                 content.add(walk.renderer.root)
                 let walk = walk
-                walk.subscription = content.subscribe(to: SceneEvents.Update.self) { event in
-                    MainActor.assumeIsolated { walk.step(event.deltaTime) }
+                // Not held by its own subscription, or the home would stay in memory for good.
+                walk.subscription = content.subscribe(to: SceneEvents.Update.self) { [weak walk] event in
+                    MainActor.assumeIsolated { walk?.step(event.deltaTime) }
                 }
             }
             .gesture(

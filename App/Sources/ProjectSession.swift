@@ -43,14 +43,28 @@ final class ProjectSession {
     var scan: ScanStore { store.scan(of: project.id) }
 
     /// Takes over a scanned home. The scan counts as finished only once the home is saved.
-    func finishScan(with building: Building, _ built: ScanStore.Built) {
+    /// - Parameter addsFurniture: false leaves out what the scan found, apart from rooms.
+    func finishScan(with scanned: ScannedHome, _ built: ScanStore.Built, addsFurniture: Bool) {
         let wasEmpty = project.building.isEmpty
         if !wasEmpty { saveVersion(.beforeScan) }
-        apply(.replaceBuilding(building))
+        let old = project.building
+        change {
+            if !scanned.replaced.isEmpty { record(.changeItems([], removed: scanned.replaced)) }
+            record(.replaceBuilding(scanned.assembly.building))
+            if let follow = project.furnitureFollowing(old) { record(follow) }
+            project.surfacesFollowing(old).forEach(record)
+            if addsFurniture, !scanned.furniture.isEmpty {
+                record(.changeItems(scanned.furniture, removed: []))
+            }
+        }
         if wasEmpty { undoStack = [] }  // Undoing a first scan would only hide the home.
         save()
         guard !saveFailed else { return }
         do {
+            // As they are now: pieces move along with their walls.
+            let scannedItems = Set(scanned.scannedItems.map(\.id))
+            var built = built
+            built.items = project.items.filter { scannedItems.contains($0.id) }
             try scan.markFinished(built)
         } catch {
             Log.error(.storage, "Scan not marked as finished: \(error)")
@@ -63,8 +77,13 @@ final class ProjectSession {
 
     private func readScanQuality() {
         let scan = scan
-        scanQuality = scan.parts().reduce(into: [:]) { result, part in
-            result[part.room] = scan.room(part).map { ScanQuality($0, goodTracking: part.goodTracking) }
+        let parts = scan.parts()
+        let scanned = Set(parts.map(\.room))
+        scanQuality = parts.reduce(into: [:]) { result, part in
+            let open = floor(with: part.room)?.openLength(of: part.room, to: scanned) ?? 0
+            result[part.room] = scan.room(part).map {
+                ScanQuality($0, goodTracking: part.goodTracking, open: open)
+            }
         }
     }
 

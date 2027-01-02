@@ -19,6 +19,7 @@ struct ARScreen: View {
     @State private var parts: ItemCard.Parts?
     @State private var pointingRoom: Room.ID?
     @AppStorage("wallGap") private var wallGap = 0.0
+    @AppStorage("simpleCameraPicture") private var simplePicture = false
     @AppStorage("snapGrid") private var snapGrid = 0.05
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
@@ -48,8 +49,10 @@ struct ARScreen: View {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
                 editor.grid = snapGrid
+                controller.usesSimplePicture = simplePicture
                 controller.start()
             }
+            .onChange(of: simplePicture) { controller.usesSimplePicture = simplePicture }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
                 controller.stop()
@@ -76,7 +79,7 @@ struct ARScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                    .background(.overCamera, in: .rect(cornerRadius: 20))
                     .accessibilityIdentifier("ar-status")
             }
             Spacer()
@@ -125,6 +128,7 @@ struct ARScreen: View {
             Section {
                 Toggle("Hide Behind Real Things", isOn: $controller.hidesBehindRealThings)
                     .disabled(look == .finished)
+                Toggle("Fix Black Camera Picture", isOn: $simplePicture)
             }
             Section {
                 Button("Place Again With Corners", systemImage: "viewfinder") { point() }
@@ -169,7 +173,9 @@ struct ARScreen: View {
             if controller.isMeasuring {
                 measuring
             } else if !editor.selection.isEmpty {
-                if !editor.isDragging { ItemCard(session: session, editor: $editor) { parts = $0 } }
+                if !editor.isDragging {
+                    ItemCard(session: session, editor: $editor, onEdit: { parts = $0 }, isOverCamera: true)
+                }
             } else {
                 VStack(spacing: 12) {
                     designs
@@ -272,7 +278,7 @@ struct ARScreen: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26))
+        .background(.overCamera, in: .rect(cornerRadius: 26))
         .padding(.horizontal, 12)
         .sensoryFeedback(.impact, trigger: marks)
         .onAppear { if pointingRoom == nil { pointingRoom = floor.rooms.first?.id } }

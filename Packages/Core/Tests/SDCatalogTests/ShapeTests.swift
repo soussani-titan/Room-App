@@ -59,7 +59,8 @@ struct ShapeTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["PORTRAITS"] != nil))
     func drawPortraits() throws {
         let folder = URL(filePath: ProcessInfo.processInfo.environment["PORTRAITS"]!)
-        for item in Catalog.items {
+        let only = ProcessInfo.processInfo.environment["ONLY"]?.split(separator: ",").map(String.init)
+        for item in Catalog.items where only?.contains(item.id) ?? true {
             let picture = Portrait(
                 camera: .fitting(item.mount), side: 220,
                 hasShadow: item.mount == .floor || item.mount == .surface

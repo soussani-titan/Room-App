@@ -58,20 +58,9 @@ struct PlanCard: View {
                 ForEach(RoomType.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
             }
             .pickerStyle(.menu)
-            Button("Divide Room", systemImage: "rectangle.split.2x1") {
-                var new: Room.ID?
-                session.edit(floor.id, orSay: "There is no free spot for a wall in this room.") {
-                    new = $0.divide(room.id, name: String(localized: "New Room"))
-                    return new != nil
-                }
-                if let new, let changed = session.floor(floor.id),
-                    let wall = changed.rooms.first(where: { $0.id == new })?.boundary.first(where: {
-                        let beside = changed.roomsBeside($0.wall)
-                        return beside.positive?.id == room.id || beside.negative?.id == room.id
-                    })
-                {
-                    editor.select(.wall(wall.wall))  // Ready to be dragged into place.
-                }
+            Menu("Divide Room", systemImage: "rectangle.split.2x1") {
+                Button("With a Wall") { divide(room, thickness: 0.12) }
+                Button("Open, Without a Wall") { divide(room, thickness: nil) }
             }
             if let onRescan {
                 Button("Scan Again", systemImage: "camera.metering.matrix") { onRescan(room) }
@@ -242,6 +231,27 @@ struct PlanCard: View {
 
 }
 
+// MARK: Dividing
+
+extension PlanCard {
+    /// - Parameter thickness: nil where one area just goes over into the next.
+    private func divide(_ room: Room, thickness: Double?) {
+        var new: Room.ID?
+        session.edit(floor.id, orSay: "There is no free spot for a wall in this room.") {
+            new = $0.divide(room.id, name: String(localized: "New Room"), thickness: thickness)
+            return new != nil
+        }
+        if let new, let changed = session.floor(floor.id),
+            let wall = changed.rooms.first(where: { $0.id == new })?.boundary.first(where: {
+                let beside = changed.roomsBeside($0.wall)
+                return beside.positive?.id == room.id || beside.negative?.id == room.id
+            })
+        {
+            editor.select(.wall(wall.wall))  // Ready to be dragged into place.
+        }
+    }
+}
+
 // MARK: Opening
 
 extension PlanCard {
@@ -324,7 +334,7 @@ extension PlanCard {
         let style = opening.shownStyle
         return switch opening.kind {
         case .door: String(localized: style.leaf.title)
-        case .window: String(localized: "\(style.sashes) parts")
+        case .window: String(AttributedString(localized: "^[\(style.sashes) part](inflect: true)").characters)
         case .passage: style.casing == nil ? String(localized: "Open") : String(localized: "Framed")
         }
     }

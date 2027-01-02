@@ -23,7 +23,7 @@
                 objects: room.objects.map { object in
                     let box = PlacedBox(object.transform, object.dimensions)
                     return Object(
-                        id: object.identifier, category: String(describing: object.category),
+                        id: object.identifier, category: object.category.name, kind: object.kind,
                         center: box.center, direction: box.direction, size: SIMD3(object.dimensions),
                         bottom: box.bottom, confidence: Confidence(object.confidence))
                 },
@@ -36,7 +36,58 @@
                         return [Double(world.x), Double(world.z)]
                     }
                 } ?? [],
-                suggestedType: room.roomType)
+                suggestedType: room.roomType,
+                areas: room.sections.compactMap { section in
+                    section.label.roomType.map {
+                        Area(type: $0, center: [Double(section.center.x), Double(section.center.z)])
+                    }
+                })
+        }
+    }
+
+    extension CapturedRoom.Object.Category {
+        /// Spelled out, because these names are saved and decide which piece is placed.
+        var name: String {
+            switch self {
+            case .storage: "storage"
+            case .refrigerator: "refrigerator"
+            case .stove: "stove"
+            case .bed: "bed"
+            case .sink: "sink"
+            case .washerDryer: "washerDryer"
+            case .toilet: "toilet"
+            case .bathtub: "bathtub"
+            case .oven: "oven"
+            case .dishwasher: "dishwasher"
+            case .table: "table"
+            case .sofa: "sofa"
+            case .chair: "chair"
+            case .fireplace: "fireplace"
+            case .television: "television"
+            case .stairs: "stairs"
+            @unknown default: String(describing: self)
+            }
+        }
+    }
+
+    extension CapturedRoom.Object {
+        /// For example "shelf", or "dining rectangular".
+        fileprivate var kind: String? {
+            let words = attributes.map { "\($0.rawValue) \(String(describing: $0))" }
+            return words.isEmpty ? nil : words.joined(separator: " ")
+        }
+    }
+
+    extension CapturedRoom.Section.Label {
+        fileprivate var roomType: RoomType? {
+            switch self {
+            case .livingRoom, .diningRoom: .living
+            case .kitchen: .kitchen
+            case .bedroom: .bedroom
+            case .bathroom: .bathroom
+            case .unidentified: nil
+            @unknown default: nil
+            }
         }
     }
 
@@ -77,17 +128,13 @@
             {
                 return .toilet
             }
-            for section in sections {
-                switch section.label {
-                case .livingRoom, .diningRoom: return .living
-                case .kitchen: return .kitchen
-                case .bedroom: return .bedroom
-                case .bathroom: return .bathroom
-                case .unidentified: continue
-                @unknown default: continue
-                }
-            }
-            return nil
+            return sections.lazy.compactMap(\.label.roomType).first
+        }
+
+        var seen: Seen {
+            Seen(
+                walls: walls.count, doors: doors.count, windows: windows.count,
+                furniture: Dictionary(objects.map { ($0.category.name, 1) }, uniquingKeysWith: +))
         }
     }
 

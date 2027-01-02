@@ -80,8 +80,9 @@ extension Floor {
 
     // MARK: Rooms
 
-    /// Puts a wall across the middle of a room. Returns the new room.
-    public mutating func divide(_ id: Room.ID, name: String, thickness: Double = 0.12) -> Room.ID? {
+    /// Puts a wall, or an open line, across the middle of a room. Returns the new room.
+    /// - Parameter thickness: nil for a line with no wall.
+    public mutating func divide(_ id: Room.ID, name: String, thickness: Double? = 0.12) -> Room.ID? {
         guard let room = rooms.first(where: { $0.id == id }) else { return nil }
         let outline = outline(of: room, .centerline)
         guard let bounds = PlanGeometry.bounds(outline),
@@ -107,7 +108,7 @@ extension Floor {
 
     private mutating func divide(
         _ room: Room, along origin: PlanPoint, _ direction: PlanPoint, entering middle: PlanPoint,
-        name: String, thickness: Double
+        name: String, thickness: Double?
     ) -> Room.ID? {
         // Where the line crosses the room's walls, nearest first from where it enters.
         var crossings: [(edge: Room.Edge, along: Double, distance: Double)] = []
@@ -132,47 +133,74 @@ extension Floor {
                 !wall.openings.contains(where: { $0.range.overlaps(cut) })
             else { return nil }
         }
-        var height = 0.0
-        for crossing in [first, second] { height = max(height, wall(crossing.edge.wall)!.height) }
-        var created: Room.ID?
-        let done = change(keepingMeasurements: false) { floor in
-            let ends = [first, second].map { crossing in
-                let wall = floor.wall(crossing.edge.wall)!
-                floor.splitWall(wall.id, at: crossing.along)
-                return wall.start + wall.direction * crossing.along
+        let ends = [first, second].map { crossing in
+            let wall = wall(crossing.edge.wall)!
+            return wall.start + wall.direction * crossing.along
+        }
+        let new = Room(name: name, type: .other, boundary: [], ceilingHeight: room.ceilingHeight)
+        return cut(room.id, from: ends[0], to: ends[1], thickness: thickness, new: new) ? new.id : nil
+    }
+
+    /// Cuts a room in two along a straight line between two points on the middle of its walls.
+    /// - Parameters:
+    ///   - thickness: of the new wall. Nil for an open line with no wall.
+    ///   - new: the smaller part. It takes over the room's heights.
+    mutating func cut(
+        _ id: Room.ID, from a: PlanPoint, to b: PlanPoint, thickness: Double?, new: Room
+    ) -> Bool {
+        change(keepingMeasurements: false) { floor in
+            guard let index = floor.rooms.firstIndex(where: { $0.id == id }) else { return false }
+            var height = 0.0
+            for point in [a, b] {
+                let walls = floor.rooms[index].boundary.compactMap { floor.wall($0.wall) }
+                guard
+                    let wall = walls.min(by: {
+                        PlanGeometry.distance(from: point, toSegment: $0.start, $0.end)
+                            < PlanGeometry.distance(from: point, toSegment: $1.start, $1.end)
+                    })
+                else { return false }
+                height = max(height, wall.height)
+                let along = wall.direction.dot(point - wall.start)
+                if along > 1e-3, along < wall.length - 1e-3 { floor.splitWall(wall.id, at: along) }
             }
-            let (a, b) = (ends[0], ends[1])
-            guard let index = floor.rooms.firstIndex(where: { $0.id == room.id }) else { return false }
-            let boundary = floor.rooms[index].boundary
+            let room = floor.rooms[index]
+            let boundary = room.boundary
             func startsAt(_ edge: Room.Edge, _ point: PlanPoint) -> Bool {
                 guard let wall = floor.wall(edge.wall) else { return false }
-                return ((edge.side == .positive ? wall.start : wall.end) - point).length < 1e-6
+                return ((edge.side == .positive ? wall.start : wall.end) - point).length < 2e-3
             }
             guard let i = boundary.firstIndex(where: { startsAt($0, a) }),
-                let j = boundary.firstIndex(where: { startsAt($0, b) })
+                let j = boundary.firstIndex(where: { startsAt($0, b) }), i != j
             else { return false }
-            let wall = Wall(start: b, end: a, thickness: thickness, height: height, provenance: .manual)
+            func start(_ edge: Room.Edge) -> PlanPoint {
+                let wall = floor.wall(edge.wall)!
+                return edge.side == .positive ? wall.start : wall.end
+            }
+            let wall = Wall(
+                kind: thickness == nil ? .open : .solid, start: start(boundary[j]), end: start(boundary[i]),
+                thickness: thickness ?? 0, height: height, provenance: .manual)
             func walk(from: Int, to: Int) -> [Room.Edge] {
                 from < to
                     ? Array(boundary[from..<to]) : Array(boundary[from...]) + Array(boundary[..<to])
             }
             let near = walk(from: i, to: j) + [.init(wall: wall.id, side: .positive)]
             let far = walk(from: j, to: i) + [.init(wall: wall.id, side: .negative)]
+            guard near.count > 2, far.count > 2 else { return false }
             floor.walls.append(wall)
-            // The larger part stays the room it was.
-            var new = Room(
-                name: name, type: .other, boundary: far, ceilingHeight: room.ceilingHeight,
-                ceilingProvenance: room.ceilingProvenance, floorBuildUp: room.floorBuildUp,
-                ceilingBuildUp: room.ceilingBuildUp)
+            var new = new
+            new.boundary = far
+            new.ceilingHeight = room.ceilingHeight
+            new.ceilingProvenance = room.ceilingProvenance
+            new.floorBuildUp = room.floorBuildUp
+            new.ceilingBuildUp = room.ceilingBuildUp
             floor.rooms[index].boundary = near
+            // The larger part stays the room it was.
             if floor.area(of: new) > floor.area(of: floor.rooms[index]) {
                 swap(&new.boundary, &floor.rooms[index].boundary)
             }
             floor.rooms.insert(new, at: index + 1)
-            created = new.id
             return true
         }
-        return done ? created : nil
     }
 
     /// The room on the other side of a wall, if both sides have one.

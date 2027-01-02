@@ -46,6 +46,8 @@ public final class ARController {
     public private(set) var nextCorner: PlanPoint?
     public var isMeasuring = false { didSet { if !isMeasuring { clearRuler() } } }
     public var hidesBehindRealThings = true { didSet { updateHiding() } }
+    /// The camera picture without RealityKit, for when that is black. Found out by itself, too.
+    public var usesSimplePicture = false { didSet { driver.setSimplePicture(usesSimplePicture) } }
     /// Finished walls and floors are where the real ones are. If those hid what is behind them, they
     /// would show through in patches. People still do.
     @ObservationIgnored var showsFinish = false {

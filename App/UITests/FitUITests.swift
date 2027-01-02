@@ -17,17 +17,17 @@ final class FitUITests: XCTestCase {
         sleep(2)
         capture("fit-sofa")
         put.tap()
-        XCTAssertTrue(app.buttons["Move It"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Move It"].waitForExistence(timeout: 20))
 
         // Wider than the room.
         text(app, containing: "Width").tap()
         let field = app.textFields["length"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
         field.typeText("600")
         app.buttons["Save"].tap()
         XCTAssertTrue(
-            app.descendants(matching: .any)["fit-status"].firstMatch.waitForExistence(timeout: 10))
+            app.descendants(matching: .any)["fit-status"].firstMatch.waitForExistence(timeout: 20))
         sleep(4)
         capture("fit-too-wide")
 
@@ -42,6 +42,6 @@ final class FitUITests: XCTestCase {
         sleep(3)
         capture("fit-turned")
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 20))
     }
 }

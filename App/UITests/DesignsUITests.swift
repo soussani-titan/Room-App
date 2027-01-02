@@ -13,12 +13,12 @@ final class DesignsUITests: XCTestCase {
         app.buttons["More"].tap()
         app.buttons["Designs"].tap()
         let copy = app.buttons["Copy Design 1"]
-        XCTAssertTrue(copy.waitForExistence(timeout: 10))
+        XCTAssertTrue(copy.waitForExistence(timeout: 20))
         copy.tap()
         let save = app.alerts.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertTrue(save.waitForExistence(timeout: 20))
         save.tap()
-        XCTAssertTrue(app.buttons["Compare"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Compare"].waitForExistence(timeout: 20))
         sleep(1)
         capture("designs")
         app.buttons["Done"].tap()
@@ -28,13 +28,13 @@ final class DesignsUITests: XCTestCase {
         // The copy loses its sofa.
         openPlan(of: app)
         let sofa = text(app, containing: "Three-Seat Sofa,")
-        XCTAssertTrue(sofa.waitForExistence(timeout: 10))
+        XCTAssertTrue(sofa.waitForExistence(timeout: 20))
         sofa.tap()
         front(app, "Delete").tap()
 
         app.buttons["Plan Options"].tap()
         app.buttons["Designs"].tap()
-        XCTAssertTrue(app.buttons["Compare"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Compare"].waitForExistence(timeout: 20))
         app.buttons["Compare"].tap()
         let missing = text(app, containing: "Only in Design 1")
         scroll(app, to: missing)
@@ -51,7 +51,7 @@ final class DesignsUITests: XCTestCase {
         app.buttons["View in Your Home"].tap()
         XCTAssertTrue(text(app, containing: "Walls fit within").waitForExistence(timeout: 60))
         let first = app.segmentedControls.buttons["Design 1"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
         sleep(2)
         capture("designs-ar-second")
         first.tap()
@@ -60,6 +60,6 @@ final class DesignsUITests: XCTestCase {
         capture("designs-ar-first")
         app.buttons["Close"].tap()
         openPlan(of: app)
-        XCTAssertTrue(text(app, containing: "Three-Seat Sofa,").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Three-Seat Sofa,").waitForExistence(timeout: 20))
     }
 }

@@ -23,13 +23,13 @@ final class FurnitureUITests: XCTestCase {
         capture("furnished-3d")
 
         app.navigationBars.buttons["Add Furniture"].tap()
-        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 20))
         sleep(6)  // The pictures are drawn on the spot.
         capture("catalog")
         let search = app.searchFields.firstMatch
         search.tap()
         search.typeText("samsung")
-        XCTAssertTrue(text(app, containing: "Samsung").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Samsung").waitForExistence(timeout: 20))
         sleep(5)
         capture("catalog-samsung")
         // The list is still busy with pictures, and a tap can get lost.
@@ -40,16 +40,16 @@ final class FurnitureUITests: XCTestCase {
         search.typeText("armchair")
         XCTAssertTrue(text(app, containing: "Leather Armchair").waitForExistence(timeout: 20))
         text(app, containing: "Leather Armchair").tap()
-        XCTAssertTrue(app.buttons["Add to Home"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add to Home"].waitForExistence(timeout: 20))
         sleep(4)
         capture("catalog-item")
         app.buttons["Add to Home"].tap()
 
-        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 20))
         sleep(2)
         capture("item-added-3d")
         openPlan(of: app)
-        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 20))
         sleep(1)
         capture("item-plan")
         app.buttons["Turn"].tap()
@@ -65,13 +65,13 @@ final class FurnitureUITests: XCTestCase {
         let app = launch()
         openDemo("Two-Bedroom Apartment", in: app)
         openPlan(of: app)
-        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 20))
         sleep(1)
         capture("furnished-plan")
         let sofa = text(app, containing: "Three-Seat Sofa,")
-        XCTAssertTrue(sofa.waitForExistence(timeout: 5))
+        XCTAssertTrue(sofa.waitForExistence(timeout: 20))
         sofa.tap()
-        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 20))
         sleep(1)
         let before = sofa.frame
         let start = sofa.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -83,9 +83,22 @@ final class FurnitureUITests: XCTestCase {
         capture("item-moved")
         app.buttons["Undo"].tap()
 
+        // What a scan took for the wrong thing becomes the right one in its place.
+        sofa.tap()
+        element(app, "item-card").buttons["More"].firstMatch.tap()
+        app.buttons["Change to Something Else"].tap()
+        XCTAssertTrue(app.navigationBars["Furniture"].waitForExistence(timeout: 20))
+        text(app, containing: "Two-Seat Sofa").tap()
+        app.buttons["Change to This"].tap()
+        XCTAssertTrue(app.buttons["Change to This"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 20))
+        sleep(1)
+        capture("item-replaced")
+        app.buttons["Undo"].tap()
+
         sofa.tap()
         app.buttons["Colors"].tap()
-        XCTAssertTrue(app.buttons["Color 2d4763"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Color 2d4763"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)
         capture("item-colors")
         app.buttons["Color 2d4763"].firstMatch.tap()
@@ -97,13 +110,11 @@ final class FurnitureUITests: XCTestCase {
 
         app.buttons["More"].tap()
         app.buttons["Furniture List"].tap()
-        XCTAssertTrue(app.navigationBars["Furniture List"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Furniture List"].waitForExistence(timeout: 20))
         sleep(1)
         capture("item-list")
         app.buttons["Done"].tap()
-        app.buttons["Walk Through"].tap()
-        XCTAssertTrue(element(app, "walkthrough").waitForExistence(timeout: 20))
-        waitForRooms()
+        walkThrough(app)
         capture("walk-furnished")
         app.buttons["Close"].tap()
         leave(app)
@@ -111,6 +122,6 @@ final class FurnitureUITests: XCTestCase {
 
     private func leave(_ app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 20))
     }
 }

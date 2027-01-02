@@ -57,6 +57,19 @@ struct ProjectView: View {
         var room: Room?
     }
 
+    /// A screen with the camera is in front. Behind other screens the 3D view stays: made again, it
+    /// can be empty.
+    private var isCameraInFront: Bool { augmented != nil || checkedItem != nil || scan != nil }
+
+    /// Draws the catalog's pictures while there is time for it, which there isn't next to the camera.
+    private func prepareCatalog() async {
+        guard !isCameraInFront, !ProcessInfo.processInfo.arguments.contains("--reset-for-ui-tests") else {
+            return
+        }
+        try? await Task.sleep(for: .seconds(4))
+        if !Task.isCancelled { await CatalogPicture.prepareAll() }
+    }
+
     private enum Sheet: Identifiable {
         case rooms, tapeMeasures, versions, catalog, items, export, space, designs
         case wall(Room.ID, Wall.ID?)
@@ -90,11 +103,9 @@ struct ProjectView: View {
         .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
                 ScanScreen(
-                    store: session.scan, home: session.project.building,
-                    isFurnished: session.project.designs.contains { !$0.items.isEmpty },
-                    replacing: request.room
+                    store: session.scan, project: session.project, replacing: request.room
                 ) {
-                    session.finishScan(with: $0, $1)
+                    session.finishScan(with: $0, $1, addsFurniture: $2)
                     let floors = session.project.building.floors
                     if !floors.contains(where: { $0.id == visibleFloor }) { visibleFloor = floors.first?.id }
                 }
@@ -112,6 +123,7 @@ struct ProjectView: View {
             if let session { ARScreen(session: session, floor: floor) }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
+        .task(id: isCameraInFront) { await prepareCatalog() }
         .onDisappear { session?.flush() }
     }
 
@@ -183,6 +195,7 @@ struct ProjectView: View {
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
                     visibleFloor: visibleFloor, editor: $itemEditor,
                     ruler: ruler == nil ? nil : Binding($ruler), findings: findings,
+                    isCovered: isCameraInFront,
                     onEdit: { session.change($0) })
             }
         }

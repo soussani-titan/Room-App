@@ -5,6 +5,11 @@ import SDRender
 import SDUIKit
 import SwiftUI
 
+extension ShapeStyle where Self == Color {
+    /// Behind text on the camera picture. Blurring live video is slow.
+    static var overCamera: Color { Color(.systemBackground).opacity(0.9) }
+}
+
 /// Details of the selected furniture, and what can be done with it.
 struct ItemCard: View {
     let session: ProjectSession
@@ -13,9 +18,11 @@ struct ItemCard: View {
     let onEdit: (Parts) -> Void
     /// Looks with the camera whether it fits in the real room. Nil where that isn't possible.
     var onCheckFit: ((PlacedItem) -> Void)?
+    var isOverCamera = false
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
+    @State private var replaced: PlacedItem?
 
     enum Parts: Identifiable {
         case kitchen(Kitchen)
@@ -57,10 +64,19 @@ struct ItemCard: View {
             }
         }
         .padding(16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26))
+        .background(
+            isOverCamera ? AnyShapeStyle(Color.overCamera) : .init(.regularMaterial),
+            in: .rect(cornerRadius: 26)
+        )
         .padding(.horizontal, 12)
         .sheet(item: $request) { LengthSheet(request: $0) }
         .sheet(item: $painting) { ItemColors(session: session, id: $0.id) }
+        .sheet(item: $replaced) { old in
+            CatalogView(rooms: [], buttonTitle: "Change to This") { kind, _ in
+                guard let item = session.items([old.id]).first, let floor = floor(of: item) else { return }
+                session.change([ItemArranging.replace(item, with: kind, in: floor)])
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("item-card")
     }
@@ -248,8 +264,17 @@ struct ItemCard: View {
                 }
             }
         }
-        if let onCheckFit, items.count == 1, items[0].mount != .ceiling {
-            Section { Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) } }
+        if items.count == 1 {
+            Section {
+                if let onCheckFit, items[0].mount != .ceiling {
+                    Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) }
+                }
+                if !items[0].isLocked, kitchen(of: items) == nil {
+                    Button("Change to Something Else", systemImage: "arrow.triangle.2.circlepath") {
+                        replaced = items[0]
+                    }
+                }
+            }
         }
         Section {
             Button("Turn a Little", systemImage: "rotate.right") { turn(items, by: ItemEditor.turnStep) }

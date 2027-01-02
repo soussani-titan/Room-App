@@ -1,14 +1,14 @@
 import SDCore
 
 /// "Bedroom", then "Bedroom 2".
-struct RoomNames {
+public struct RoomNames {
     private var used: [String: Int] = [:]
     private var taken: Set<String>
 
     /// - Parameter used: names that rooms already have.
-    init(used: [String] = []) { taken = Set(used) }
+    public init(used: [String] = []) { taken = Set(used) }
 
-    mutating func next(for type: RoomType) -> String {
+    public mutating func next(for type: RoomType) -> String {
         let base =
             switch type {
             case .living: "Living Room"
