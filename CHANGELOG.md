@@ -46,7 +46,8 @@ Scans that stay, furniture that is found, and the camera in AR.
 - **Open spaces become separate areas.** A kitchen that is open to the living room and a hallway without a door get their own name, floor and size, with a dashed line between them instead of a wall. Drag the line to move it. On the card of a room, **Divide Room** now also works without a wall.
 - Walls next to a corner that sticks into the room could come out slanted. They are straight now.
 - **AR no longer stays black.** When the camera picture is missing although the camera works, the app notices within a few seconds and draws it by another way. You can also switch that on yourself: **...**, then **Fix Black Camera Picture**.
-- A 3D view that opens over another one, like the walkthrough, could stay empty. Now only one is drawn at a time, which also saves memory and battery.
+- The 3D view is put away while the camera is in use. Other apps report it as a cause of a black camera picture.
+- A closed walkthrough no longer stays in memory.
 
 ## 0.5.6
 

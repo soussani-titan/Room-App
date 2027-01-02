@@ -28,8 +28,8 @@ public struct DollhouseView: View {
     ///   - visibleFloor: shows one floor; nil shows the whole home.
     ///   - ruler: set while measuring. Then taps set its ends instead of selecting furniture.
     ///   - findings: places to mark on the floor.
-    ///   - isCovered: another screen with its own 3D view is in front. Two at once cost twice the
-    ///     memory and heat, and the one in front can stay empty, so this one goes until it is back.
+    ///   - isCovered: a screen with the camera is in front. A virtual camera behind it can leave it
+    ///     without a picture, so this view goes until the screen is closed.
     ///   - onEdit: called with the changed items when a drag ends.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], visibleFloor: Floor.ID?,
