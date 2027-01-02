@@ -88,7 +88,7 @@ public struct ARDesignView: View {
     }
 }
 
-private struct CameraPicture: UIViewRepresentable {
+struct CameraPicture: UIViewRepresentable {
     let view: UIView
     func makeUIView(context: Context) -> UIView { view }
     func updateUIView(_ view: UIView, context: Context) {}

@@ -92,15 +92,7 @@ struct ARScreen: View {
     }
 
     private var status: String? {
-        switch controller.trouble {
-        case .starting: return "Starting the camera"
-        case .searchingMap: return "Point the phone at a part of your home that you scanned"
-        case .tooFast: return "Move more slowly"
-        case .tooDark:
-            return "Too dark or too plain to see. Turn on a light or point at something with more detail"
-        case .lost: return "Point the phone at the room again"
-        case nil: break
-        }
+        if let trouble = controller.trouble { return trouble.advice }
         switch phase {
         case .looking: return "Walk slowly and point the phone at the walls"
         case .asking: return "Do the walls fit?"
@@ -327,6 +319,20 @@ struct ARScreen: View {
             }
             if look == .edges { look = .furniture }
             editor.select([placed.id])
+        }
+    }
+}
+
+extension ARController.Trouble {
+    /// What to do about it.
+    var advice: String {
+        switch self {
+        case .starting: "Starting the camera"
+        case .searchingMap: "Point the phone at a part of your home that you scanned"
+        case .tooFast: "Move more slowly"
+        case .tooDark:
+            "Too dark or too plain to see. Turn on a light or point at something with more detail"
+        case .lost: "Point the phone at the room again"
         }
     }
 }

@@ -22,6 +22,8 @@ struct ProjectView: View {
     @State private var scanState = ScanState.none
     @State private var isWalking = false
     @State private var augmented: Floor?
+    /// Being tried out in the real room.
+    @State private var checkedItem: PlacedItem?
     /// Set while measuring in 3D.
     @State private var ruler: SpaceRuler?
     @State private var mode = Mode.model
@@ -102,6 +104,9 @@ struct ProjectView: View {
             if let session {
                 WalkScreen(session: session, floor: visibleFloor)
             }
+        }
+        .fullScreenCover(item: $checkedItem) { item in
+            FitScreen(item, floor: session?.floor(item.floor))
         }
         .fullScreenCover(item: $augmented) { floor in
             if let session { ARScreen(session: session, floor: floor) }
@@ -335,12 +340,15 @@ struct ProjectView: View {
                 }
             } else if !itemEditor.selection.isEmpty, !isDrawing {
                 if !itemEditor.isDragging {
-                    ItemCard(session: session, editor: $itemEditor) { parts in
-                        switch parts {
-                        case .kitchen(let kitchen): sheet = .kitchen(kitchen.room, kitchen.id)
-                        case .cabinet(let item): sheet = .cabinet(item.id)
-                        }
-                    }
+                    ItemCard(
+                        session: session, editor: $itemEditor,
+                        onEdit: { parts in
+                            switch parts {
+                            case .kitchen(let kitchen): sheet = .kitchen(kitchen.room, kitchen.id)
+                            case .cabinet(let item): sheet = .cabinet(item.id)
+                            }
+                        }, onCheckFit: FitController.isSupported ? { checkedItem = $0 } : nil
+                    )
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.height
                     } action: {
@@ -567,6 +575,9 @@ extension ProjectView {
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
             Button("Space Check", systemImage: "figure.walk.diamond") { sheet = .space }
                 .disabled(session.project.items.isEmpty)
+            if FitController.isSupported {
+                Button("Does It Fit?", systemImage: "arkit") { checkedItem = FitScreen.plain }
+            }
             Picker("Space to Walls", selection: $wallGap) {
                 Text("None").tag(0.0)
                 ForEach([0.01, 0.02, 0.05, 0.1], id: \.self) { Text(units.smallLength($0)).tag($0) }

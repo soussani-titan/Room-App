@@ -55,6 +55,11 @@ struct FurnitureCheck {
             best.distance, need.guidance, [best.mark])
     }
 
+    /// How much free floor something wants in front of it.
+    static func spaceInFront(of item: PlacedItem) -> Guidance? {
+        need(of: item)?.guidance ?? (item.mount == .floor ? .access : nil)
+    }
+
     private static func need(of item: PlacedItem) -> (guidance: Guidance, anySide: Bool)? {
         guard item.heights.lowerBound < 1.2 else { return nil }
         switch item.shape {
@@ -196,4 +201,9 @@ extension Cabinet {
     fileprivate var hasDoorsOrDrawers: Bool {
         doors != nil || columns.contains { $0.rows.contains { $0.fill.hasFront } }
     }
+}
+
+extension PlacedItem {
+    /// Comfortable free floor in front of it, in metres. Nil when it needs none.
+    public var spaceInFront: Double? { FurnitureCheck.spaceInFront(of: self)?.wanted }
 }

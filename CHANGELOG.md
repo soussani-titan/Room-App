@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.6
+
+Does it fit here?
+
+- **Does It Fit?**, on the first screen, in the **...** menu of a project and on the card of every piece of furniture: enter a size or choose something from the catalog, and point the phone at the place where it should stand. It works in any room, without a scan or a project.
+- The furniture appears there in its real size. LiDAR looks at everything around it, and the app says whether it fits, what is missing if it doesn't, and how much space stays free on every side.
+- If something is in the way, **Move There** takes it to the closest free place.
+- It turns towards you, stands with its back against real walls and slides into corners. Put it down to look at it from all sides.
+
 ## 0.5.5
 
 Doors and windows as they really look.

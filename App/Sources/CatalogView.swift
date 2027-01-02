@@ -9,6 +9,7 @@ struct CatalogView: View {
     let rooms: [Room]
     /// Where new things go. Nil lets the item decide.
     @State var room: Room.ID?
+    var buttonTitle: LocalizedStringKey = "Add to Home"
     let onAdd: (CatalogItem, Room.ID?) -> Void
     var onPlanKitchen: ((Room.ID?) -> Void)?
     /// Opens the editor for what is built to measure, instead of adding it as it is.
@@ -81,7 +82,7 @@ struct CatalogView: View {
                         item: item, rooms: rooms, room: $room,
                         isFavorite: favorites.binding(for: id, $favorites),
                         buttonTitle: onBuild != nil && BuiltIn(catalogID: id) != nil
-                            ? "Build to Measure" : "Add to Home"
+                            ? "Build to Measure" : buttonTitle
                     ) { add(item) }
                 }
             }

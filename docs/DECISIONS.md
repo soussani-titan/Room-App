@@ -68,3 +68,5 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 62 | Designs are compared as two plans, not two 3D views. In 3D you switch in place | Same reason as 50, and a change in place is easier to see than two small pictures | Accepted |
 | 63 | The style of a door or window belongs to the home, not to a design | Like walls, they are there before the furniture. Trying two kinds of doors needs a copy of the project | Accepted |
 | 64 | An opening stores a style only when it differs from the usual one | Old projects need no migration, and the usual number of window parts follows the width | Accepted |
+| 65 | The fit check is a screen of its own, and looks only at what LiDAR sees | It has to work in a shop, in a friend's home or before the first scan. Planned furniture is what the Space Check is for | Accepted |
+| 66 | Surfaces may reach 3 cm into the box before it counts as blocked. Less than 6 cm to spare in total is shown as "just fits" | LiDAR meshes are off by about that much. Without it, a wall behind a sofa would be a collision | A guess until the device test has numbers |

@@ -118,15 +118,7 @@ public final class ARController {
 
     private func look() {
         let reading = driver.reading()
-        let trouble: Trouble? =
-            switch reading.tracking {
-            case .good: nil
-            case .starting: .starting
-            case .searching: .searchingMap
-            case .tooFast: .tooFast
-            case .tooDark: .tooDark
-            case .lost: .lost
-            }
+        let trouble = reading.trouble
         if trouble != self.trouble { self.trouble = trouble }
         if reading.tracking == .searching {
             let since = searchingSince ?? .now

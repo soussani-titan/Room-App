@@ -117,6 +117,12 @@
             return ARSurface(point: truth.toWorld(hit), around: [])
         }
 
+        func triangles(near point: PlanPoint, reach: Double) -> [SIMD3<Double>] {
+            meshes.flatMap { mesh in
+                mesh.indices.map { truth.toWorld(SIMD3<Double>(mesh.positions[Int($0)])) }
+            }
+        }
+
         /// Turns to the corner, as a user would.
         func expect(_ corner: PlanPoint?) {
             guard let corner else { return }

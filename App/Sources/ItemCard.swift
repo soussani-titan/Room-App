@@ -11,6 +11,8 @@ struct ItemCard: View {
     @Binding var editor: ItemEditor
     /// Opens the editor for what is made of parts.
     let onEdit: (Parts) -> Void
+    /// Looks with the camera whether it fits in the real room. Nil where that isn't possible.
+    var onCheckFit: ((PlacedItem) -> Void)?
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
@@ -245,6 +247,9 @@ struct ItemCard: View {
                     }
                 }
             }
+        }
+        if let onCheckFit, items.count == 1, items[0].mount != .ceiling {
+            Section { Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) } }
         }
         Section {
             Button("Turn a Little", systemImage: "rotate.right") { turn(items, by: ItemEditor.turnStep) }

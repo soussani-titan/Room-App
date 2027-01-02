@@ -176,6 +176,10 @@ Set `CHECKS` to a folder when running the tests to see the demo homes with their
 - `ARDriver` (SDAR) is the thin part that needs a phone: session, planes, rays, world map. `SimulatedARDriver` plays a bare home somewhere else and turned, so UI tests can go through the whole flow.
 - `DesignOverlay` shows the design in one of three looks. Invisible walls from the plan hide what is in other rooms.
 
+### Does it fit?
+
+`FitController` (SDAR) aims a `FitBox` at the real floor, and `FitBox.snapped(to:)` (SDSolve) puts it against the walls ARKit has found. About twice a second, `FitCheck` turns the LiDAR triangles around it into points 3 cm apart, off the main actor, and counts what is inside the box and how far the next surface is on each side. Places without seen floor are never called free. Nothing here needs a project.
+
 ## 10. Persistence (SDPersistence)
 
 `.spacedraft` is a directory package:

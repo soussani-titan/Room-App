@@ -1,6 +1,16 @@
-# Device checklist: 0.5.5
+# Device checklist: 0.5.6
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.6: does it fit? (10 minutes)
+
+Only a phone can answer these. The numbers decide how much the app may promise.
+
+1. First screen > **Does It Fit?** Point at the floor in front of a free stretch of wall. Does the box stand still, flat on the floor, with its back to the wall?
+2. Measure a real gap between two things with a tape, for example between a cabinet and a wall. Enter a width 10 cm smaller, aim into the gap and tap **Put It Here**. Write down what the app says for Left and Right, and what the tape says.
+3. Enter a width 10 cm larger than the gap. Does it say **Too wide**, and how many centimetres is the number off?
+4. Put it where something stands. Is **Move There** sensible?
+5. Choose a real sofa or cabinet of yours from the catalog or by size, and put it next to the real one. Is it the same size?
 
 ## New in 0.5.5: doors and windows (5 minutes)
 
