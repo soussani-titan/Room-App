@@ -16,6 +16,7 @@ public struct DollhouseView: View {
     @Binding private var editor: ItemEditor
     private let onEdit: ([PlacedItem]) -> Void
     private let ruler: Binding<SpaceRuler>?
+    private let findings: [Finding]
 
     @State private var rulerOverlay = RulerOverlay()
     @State private var camera = OrbitCamera()
@@ -25,10 +26,12 @@ public struct DollhouseView: View {
     /// - Parameters:
     ///   - visibleFloor: shows one floor; nil shows the whole home.
     ///   - ruler: set while measuring. Then taps set its ends instead of selecting furniture.
+    ///   - findings: places to mark on the floor.
     ///   - onEdit: called with the changed items when a drag ends.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], visibleFloor: Floor.ID?,
         editor: Binding<ItemEditor>, ruler: Binding<SpaceRuler>? = nil,
+        findings: [Finding] = [],
         onEdit: @escaping ([PlacedItem]) -> Void
     ) {
         self.building = building
@@ -37,6 +40,7 @@ public struct DollhouseView: View {
         self.visibleFloor = visibleFloor
         _editor = editor
         self.ruler = ruler
+        self.findings = findings.filter { visibleFloor == nil || $0.floor == visibleFloor }
         self.onEdit = onEdit
     }
 
@@ -78,7 +82,9 @@ public struct DollhouseView: View {
             // Not in RealityView's closures: its setup can run late, with an outdated camera.
             .onChange(of: content, initial: true) {
                 renderer.show(
-                    building, editor.shown(items), surfaces: surfaces, selection: editor.selection)
+                    building, editor.shown(items), surfaces: surfaces, selection: editor.selection,
+                    wrong: editor.inTheWay(items, in: building.floors))
+                renderer.mark(findings, in: building)
                 renderer.look(from: camera, visibleFloor: visibleFloor)
             }
             .onChange(of: ruler?.wrappedValue) {
@@ -108,12 +114,14 @@ public struct DollhouseView: View {
         let selection: Set<PlacedItem.ID>
         let camera: OrbitCamera
         let visibleFloor: Floor.ID?
+        let findings: [Finding]
     }
 
     private var content: Content {
         Content(
             building: building, items: editor.shown(items), surfaces: surfaces,
-            selection: editor.selection, camera: camera, visibleFloor: visibleFloor)
+            selection: editor.selection, camera: camera, visibleFloor: visibleFloor,
+            findings: findings)
     }
 
     private func frame(_ size: CGSize) {

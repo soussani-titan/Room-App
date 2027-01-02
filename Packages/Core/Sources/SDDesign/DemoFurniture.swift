@@ -96,7 +96,7 @@ extension DemoHome {
             ["bathtub", "vanity-60", "toilet", "washing-machine", "mirror-round", "ceiling-light"]
         case .toilet: ["toilet", "washbasin-small"]
         case .office: ["desk-160", "built-shelves", "office-chair", "ceiling-light"]
-        case .hallway: area > 4 ? ["hall-cabinet", "ceiling-light"] : ["ceiling-light"]
+        case .hallway: area > 4 ? ["shoe-cabinet", "ceiling-light"] : ["ceiling-light"]
         default: []
         }
     }

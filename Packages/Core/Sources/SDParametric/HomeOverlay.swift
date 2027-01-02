@@ -11,6 +11,18 @@ public enum HomeOverlay {
         }
     }
 
+    /// Flat shapes just above the finished floor, to mark places in 3D. Seen from above only.
+    public static func patches(_ shapes: [[PlanPoint]], on floor: Floor) -> MeshData {
+        var mesh = MeshData()
+        for shape in shapes where shape.count > 2 {
+            let height = floor.elevation + (floor.room(at: shape[0])?.floorBuildUp ?? 0) + 0.03
+            mesh.addTriangles(
+                shape.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(shape), normal: [0, 1, 0],
+                uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+        }
+        return mesh
+    }
+
     public static func bareFloors(of floor: Floor) -> [MeshData] {
         floor.rooms.map { room in
             let outline = floor.outline(of: room, .centerline)

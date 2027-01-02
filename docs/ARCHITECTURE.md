@@ -139,6 +139,19 @@ A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with 
 - `Project.surfacesFollowing` moves coverings to the new edges when a room's outline changes.
 - `Schedules.finishes` adds up areas without openings.
 
+### Space check
+
+`DesignChecker` (SDDesign) looks at one room at a time and returns `Finding`s: what, where, how much space there is and how much is wanted. A finding never blocks anything.
+
+- `Solid` is the shape an item takes up at floor level, in the air or flat on the ground. Chairs and rugs are soft: they can be pushed aside or walked on.
+- `Surveyor` measures free space with rays from an item's front, side or back.
+- `WalkwayCheck` finds the widest way from the doors to each thing on a 4 cm grid, and the narrowest place on it.
+- `Guidance` has every limit with its source.
+- `ItemSpots` asks the same checker, so what the app places by itself is free of trouble.
+- `SDExport` depends on `SDDesign` for the report.
+
+Set `CHECKS` to a folder when running the tests to see the demo homes with their marks.
+
 ## 9. AR (SDSolve, SDAR)
 
 `HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.

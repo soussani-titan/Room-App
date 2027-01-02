@@ -31,6 +31,9 @@ struct ProjectView: View {
     @AppStorage("snapGrid") private var snapGrid = 0.05
     @State private var planOptions = PlanCanvas.Options()
     @State private var showsFloorBelow = false
+    /// Marks the places where space is short.
+    @State private var marksSpace = false
+    @State private var findings: [Finding] = []
     /// What the room being drawn will be.
     @State private var drawnType = RoomType.other
     /// The floor of a home that is being drawn from nothing. Saved with its first room.
@@ -40,6 +43,10 @@ struct ProjectView: View {
     @State private var cardHeight: CGFloat = 0
 
     private enum Mode { case model, plan }
+    private struct SpaceCheck: Equatable {
+        let isOn: Bool
+        let revision: Int
+    }
     private enum ScanState { case none, unfinished, finished }
 
     private struct ScanRequest: Identifiable {
@@ -49,7 +56,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, export
+        case rooms, tapeMeasures, versions, catalog, items, export, space
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
@@ -167,12 +174,12 @@ struct ProjectView: View {
                     underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
                     onEdit: { session.commit($0) }, items: session.project.items, itemEditor: $itemEditor,
-                    onEditItems: { session.change($0) })
+                    findings: findings, onEditItems: { session.change($0) })
             } else {
                 DollhouseView(
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
                     visibleFloor: visibleFloor, editor: $itemEditor,
-                    ruler: ruler == nil ? nil : Binding($ruler),
+                    ruler: ruler == nil ? nil : Binding($ruler), findings: findings,
                     onEdit: { session.change($0) })
             }
         }
@@ -190,6 +197,15 @@ struct ProjectView: View {
             itemEditor.select([])
         }
         .onChange(of: session.project.items) { itemEditor.refresh(for: session.project.items) }
+        .task(id: SpaceCheck(isOn: marksSpace, revision: session.revision)) {
+            guard marksSpace else {
+                findings = []
+                return
+            }
+            let project = session.project
+            let new = await Task.detached { DesignChecker.findings(in: project) }.value
+            if !Task.isCancelled { findings = new }
+        }
         .onChange(of: wallGap, initial: true) { itemEditor.gap = wallGap }
         .onChange(of: snapGrid, initial: true) { itemEditor.grid = snapGrid }
         .toolbar {
@@ -233,7 +249,7 @@ struct ProjectView: View {
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
-            case .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
+            case .space, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
             }
         }
     }
@@ -241,6 +257,13 @@ struct ProjectView: View {
     /// Full screens that plan something big.
     @ViewBuilder private func planner(_ sheet: Sheet, _ session: ProjectSession) -> some View {
         switch sheet {
+        case .space:
+            if let floor = planFloor(session.project.building) {
+                SpaceScreen(session: session, floor: floor, isMarked: $marksSpace) { item in
+                    visibleFloor = item.floor
+                    select(item)
+                }
+            }
         case .kitchen(let room, let id): kitchenScreen(session, room, id)
         case .builtIn(let kind, let room):
             if let floor = session.floor(with: room) {
@@ -280,51 +303,6 @@ struct ProjectView: View {
     private func startNextScan() {
         scan = nextScan
         nextScan = nil
-    }
-
-    // MARK: Furniture
-
-    private func catalog(_ session: ProjectSession) -> some View {
-        let floor = planFloor(session.project.building)
-        return CatalogView(rooms: floor?.rooms ?? [], room: chosenRoom(session)) { item, room in
-            guard let floor, let placed = session.add(item, in: room, on: floor.id) else {
-                session.notice = .init(
-                    text: "Add a room first. Furniture needs one to stand in.", isWarning: true)
-                return
-            }
-            select(placed)
-        } onPlanKitchen: {
-            planKitchen(session, in: $0)
-        } onBuild: {
-            build(session, $0, in: $1)
-        }
-    }
-
-    /// The room that is selected, or that the selected furniture stands in.
-    private func chosenRoom(_ session: ProjectSession) -> Room.ID? {
-        if case .room(let id) = editor.selection { return id }
-        guard let item = session.items(itemEditor.selection).first else { return nil }
-        return session.floor(item.floor)?.room(at: item.position)?.id
-    }
-
-    private func select(_ item: PlacedItem) {
-        editor.use(.select)
-        itemEditor.select([item.id])
-    }
-
-    private func show(_ floor: Floor.ID?) {
-        visibleFloor = floor
-        // In 3D there is nothing to see of an empty floor.
-        if let floor, session?.floor(floor)?.walls.isEmpty == true {
-            mode = .plan
-            showsFloorBelow = true
-        }
-    }
-
-    private func draw(_ type: RoomType) {
-        drawnType = type
-        itemEditor.select([])
-        editor.use(.drawRoom)
     }
 
     private func controls(_ session: ProjectSession) -> some View {
@@ -389,6 +367,53 @@ struct ProjectView: View {
         .animation(.snappy, value: editor.selection)
         .animation(.snappy, value: itemEditor.selection)
         .animation(.snappy, value: session.notice)
+    }
+}
+
+// MARK: - Furniture
+
+extension ProjectView {
+    private func catalog(_ session: ProjectSession) -> some View {
+        let floor = planFloor(session.project.building)
+        return CatalogView(rooms: floor?.rooms ?? [], room: chosenRoom(session)) { item, room in
+            guard let floor, let placed = session.add(item, in: room, on: floor.id) else {
+                session.notice = .init(
+                    text: "Add a room first. Furniture needs one to stand in.", isWarning: true)
+                return
+            }
+            select(placed)
+        } onPlanKitchen: {
+            planKitchen(session, in: $0)
+        } onBuild: {
+            build(session, $0, in: $1)
+        }
+    }
+
+    /// The room that is selected, or that the selected furniture stands in.
+    private func chosenRoom(_ session: ProjectSession) -> Room.ID? {
+        if case .room(let id) = editor.selection { return id }
+        guard let item = session.items(itemEditor.selection).first else { return nil }
+        return session.floor(item.floor)?.room(at: item.position)?.id
+    }
+
+    private func select(_ item: PlacedItem) {
+        editor.use(.select)
+        itemEditor.select([item.id])
+    }
+
+    private func show(_ floor: Floor.ID?) {
+        visibleFloor = floor
+        // In 3D there is nothing to see of an empty floor.
+        if let floor, session?.floor(floor)?.walls.isEmpty == true {
+            mode = .plan
+            showsFloorBelow = true
+        }
+    }
+
+    private func draw(_ type: RoomType) {
+        drawnType = type
+        itemEditor.select([])
+        editor.use(.drawRoom)
     }
 }
 
@@ -538,6 +563,8 @@ extension ProjectView {
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
+            Button("Space Check", systemImage: "figure.walk.diamond") { sheet = .space }
+                .disabled(session.project.items.isEmpty)
             Picker("Space to Walls", selection: $wallGap) {
                 Text("None").tag(0.0)
                 ForEach([0.01, 0.02, 0.05, 0.1], id: \.self) { Text(units.smallLength($0)).tag($0) }

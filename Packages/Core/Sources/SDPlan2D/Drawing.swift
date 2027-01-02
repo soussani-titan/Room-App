@@ -18,6 +18,15 @@ public struct Drawing: Sendable, Equatable {
         case estimate, measured
         case furniture, furnitureLine
         case selection, warning
+
+        /// Of a filled shape. What is marked must stay visible underneath.
+        public var fillOpacity: Double {
+            switch self {
+            case .selection: 0.35
+            case .warning: 0.25
+            default: 1
+            }
+        }
     }
 
     public struct Stroke: Sendable, Equatable {

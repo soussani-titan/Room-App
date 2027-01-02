@@ -15,6 +15,8 @@ import SDSolve
 final class ProjectSession {
     private(set) var project: Project
     private(set) var saveFailed = false
+    /// Goes up with every change.
+    private(set) var revision = 0
     /// Something the user should know about the last edit. Shown for a moment.
     var notice: Notice?
 
@@ -259,6 +261,7 @@ final class ProjectSession {
 
     private func record(_ edit: Edit) {
         project.apply(edit, at: .now)
+        revision += 1
         do {
             try store.append(edit, to: project)
         } catch {

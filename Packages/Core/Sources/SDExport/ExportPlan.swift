@@ -28,7 +28,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
         case cover, plans, furnishedPlans, rooms, elevations, openings, finishes, furniture, kitchens,
-            builtIns
+            builtIns, check
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
@@ -36,13 +36,13 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         public var isPages: Bool {
             switch self {
             case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
-                .kitchens, .builtIns:
+                .kitchens, .builtIns, .check:
                 true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
         }
 
-        var needsFurniture: Bool { self == .furnishedPlans || self == .furniture }
+        var needsFurniture: Bool { self == .furnishedPlans || self == .furniture || self == .check }
     }
 
     public struct Entry: Codable, Sendable, Equatable, Identifiable {

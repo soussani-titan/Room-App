@@ -55,6 +55,7 @@ jobs:
           set -o pipefail
           xcodebuild test -project SpaceDraft.xcodeproj -scheme SpaceDraft \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
+            SWIFT_OPTIMIZATION_LEVEL=-O \
             -resultBundlePath build/tests.xcresult 2>&1 | xcbeautify --renderer github-actions
       - name: Export screenshots
         if: always()

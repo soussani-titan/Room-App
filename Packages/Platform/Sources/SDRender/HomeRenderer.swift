@@ -1,6 +1,7 @@
 import RealityKit
 import SDCatalog
 import SDCore
+import SDDesign
 import SDParametric
 import UIKit
 
@@ -18,6 +19,9 @@ package final class HomeRenderer {
     /// Around a surface that is chosen.
     private let frame = ModelEntity()
     private var framed: RoomSurface?
+    /// Places on the floor where something is wrong.
+    private let patches = ModelEntity()
+    private var marked: [Finding] = []
     private var shown: [String: (part: ScenePart, entity: ModelEntity)] = [:]
     private var materials: [String: any RealityKit.Material] = [:]
 
@@ -44,6 +48,7 @@ package final class HomeRenderer {
         root.addChild(home)
         root.addChild(furniture.root)
         root.addChild(frame)
+        root.addChild(patches)
         guard style != .overReality else { return }
         camera.camera.fieldOfViewInDegrees = Float(
             style == .fromOutside ? OrbitCamera.fieldOfViewDegrees : Walker.fieldOfViewDegrees)
@@ -80,12 +85,13 @@ package final class HomeRenderer {
 
     /// - Parameters:
     ///   - selection: items that get a frame around them.
+    ///   - wrong: those of them that can't stand where they are.
     ///   - framed: a surface that gets one.
     package func show(
         _ building: Building, _ items: [PlacedItem], surfaces: [RoomSurfaces],
-        selection: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
+        selection: Set<PlacedItem.ID> = [], wrong: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
     ) {
-        furniture.show(items, in: building, selection: selection)
+        furniture.show(items, in: building, selection: selection, wrong: wrong)
         if framed != self.framed || building != self.building {
             self.framed = framed
             frame.model = Self.frame(framed, in: building)
@@ -109,6 +115,20 @@ package final class HomeRenderer {
             entity.isEnabled = style == .fromOutside || part.role != .door
             home.addChild(entity)
             shown[part.id] = (part, entity)
+        }
+    }
+
+    /// Marks places on the floor of everything that is shown.
+    func mark(_ findings: [Finding], in building: Building) {
+        guard findings != marked else { return }
+        marked = findings
+        var material = UnlitMaterial(color: .systemRed)
+        material.blending = .transparent(opacity: 0.4)
+        let meshes = building.floors.map { floor in
+            HomeOverlay.patches(findings.filter { $0.floor == floor.id }.flatMap(\.marks), on: floor)
+        }.filter { !$0.isEmpty }
+        patches.model = (try? FurnitureRenderer.resource(meshes)).map { mesh in
+            ModelComponent(mesh: mesh, materials: meshes.map { _ in material })
         }
     }
 

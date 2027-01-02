@@ -1,6 +1,7 @@
 import Foundation
 import SDCatalog
 import SDCore
+import SDDesign
 
 /// The lists that come with a home.
 public enum Schedules {
@@ -119,6 +120,29 @@ public enum Schedules {
                                     ? .area(amount.area * (1 + amount.covering.waste)) : .none,
                             ]
                         }))
+            }
+        }
+        return table
+    }
+
+    /// Places that are too narrow, numbered as on the plan.
+    static func check(_ findings: [Finding], _ project: Project, _ units: UnitSystem) -> Table {
+        var table = Table(
+            title: "Space Check",
+            columns: [
+                .init("No.", width: 0.4), .init("Where", width: 4.2), .init("There is", width: 0.9),
+                .init("Comfortable", width: 1.5),
+            ], sections: [])
+        let rooms = project.building.floors.flatMap(\.rooms)
+        for room in rooms.map(Optional.some) + [nil] {
+            let rows = findings.enumerated().filter { $0.element.room == room?.id }.map { index, finding in
+                let cells = finding.cells(units)
+                return [
+                    Table.Cell.count(index + 1), .text(cells.what), .text(cells.found), .text(cells.wanted),
+                ]
+            }
+            if !rows.isEmpty {
+                table.sections.append(.init(title: room?.name ?? "Outside the Rooms", rows: rows))
             }
         }
         return table

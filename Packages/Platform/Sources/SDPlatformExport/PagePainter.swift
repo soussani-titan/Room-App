@@ -36,7 +36,7 @@ struct PagePainter {
             path.addLines(between: corners.map { CGPoint($0) })
             path.closeSubpath()
             if let fill {
-                context.setFillColor(Self.color(fill).cgColor)
+                context.setFillColor(Self.color(fill).withAlphaComponent(fill.fillOpacity).cgColor)
                 context.addPath(path)
                 context.fillPath()
             }

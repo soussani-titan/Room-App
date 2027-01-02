@@ -23,7 +23,7 @@ let package = Package(
         .target(name: "SDDesign", dependencies: ["SDCore", "SDSolve", "SDPlan2D", "SDCatalog"]),
         .target(name: "SDPlan2D", dependencies: ["SDCore", "SDCatalog"]),
         .target(
-            name: "SDExport", dependencies: ["SDCore", "SDCatalog", "SDParametric", "SDPlan2D"]),
+            name: "SDExport", dependencies: ["SDCore", "SDCatalog", "SDDesign", "SDParametric", "SDPlan2D"]),
         .target(name: "SDCatalog", dependencies: ["SDCore"]),
         .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),

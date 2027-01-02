@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.3
+
+Does it all fit?
+
+- **Space Check**, in the **...** menu: finds furniture that stands in something else, doors that can't open, things nobody can get to, and places that are too narrow. It looks at the ways through each room, behind chairs, beside beds, in front of the toilet, ovens, cabinets and wardrobes, and at the distance to the TV.
+- Each place is on the plan, with the space there is and the space that is comfortable. The numbers name their source. Tap **Select** to move the furniture right away.
+- Switch on **Show on Plan and in 3D** to keep the places marked while you move things.
+- Furniture turns red while it stands in a wall or in something else.
+- Furniture that the app places by itself keeps doors and ways free.
+- Exports have a Space Check chapter: plans with numbered places, and a list.
+
 ## 0.5.2
 
 Paint, wallpaper, tiles and floors.

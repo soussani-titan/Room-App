@@ -1,6 +1,7 @@
 import Foundation
 import SDCatalog
 import SDCore
+import SDDesign
 import SDPlan2D
 
 /// One sheet of paper. Its drawing is in points, with zero at the top left.
@@ -67,6 +68,7 @@ public struct DocumentLayout {
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
+        case .check: "Space Check"
         default: ""
         }
     }
@@ -85,6 +87,7 @@ public struct DocumentLayout {
         case .kitchens:
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
         case .builtIns: project.builtIns.compactMap(builtInPage)
+        case .check: checkPages()
         case .cover, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: []
         }
     }
@@ -178,7 +181,9 @@ public struct DocumentLayout {
 
     // MARK: Plans
 
-    private func planPage(_ floor: Floor, items: [PlacedItem]) -> Page {
+    private func planPage(
+        _ floor: Floor, items: [PlacedItem], title: String? = nil, _ findings: [Finding] = []
+    ) -> Page {
         let (scale, isWide) = Self.fit(floor, plan)
         let size = Self.paper(plan, isWide: isWide)
         // Lines across the furniture would hide it, and the plain plan has the sizes.
@@ -187,7 +192,7 @@ public struct DocumentLayout {
         if showsDimensions { notes.append(plan.finished ? "finished sizes" : "sizes as scanned") }
         if showsDimensions, !plan.finished, !floor.measurements.isEmpty { notes.append("✓ by hand") }
         var page = page(
-            items.isEmpty ? floor.name : "\(floor.name), Furnished", size,
+            title ?? (items.isEmpty ? floor.name : "\(floor.name), Furnished"), size,
             note: notes.joined(separator: ", "))
         let room = Self.room(on: size)
         let points = Self.pointsPerMetre / Double(scale)
@@ -198,8 +203,33 @@ public struct DocumentLayout {
         draw(
             floor, items, points, at: corner - bounds.min * points, showsDimensions: showsDimensions,
             on: &page)
+        page.drawing.add(
+            findings.drawing(on: floor.id, numbers: true), at: corner - bounds.min * points, scale: points,
+            weight: Self.weight)
         drawScale(points, endingAt: [size.x - Self.margin, size.y - 29], on: &page)
         return page
+    }
+
+    /// Plans with numbers where space is short, then what the numbers mean.
+    private func checkPages() -> [Page] {
+        // Room by room, so the numbers in the list count up.
+        let all = DesignChecker.findings(in: project)
+        let rooms = project.building.floors.flatMap(\.rooms).map { Optional($0.id) } + [nil]
+        let findings = rooms.flatMap { room in all.filter { $0.room == room } }
+        guard !findings.isEmpty else {
+            var page = page(Self.title(.check), usualPaper)
+            write(
+                "Everything fits, every door opens, and there is enough space everywhere.",
+                at: [Self.margin, Self.top + 8], size: 10, on: &page)
+            return [page]
+        }
+        let floors = project.building.floors.filter { floor in findings.contains { $0.floor == floor.id } }
+        let plans = floors.map { floor in
+            var page = planPage(floor, items: project.items, title: "\(floor.name), Space", findings)
+            page.title = Self.title(.check)
+            return page
+        }
+        return plans + table(Schedules.check(findings, project, plan.units))
     }
 
     private func draw(

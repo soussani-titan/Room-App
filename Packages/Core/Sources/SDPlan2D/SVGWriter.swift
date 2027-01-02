@@ -29,8 +29,10 @@ public enum SVGWriter {
                 switch item.shape {
                 case .polygon(let corners, let fill, let stroke):
                     let list = corners.map { pair(place($0)) }.joined(separator: " ")
+                    let opacity = fill?.fillOpacity ?? 1
+                    let see = opacity < 1 ? #" fill-opacity="\#(number(opacity))""# : ""
                     lines.append(
-                        #"<polygon points="\#(list)" fill="\#(fill.map(color) ?? "none")"\#(attributes(stroke))/>"#
+                        #"<polygon points="\#(list)" fill="\#(fill.map(color) ?? "none")"\#(see)\#(attributes(stroke))/>"#
                     )
                 case .line(let a, let b, let stroke):
                     let (a, b) = (place(a), place(b))

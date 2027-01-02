@@ -1,6 +1,16 @@
-# Device checklist: 0.5.2
+# Device checklist: 0.5.3
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.3: space check (5 minutes)
+
+1. Put your real furniture into one room of your scanned home, about where it stands.
+2. **...** > **Space Check**. Measure two of the places it names with a tape. Is the space right within 3 cm?
+3. Is there a place that bothers you every day, but isn't in the list? Or one in the list that is fine in real life?
+4. Switch on **Show on Plan and in 3D**, close the screen and drag something. Do the marks follow without the picture getting stuck?
+5. Push a sofa into another piece. Does it turn red?
+
+Report: step 3 above all. The limits are general advice, and I can change them.
 
 ## New in 0.5.2: walls and floors (5 minutes)
 
