@@ -94,7 +94,7 @@ public struct DocumentLayout {
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
         case .builtIns: project.builtIns.compactMap(builtInPage)
         case .check: checkPages()
-        case .cover, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: []
+        case .cover, .photos, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: []
         }
     }
 

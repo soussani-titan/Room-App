@@ -8,6 +8,10 @@ public struct Picture: Sendable, Equatable {
     public let height: Int
     public internal(set) var pixels: [UInt8]
 
+    public init(width: Int, height: Int, pixels: [UInt8]) {
+        (self.width, self.height, self.pixels) = (width, height, pixels)
+    }
+
     /// Without the empty rows and columns around it.
     public var trimmed: Picture {
         var (left, right, top, bottom) = (width, -1, height, -1)

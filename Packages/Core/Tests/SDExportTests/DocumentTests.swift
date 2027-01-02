@@ -156,6 +156,29 @@ func everythingStaysOnThePaper(paper: ExportPlan.Paper, orientation: ExportPlan.
     #expect(old.entries.last == .init(part: .glb, isIncluded: false))
 }
 
+@Test func photosShowTheFullestRooms() throws {
+    let home = DemoHome.apartment.makeFurnishedProject()
+    var plan = ExportPlan(.preview)
+    #expect(plan.parts(for: home) == [.photos, .images])
+    let main = plan.photographed(in: home).map(\.room)
+    #expect(main.count == 3)
+    #expect(main.contains { $0.name == "Living Room" })
+    #expect(!main.contains { $0.name == "Entry" })
+
+    plan.photographsAll = true
+    let indoors = home.building.floors.flatMap(\.rooms).filter { !$0.type.isOutdoor }
+    #expect(plan.photographed(in: home).map(\.room.id) == indoors.map(\.id))
+    plan.rooms = [main[0].id]
+    #expect(plan.photographed(in: home).map(\.room.id) == [main[0].id])
+
+    // Choices saved before there were photos.
+    let data = try JSONEncoder().encode(plan)
+    var saved = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    saved["photographsAll"] = nil
+    let old = try JSONDecoder().decode(ExportPlan.self, from: JSONSerialization.data(withJSONObject: saved))
+    #expect(!old.photographsAll)
+}
+
 extension [ExportPlan.Entry] {
     fileprivate mutating func move(from: Int, to: Int) { insert(remove(at: from), at: to) }
 }

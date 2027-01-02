@@ -6,7 +6,7 @@ import SDCore
 public struct ExportPlan: Codable, Sendable, Equatable {
     /// Who it is for. Decides what is suggested.
     public enum Preset: String, Codable, Sendable, CaseIterable, Identifiable {
-        case book, builder, installers, joiner, shopping, model, custom
+        case book, builder, installers, joiner, shopping, preview, model, custom
         public var id: Self { self }
 
         /// In the order of the document. The rest can be added.
@@ -25,6 +25,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             case .installers: [.cover, .connections, .elevations, .plans]
             case .joiner: [.cover, .kitchens, .builtIns, .plans, .elevations]
             case .shopping: [.shopping, .furnishedPlans, .workbook]
+            case .preview: [.photos, .images]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -36,7 +37,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         case cover, plans, furnishedPlans, rooms, elevations, openings, connections, finishes, furniture,
             shopping, kitchens, builtIns, check
         // Files of their own.
-        case images, usdz, obj, glb, dxf, svg, workbook, csv, project
+        case photos, images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
@@ -44,7 +45,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
                 .furniture, .shopping, .kitchens, .builtIns, .check:
                 true
-            case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
+            case .photos, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
         }
 
@@ -98,6 +99,8 @@ public struct ExportPlan: Codable, Sendable, Equatable {
     public var rooms: Set<Room.ID>?
     /// The longer side of pictures, in pixels.
     public var imageSize = 3000
+    /// Photos of every room, not only of the ones with the most in them.
+    public var photographsAll = false
 
     public init(_ preset: Preset, units: UnitSystem = .metric) {
         self.preset = preset
@@ -129,6 +132,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         floors = try values.decodeIfPresent(Set<Floor.ID>.self, forKey: .floors)
         rooms = try values.decodeIfPresent(Set<Room.ID>.self, forKey: .rooms)
         imageSize = try values.decode(Int.self, forKey: .imageSize)
+        photographsAll = try values.decodeIfPresent(Bool.self, forKey: .photographsAll) ?? false
         // Parts that came with a later version are there, but not chosen.
         let saved = try values.decode([Entry].self, forKey: .entries)
         entries =
@@ -177,6 +181,24 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             return !keepsAll && floor.room(at: item.position) == nil
         }
         return project
+    }
+
+    /// The rooms to take photos of: the three with the most furniture, or all of them.
+    public func photographed(in project: Project) -> [(floor: Floor, room: Room)] {
+        let project = selected(from: project)
+        let furniture = project.items.furniture.filter { !$0.isHidden }
+        let rooms = project.building.floors.flatMap { floor in
+            floor.rooms.filter { !$0.type.isOutdoor }.map { room in
+                let outline = floor.outline(of: room)
+                let count = furniture.count {
+                    $0.floor == floor.id && PlanGeometry.contains(outline, $0.position)
+                }
+                return (floor: floor, room: room, count: count)
+            }
+        }
+        if photographsAll { return rooms.map { ($0.floor, $0.room) } }
+        let best = Set(rooms.sorted { $0.count > $1.count }.prefix(3).map(\.room.id))
+        return rooms.filter { best.contains($0.room.id) }.map { ($0.floor, $0.room) }
     }
 
     // MARK: Advice

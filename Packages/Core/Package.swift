@@ -12,7 +12,7 @@ let package = Package(
             name: "Core",
             targets: [
                 "SDCore", "SDScan", "SDSolve", "SDParametric", "SDDesign",
-                "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence",
+                "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence", "SDPhoto",
             ])
     ],
     targets: [
@@ -26,6 +26,11 @@ let package = Package(
             name: "SDExport", dependencies: ["SDCore", "SDCatalog", "SDDesign", "SDParametric", "SDPlan2D"]),
         .target(name: "SDCatalog", dependencies: ["SDCore"]),
         .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
+        // Follows millions of rays. Without optimization that takes fifty times as long, also in tests.
+        .target(
+            name: "SDPhoto", dependencies: ["SDCore", "SDCatalog", "SDParametric"],
+            swiftSettings: [.unsafeFlags(["-O"])]),
+        .testTarget(name: "SDPhotoTests", dependencies: ["SDPhoto", "SDDesign"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign", "SDCatalog"]),
         .testTarget(

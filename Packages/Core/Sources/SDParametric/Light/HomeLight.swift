@@ -13,7 +13,7 @@ public struct HomeLight: Sendable, Equatable {
     static let transmittance = 0.6
 
     /// What a metre of LED strip in a ceiling sends into the room, in lumens. About half gets lost.
-    static let strip = 500.0
+    public static let strip = 500.0
 
     public let lamps: [Lamp]
     /// Lumens of light without a lamp one can see, from strips in lowered ceilings.

@@ -98,7 +98,7 @@ public struct MeshData: Sendable, Equatable {
     }
 
     /// Turned by a plan angle around the vertical axis, then moved.
-    func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
+    public func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
         let (c, s) = (Float(cos(angle)), Float(sin(angle)))
         let base = SIMD3<Float>(offset)
         func turn(_ v: SIMD3<Float>) -> SIMD3<Float> { [v.x * c - v.z * s, v.y, v.x * s + v.z * c] }
