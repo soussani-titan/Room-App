@@ -32,8 +32,13 @@ final class FurnitureUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "Samsung").waitForExistence(timeout: 5))
         sleep(5)
         capture("catalog-samsung")
-        search.buttons["Clear text"].tap()
+        // The list is still busy with pictures, and a tap can get lost.
+        for _ in 0..<3 where (search.value as? String)?.contains("samsung") == true {
+            search.buttons["Clear text"].tap()
+            sleep(3)
+        }
         search.typeText("armchair")
+        XCTAssertTrue(text(app, containing: "Leather Armchair").waitForExistence(timeout: 20))
         text(app, containing: "Leather Armchair").tap()
         XCTAssertTrue(app.buttons["Add to Home"].waitForExistence(timeout: 5))
         sleep(4)
@@ -80,7 +85,7 @@ final class FurnitureUITests: XCTestCase {
 
         sofa.tap()
         app.buttons["Colors"].tap()
-        XCTAssertTrue(app.buttons["Original Colors"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Color 2d4763"].firstMatch.waitForExistence(timeout: 10))
         sleep(1)
         capture("item-colors")
         app.buttons["Color 2d4763"].firstMatch.tap()
