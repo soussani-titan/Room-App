@@ -56,6 +56,11 @@ public struct Finish: Sendable, Hashable, Codable {
         self.material = material
         tint = Tint(hex)
     }
+
+    public init(_ material: Material, tint: Tint) {
+        self.material = material
+        self.tint = tint
+    }
 }
 
 /// A part of a piece of furniture that has its own finish.

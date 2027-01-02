@@ -30,6 +30,7 @@ public final class ScanController {
     @ObservationIgnored private let store: ScanStore
     @ObservationIgnored private var coach = ScanCoach()
     @ObservationIgnored private var watcher = DoorwayWatcher()
+    @ObservationIgnored private var northFinder = NorthFinder()
     @ObservationIgnored private var doorways: [DoorwayWatcher.Doorway] = []
     @ObservationIgnored private var seesPlainWalls = false
     @ObservationIgnored private var captured: CapturedPart?
@@ -138,6 +139,7 @@ public final class ScanController {
         let splits = flow.splitsAtDoorways
         flow = ScanFlow(now: .now)
         flow.splitsAtDoorways = splits
+        northFinder = NorthFinder()
         driver.beginTracking(worldMap: nil)
     }
 
@@ -168,6 +170,7 @@ public final class ScanController {
     }
 
     private func relocate() {
+        northFinder = NorthFinder()
         if flow.parts.isEmpty {
             driver.beginTracking(worldMap: nil)
         } else if store.hasWorldMap {
@@ -233,12 +236,14 @@ public final class ScanController {
         let new = readyParts.filter { !built.parts.contains($0) }.compactMap { rooms[$0] }
         let before = before
         let parts = Set(readyParts)
+        let north = northFinder.north
+        Log.info(.capture, "Compass: \(north == nil ? "no clear north" : "north found")")
         Task {
             var aligned = before.isUntouched ? await driver.alignedRooms(currentParts, in: store) : []
             for index in aligned.indices {
                 aligned[index].id = roomIDs[aligned[index].id] ?? aligned[index].id
             }
-            let scanned = await Self.update(before, old: old, new: new, aligned: aligned)
+            let scanned = await Self.update(before, old: old, new: new, aligned: aligned, north: north)
             let result = scanned.assembly
             Log.info(
                 .capture,
@@ -253,9 +258,10 @@ public final class ScanController {
     }
 
     @concurrent private static func update(
-        _ before: ScannedHome.Before, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom]
+        _ before: ScannedHome.Before, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom],
+        north: Double?
     ) async -> ScannedHome {
-        ScannedHome(before, old: old, new: new, aligned: aligned)
+        ScannedHome(before, old: old, new: new, aligned: aligned, north: north)
     }
 
     @concurrent private static func assemble(_ scans: [ScannedRoom]) async -> Building {
@@ -281,6 +287,9 @@ public final class ScanController {
     private func sample() {
         let reading = driver.reading()
         send(.clock(.now))
+        if flow.phase == .scanning, reading.tracking == .normal, let north = reading.north {
+            northFinder.add(north)
+        }
         if reading.tracking != flow.tracking { send(.tracking(reading.tracking)) }
         let heat = ScanFlow.Heat(rawValue: ProcessInfo.processInfo.thermalState.rawValue) ?? .normal
         if heat != flow.heat { send(.heat(heat)) }

@@ -46,8 +46,10 @@ public struct ScannedHome: Sendable {
     /// - Parameters:
     ///   - old: the scans the home was built from.
     ///   - aligned: all scans after RoomPlan lined them up, if it did.
+    ///   - north: what the compass said, in the coordinates of the scans.
     public init(
-        _ before: Before, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom] = []
+        _ before: Before, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom] = [],
+        north: Double? = nil
     ) {
         let isRebuilt = before.isUntouched
         self.isRebuilt = isRebuilt
@@ -57,6 +59,12 @@ public struct ScannedHome: Sendable {
             whole, isUntouched: isRebuilt, old: old, new: new, aligned: aligned)
         result.building = OpenAreas.divide(result.building, with: result.scans)
             .adoptingRoomDetails(from: before.home)
+        // What the user said about north is worth more than a compass.
+        if result.building.site == nil, let north,
+            let frame = result.building.floors.lazy.compactMap(\.scanFrame).first
+        {
+            result.building.site = Site(north: north - frame.angle)
+        }
         assembly = result
 
         let scanned = Set(before.scannedItems)

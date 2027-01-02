@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 
 /// Draws a floor as a dimensioned plan.
@@ -14,6 +15,14 @@ public struct FloorPlan: Sendable {
         public var underlay: Floor?
         /// Furniture. Only what stands on this floor and isn't hidden is drawn.
         public var items: [PlacedItem] = []
+        /// Where ceilings will hang lower.
+        public var lowered: [LoweredShape] = []
+        /// Stairs of the whole home. This floor shows its own and those that come up to it.
+        public var wells: [StairWell] = []
+        /// Sockets, switches and pipes among the items.
+        public var showsConnections = true
+        /// Written next to them.
+        public var numbers: [PlacedItem.ID: Int] = [:]
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -30,7 +39,10 @@ public struct FloorPlan: Sendable {
         if let below = options.underlay { plan.drawUnderlay(below) }
         plan.drawRooms()
         plan.drawWalls()
+        plan.drawWells()
         plan.drawItems()
+        plan.drawCeilings()
+        plan.drawConnections()
         for room in floor.rooms { plan.label(room) }
         if options.showsDimensions { plan.drawDimensions() }
         return plan.drawing
@@ -135,9 +147,62 @@ public struct FloorPlan: Sendable {
     }
 
     private mutating func drawItems() {
-        for item in Self.order(options.items.filter { $0.floor == floor.id && !$0.isHidden }) {
+        for item in Self.order(options.items.furniture.filter { $0.floor == floor.id && !$0.isHidden }) {
             for shape in ItemSymbol.shapes(of: item) { drawing.add(.furniture, shape) }
         }
+    }
+
+    /// The way down as far as one sees it through the opening.
+    private static func visible(_ path: [PlanPoint], in well: StairWell) -> [PlanPoint] {
+        guard let first = path.first, well.isOpen(at: first) else { return [] }
+        var shown = [first]
+        for (a, b) in zip(path, path.dropFirst()) {
+            let count = max(Int(((b - a).length / 0.05).rounded(.up)), 1)
+            let points = (1...count).map { a + (b - a) * (Double($0) / Double(count)) }
+            guard let last = points.prefix(while: well.isOpen).last else { break }
+            shown.append(last)
+            if last != points.last { break }
+        }
+        return shown
+    }
+
+    /// Openings in this floor, with the steps one sees in them and the way down.
+    private mutating func drawWells() {
+        for well in options.wells where well.above == floor.id {
+            for hole in well.holes {
+                drawing.add(.furniture, .polygon(hole, fill: .opening, stroke: nil))
+            }
+            let thin = Drawing.Stroke(.furnitureLine, 0.75)
+            for step in well.steps {
+                let middle = step.corners.reduce(.zero, +) / Double(step.corners.count)
+                guard well.isOpen(at: middle) else { continue }
+                drawing.add(.furniture, .polygon(step.corners, fill: nil, stroke: thin))
+            }
+            for edge in well.edges {
+                drawing.add(.furniture, .line(edge.from, edge.to, .init(.line, edge.isExit ? 0.75 : 1.5)))
+            }
+            guard let stairs = well.item.stairs else { continue }
+            let path = Self.visible(ItemSymbol.way(up: stairs).map(well.item.place).reversed(), in: well)
+            for (a, b) in zip(path, path.dropFirst()) + ItemSymbol.head(path) {
+                drawing.add(.furniture, .line(a, b, thin))
+            }
+        }
+    }
+
+    /// Dashed, as it is above where the plan is cut.
+    private mutating func drawCeilings() {
+        for shape in options.lowered where floor.rooms.contains(where: { $0.id == shape.room }) {
+            for step in shape.steps {
+                drawing.add(.ceilings, .line(step.from, step.to, .init(.line, 1, dash: [6, 4])))
+            }
+        }
+    }
+
+    private mutating func drawConnections() {
+        guard options.showsConnections else { return }
+        let own = options.items.filter { $0.floor == floor.id }
+        drawing.add(
+            ConnectionPlan(own, scale: options.scale).drawing(numbers: options.numbers), at: .zero, scale: 1)
     }
 
     // MARK: Labels
@@ -146,10 +211,20 @@ public struct FloorPlan: Sendable {
         let surface: SurfaceState = options.finished ? .finished : .raw
         let outline = floor.outline(of: room, surface)
         guard outline.count > 2 else { return }
-        let center = PlanGeometry.labelPoint(in: outline)
+        var center = PlanGeometry.labelPoint(in: outline)
+        // Lights are often where the name would be.
+        if options.showsConnections {
+            let away = 40 / options.scale
+            let isTaken = options.items.contains { item in
+                item.isConnection && item.mount == .ceiling && !item.isHidden && item.floor == floor.id
+                    && (item.position - center).length < away
+            }
+            let below = center + [0, away]
+            if isTaken, PlanGeometry.contains(outline, below + [0, away / 2]) { center = below }
+        }
         let space = PlanGeometry.width(of: outline, through: center) * options.scale
         let area = options.units.area(abs(PlanGeometry.signedArea(outline)))
-        let hasItems = options.items.contains { $0.floor == floor.id && !$0.isHidden }
+        let hasItems = options.items.furniture.contains { $0.floor == floor.id && !$0.isHidden }
         let nameFits = Self.width(of: room.name, size: Self.nameSize) < space
         let areaFits = Self.width(of: area, size: Self.dimensionSize) < space
         if nameFits {

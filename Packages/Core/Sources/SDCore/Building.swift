@@ -3,8 +3,13 @@ import Foundation
 /// The shell of a home. Design variants will share it.
 public struct Building: Codable, Sendable, Equatable {
     public var floors: [Floor]
+    /// Nil until the user has said where north is.
+    public var site: Site?
 
-    public init(floors: [Floor] = []) { self.floors = floors }
+    public init(floors: [Floor] = [], site: Site? = nil) {
+        self.floors = floors
+        self.site = site
+    }
 
     public var isEmpty: Bool { floors.allSatisfy { $0.walls.isEmpty } }
     public var roomCount: Int { floors.reduce(0) { $0 + $1.rooms.count } }
@@ -13,6 +18,13 @@ public struct Building: Codable, Sendable, Equatable {
         let known = Dictionary(
             other.floors.flatMap(\.rooms).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var result = self
+        result.site = site ?? other.site
+        // A plan made anew from the scans can be turned another way.
+        if site == nil, let old = other.floors.lazy.compactMap(\.scanFrame).first,
+            let new = floors.lazy.compactMap(\.scanFrame).first
+        {
+            result.site?.north += old.angle - new.angle
+        }
         for floor in result.floors.indices {
             for room in result.floors[floor].rooms.indices {
                 guard let old = known[result.floors[floor].rooms[room].id] else { continue }

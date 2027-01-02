@@ -51,11 +51,15 @@ public struct Surroundings: Sendable {
     public let faces: [Face]
     /// What stands on this floor and isn't being moved.
     public let items: [PlacedItem]
+    /// Sockets, switches and pipes. They never stand in the way of furniture.
+    public let connections: [PlacedItem]
     private let outlines: [(room: Room, outline: [PlanPoint])]
 
     public init(_ floor: Floor, _ items: [PlacedItem], without moving: Set<PlacedItem.ID> = []) {
         self.floor = floor
-        self.items = items.filter { $0.floor == floor.id && !$0.isHidden && !moving.contains($0.id) }
+        let own = items.filter { $0.floor == floor.id && !$0.isHidden && !moving.contains($0.id) }
+        self.items = own.furniture
+        connections = own.connections
         outlines = floor.rooms.map { ($0, floor.outline(of: $0, .centerline)) }
         faces = floor.rooms.flatMap { room in
             floor.sides(of: room, .finished).compactMap { side in Self.face(side, of: room, in: floor) }
@@ -121,6 +125,19 @@ public struct Surroundings: Sendable {
             }
             guard let distance = hits.min(), distance > 0.005 else { return nil }
             return Gap(from: from, to: from + direction * distance)
+        }
+    }
+
+    /// Floor that doors need to open and people to pass.
+    var passages: [PlacedItem] {
+        faces.flatMap { face in
+            face.holes.filter { $0.opening.kind != .window }.map { hole in
+                let depth = hole.opening.kind == .door ? max(hole.opening.width, 0.8) : 0.8
+                return PlacedItem(
+                    catalogID: "", floor: floor.id,
+                    position: face.point(at: hole.center) + face.normal * (depth / 2), angle: face.angle,
+                    size: [hole.opening.width, 2, depth])
+            }
         }
     }
 

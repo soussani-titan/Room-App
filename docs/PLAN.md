@@ -81,8 +81,21 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.5.4 M4e** | Design variants: copy, compare, switch in AR and in the walkthrough | A corrected wall carries the furniture of every design along |
 | **v0.5.5 M4f** | Styles of doors, windows and passages; curtains and blinds in the window's size | A sliding door needs no space to swing, but free wall beside it |
 | **v0.5.6 M4g** | Fit check in the real room with LiDAR, without a scan | Off by less than 3 cm against a tape, on device |
-| **v0.5.x M4** | Bath, stairs; lighting | Each builder in a UI test |
-| **v0.6.x M5** | Construction points, quantities, auto-furnish, renders, video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
+| **v0.5.7** | Scans that are always kept, furniture and open areas from scans, camera picture in AR | On device: every scanned room is there afterwards |
+| **v0.5.8 M4h** | Light by day, time and north; lamps that shine; lowered ceilings; bathroom planner; stairs with the opening in the floor above | Sun within 1° of the almanac; each room's daylight within the range of the handbook formula; one can walk up and down every kind of stairs in a test |
+| **v0.6.0 M5a** | Sockets, switches, lights, pipes and heating: suggested, placed, checked, numbered plan and list; shopping list with prices | Nothing suggested on a window, behind a wardrobe or by the tub in any demo home |
+| **v0.6.1 M5b** | Furnish for Me: six styles, 13 sets of colors, one room or all | Every demo home is furnished without a single problem in the space check |
+| **v0.6.2 M5c** | Photos with real light from the walkthrough and for every room in an export | Light adds up within 4 % in a closed room; grain is gone at 24 rays a pixel |
+| **v0.6.3 M5d** | Video tour of the rooms | The camera stays inside every room of the demo homes; on device: no flicker |
+| **v0.6.4 M5e** | Paint and floors on the real walls in AR, before and after | On device: real furniture stays in front of the paint, and the line has no jump |
+| **v0.6.5 M5f** | 389 catalog items, App Intents | On device: whether shortcuts appear in LiveContainer |
+| **v0.6.6 M5g** | The home as one offline web page | CI opens the page in Chrome. On device: what an iPhone shows of it |
+| **v0.7.0 M6a** | Speed: less work per picture, measurements in the log and on screen | On device: 60 pictures a second in the demo house, in the walkthrough and in AR |
+| **v0.7.1 M7a** | Photos of walls in their place, a reminder to back up | On device: how far a pipe in a photo is from the real one |
+| **v0.8.0 M7b** | Own 3D models | A maker's USDZ and a free GLB with the right size in AR |
+| **v0.8.1 M7c** | Scan your own furniture, colors of imported models | A chair of yours with the right size and colors |
+| **v0.8.2 M7d** | North from the scan, less motion for those who ask for it | The arrow on the plan against the compass app |
+| **v0.6.x M5** | AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 
 ## 4. Device lab: questions only the phone can answer

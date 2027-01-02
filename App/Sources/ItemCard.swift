@@ -27,10 +27,11 @@ struct ItemCard: View {
     enum Parts: Identifiable {
         case kitchen(Kitchen)
         case cabinet(PlacedItem)
+        case stairs(PlacedItem)
         var id: UUID {
             switch self {
             case .kitchen(let kitchen): kitchen.id
-            case .cabinet(let item): item.id
+            case .cabinet(let item), .stairs(let item): item.id
             }
         }
     }
@@ -50,11 +51,19 @@ struct ItemCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if let item = items.first {
                 header(items)
-                if items.count == 1 { details(item) }
+                if items.count == 1 {
+                    if item.isConnection, item.connection != .floorHeating {
+                        place(of: item)
+                    } else {
+                        details(item)
+                    }
+                }
                 if let kitchen = kitchen(of: items) {
                     editButton("Edit Kitchen", .kitchen(kitchen))
                 } else if items.count == 1, !item.isLocked, BuiltInDraft.canChange(item) {
                     editButton("Customize", .cabinet(item))
+                } else if items.count == 1, !item.isLocked, item.stairs != nil {
+                    editButton("Customize", .stairs(item))
                 }
                 buttons(items)
                 if editor.selectsMore {
@@ -99,7 +108,9 @@ struct ItemCard: View {
                 CatalogPicture(entry).frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(items[0].name).font(.headline).lineLimit(1)
-                    Text(units.size(items[0].size)).font(.caption).foregroundStyle(.secondary)
+                    if !items[0].isConnection || items[0].connection == .floorHeating {
+                        Text(units.size(items[0].size)).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             } else {
                 Image(systemName: "square.on.square.dashed").foregroundStyle(.tint)
@@ -128,7 +139,7 @@ struct ItemCard: View {
         }
         .padding(.vertical, 6)
         HStack(spacing: 8) {
-            field("Above Floor", item.elevation, isEnabled: true) {
+            field("Above Floor", item.elevation, isEnabled: item.stairs == nil) {
                 request = .init(
                     title: "Height Above Floor",
                     message: "From the finished floor to the lowest point of the item.",
@@ -161,6 +172,54 @@ struct ItemCard: View {
                 .accessibilityLabel("Colors")
             }
         }
+    }
+
+    /// Where a socket or a pipe is, measured the way installers do: to its middle.
+    @ViewBuilder private func place(of item: PlacedItem) -> some View {
+        let entry = ConnectionList(session.project.building, [item]).entries.first
+        HStack(spacing: 8) {
+            if item.mount == .wall {
+                field("Height to Middle", item.middleHeight, isEnabled: !item.isLocked) {
+                    request = .init(
+                        title: "Height to Middle", message: "From the finished floor to the middle.",
+                        current: item.middleHeight, scale: .small
+                    ) { value in
+                        move(item) { $0.elevation = max(value - $0.size.y / 2, 0) }
+                    }
+                }
+            }
+            if let entry, let left = entry.fromLeft, let right = entry.fromRight {
+                distance("From Left Corner", left, item) { $0.moved(fromLeft: $1) }
+                distance("From Right Corner", right, item) { $0.moved(fromRight: $1) }
+            }
+            ForEach(Array((entry?.distances ?? []).enumerated()), id: \.offset) { _, away in
+                field("To Wall \(away.wall)", away.length, isEnabled: false) {}
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private func distance(
+        _ title: LocalizedStringKey, _ value: Double, _ item: PlacedItem,
+        _ moved: @escaping (ConnectionList.Entry, Double) -> PlacedItem
+    ) -> some View {
+        field(title, value, isEnabled: !item.isLocked) {
+            request = .init(
+                title: title, message: "From the finished corner, seen from the room, to the middle.",
+                current: value, scale: .small
+            ) { value in
+                move(item) { item in
+                    let list = ConnectionList(session.project.building, [item])
+                    if let entry = list.entries.first { item = moved(entry, value) }
+                }
+            }
+        }
+    }
+
+    private func move(_ item: PlacedItem, _ change: (inout PlacedItem) -> Void) {
+        guard var item = session.items([item.id]).first else { return }
+        change(&item)
+        session.change([item])
     }
 
     private func size(
@@ -266,10 +325,12 @@ struct ItemCard: View {
         }
         if items.count == 1 {
             Section {
-                if let onCheckFit, items[0].mount != .ceiling {
+                if let onCheckFit, items[0].mount != .ceiling, items[0].stairs == nil,
+                    !items[0].isConnection
+                {
                     Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) }
                 }
-                if !items[0].isLocked, kitchen(of: items) == nil {
+                if !items[0].isLocked, items[0].stairs == nil, kitchen(of: items) == nil {
                     Button("Change to Something Else", systemImage: "arrow.triangle.2.circlepath") {
                         replaced = items[0]
                     }
@@ -356,11 +417,16 @@ struct ItemColors: View {
         NavigationStack {
             List {
                 if let item = session.items([id]).first {
-                    ForEach(Self.slots(of: item), id: \.self) { slot in
+                    let slots = Self.slots(of: item)
+                    ForEach(slots, id: \.self) { slot in
                         Section {
                             choices(for: slot, of: item)
                         } header: {
-                            Text(slot.title)
+                            if case .own = item.shape {
+                                Text("Color \((slots.firstIndex(of: slot) ?? 0) + 1)")
+                            } else {
+                                Text(slot.title)
+                            }
                         }
                     }
                     Section {

@@ -29,6 +29,10 @@ protocol ARDriver: AnyObject {
     func setHidesBehindRealThings(_ isOn: Bool)
     /// Draws the camera picture without RealityKit, for phones on which that stays black.
     func setSimplePicture(_ isOn: Bool)
+    /// - Parameter share: how much of the picture, from the left, shows only what is really there.
+    func setBefore(_ share: Double?)
+    /// What the camera sees now. Nil if that didn't work.
+    func takePhoto(on floor: Floor.ID) async -> TakenPhoto?
     /// The corner the user is asked to point at next.
     func expect(_ corner: PlanPoint?)
 }

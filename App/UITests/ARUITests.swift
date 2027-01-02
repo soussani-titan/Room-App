@@ -40,6 +40,34 @@ final class ARUITests: XCTestCase {
         capture("ar-added")
         front(app, "Delete").tap()
 
+        front(app, "Walls and Floors").tap()
+        XCTAssertTrue(text(app, containing: "Tap a Wall").waitForExistence(timeout: 20))
+        sleep(2)
+        capture("ar-colors-empty")
+        // Up in the picture there is a wall.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.25)).tap()
+        XCTAssertTrue(app.switches["All Walls"].waitForExistence(timeout: 20))
+        choose("Linen", in: app)
+        sleep(2)
+        capture("ar-colors")
+        front(app, "Done").tap()
+        XCTAssertTrue(app.buttons["View Options"].waitForExistence(timeout: 20))
+        app.buttons["View Options"].tap()
+        app.buttons["Before and After"].tap()
+        XCTAssertTrue(
+            app.descendants(matching: .any)["before-after"].firstMatch.waitForExistence(timeout: 20))
+        sleep(2)
+        capture("ar-before-after")
+
+        app.buttons["View Options"].tap()
+        app.buttons["Before and After"].tap()
+        app.buttons["View Options"].tap()
+        app.buttons["Photos of Walls"].tap()
+        XCTAssertTrue(text(app, containing: "Photograph pipes").waitForExistence(timeout: 20))
+        tap(app.buttons["Take Photo"]) { text(app, containing: "1 photo in this room").exists }
+        sleep(4)
+        capture("ar-photos")
+
         app.buttons["View Options"].tap()
         app.buttons["Place Again With Corners"].tap()
         let mark = app.buttons["Mark Corner"]
@@ -55,5 +83,16 @@ final class ARUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "Walls fit within").waitForExistence(timeout: 20))
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["View in Your Home"].waitForExistence(timeout: 20))
+
+        app.buttons["More"].tap()
+        app.buttons["Photos of Walls"].tap()
+        let photo = app.cells.firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 20))
+        sleep(1)
+        capture("site-photos")
+        photo.tap()
+        XCTAssertTrue(app.buttons["Delete Photo"].waitForExistence(timeout: 20))
+        sleep(1)
+        capture("site-photo")
     }
 }

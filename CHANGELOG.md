@@ -1,5 +1,128 @@
 # Changelog
 
+## 0.8.2
+
+Small things that add up.
+
+- A scan now finds north by itself: it reads the compass all the while you walk through your home, so one radiator doesn't turn the sun. Check it under **North**, which also lets you correct it.
+- With **Reduce Motion** turned on in the phone's settings, panels appear without sliding.
+- A price typed as 1,299 or 1.299 is now a thousand, not 1.30.
+
+## 0.8.1
+
+Scan a piece you own.
+
+- **Scan Your Own Piece** under **My Models**: walk around a chair, a sofa or a cupboard with the camera, and the phone builds a 3D model of it. It gets its real size and colors, and you can place it like everything else. Glass, mirrors and plain shiny surfaces often don't work.
+- Imported models keep their colors. Before, everything with the same picture on it became one color.
+
+## 0.8.0
+
+Bring your own 3D models.
+
+- **My Models** in the catalog: import a USDZ, GLB, OBJ or STL file, for example from a maker's page. Turn it, give it its real size and a group, and place it like everything else: on the plan, in 3D, in AR, in pictures and in every export.
+- Large models are made simpler on the phone, down to 30,000 triangles. Pictures on them become one color for each part, which you can change.
+- Your models are part of backups, and a shared project brings along those it uses.
+
+## 0.7.1
+
+See behind your plaster.
+
+- **Photos of Walls** in the menu of AR: photograph pipes and cables before they are covered. Later the camera shows them in their place on the finished wall, floor or ceiling.
+- The same photos are in the menu of your project under **Photos of Walls**, by room, with a note and the place they were taken from. They are part of every backup and copy.
+- The catalog can show only what is made of wood, fabric, leather, metal, glass, ceramic or stone.
+- The library suggests a backup once a month, if something has changed since the last one. **Not Now** hides it for another month.
+
+## 0.7.0
+
+Speed you can measure.
+
+- Turning the home in 3D does less work for every picture. Before, each movement of the finger checked all furniture again.
+- **Share Diagnostics** now contains the speed of every visit to the 3D view, the walkthrough and AR: pictures a second, stutters and memory. Also how long the app and a project take to open. Nothing about your home.
+- **Show Speed and Memory** in the developer menu (tap the version in **Settings** three times) shows the same while you use the app.
+
+## 0.6.6
+
+Your home as a web page.
+
+- **3D Web Page** in **Export**, one file to send to anyone: turn the home, step into a room, walk around, measure between two points, tap furniture for its size, and see the plans of every floor. Opens in any current browser on a computer, without the app and without internet. It loads nothing from anywhere.
+- On an iPhone, Files and Mail only show the plans of this page, because their preview runs no scripts. For iPhones, send the 3D model (USDZ) instead.
+
+## 0.6.5
+
+More to place, and shortcuts.
+
+- **54 more pieces** in the catalog, now 389: cookers, kettle, toaster, coffee machine, mixer, chest freezer, water heaters, laptop, projector and screen; treadmill, exercise bike, rowing machine, weights, pool and table tennis tables in the new group **Sport & Play**; high chair, changing table, pet bed, cat tree, aquarium; eleven more lamps, among them LED strips and a ceiling fan; books, baskets, cushions, a wall of pictures and a Christmas tree; a hanging egg chair and a fire bowl.
+- A cooker in a scan becomes one piece instead of three.
+- **Shortcuts**: "Open Last Project" and "Start New Scan" for Siri, the Shortcuts app and the Action button. They probably don't appear when the app runs inside LiveContainer.
+
+## 0.6.4
+
+Try colors on your real walls.
+
+- **Walls and Floors** in AR, the brush beside **Add Furniture**: tap a real wall, the floor or the ceiling and choose paint, wallpaper, tiles or wood. Some of the real light and shadow stays visible. Your furniture stays in front when **Hide Behind Real Things** is on.
+- **Before and After**, in the menu of AR: move a line across the picture. On the left is your home as it is, on the right as it will be.
+
+## 0.6.3
+
+A video of your home.
+
+- **Export** > **Share a Preview** now makes a video tour too: one slow shot of each room, with its name, in Full HD. Three main rooms, or all of them.
+
+## 0.6.2
+
+Photos of your home with real light.
+
+- **Take a Photo**, the camera button in the walkthrough: a picture from where you stand, with soft shadows, light that comes back from walls and floor, and mirror images. You see it get better while it is made.
+- Wide, square or upright, in three qualities. Change the brightness afterwards, then share it or save it to Photos.
+- It uses the time of day and the lamps that you have set in the walkthrough.
+- **Export** > **Share a Preview**: photos of the three rooms with the most furniture, or of every room, and pictures of the plans. The app finds the best place to stand in each room.
+
+## 0.6.1
+
+The app furnishes your home.
+
+- **Furnish for Me**, in the **...** menu: pick a room or all of them, a style and colors, and the app furnishes it. Scandinavian, Modern, Minimalist, Industrial, Classic or Japandi, each with two or three sets of colors for walls, floor, tiles, furniture and kitchen.
+- Every suggestion passes the same rules as **Space Check**: doors open, ways stay wide enough, the TV is seen from the sofa and not in front of a window, and the dining table is not in the middle of the seating area.
+- **Another Idea** shows other layouts of the same room, each with the sofa, bed or desk in a different place.
+- Keep the furniture you have and only add what is missing, or start again. Kitchens, bathrooms, built-ins, appliances and locked pieces always stay.
+- Or leave the furniture alone and only try the colors.
+- The result is saved as a new design, so you can compare it with what you have.
+
+## 0.6.0
+
+Sockets, switches, lights and pipes, and a shopping list with prices.
+
+- **Plan Sockets and Lights**, in the **...** menu: the app looks at your furniture, doors and rooms and suggests what has to come out of the walls. Sockets beside the bed, behind the TV and the desk, above the worktop and for every appliance; a light in every room and a switch at every door, on the side of the handle; water and drains for kitchen, bathroom and washing machine; radiators, thermostat, smoke alarms and fans. Choose the topics and the heights, see it on the plan, add it. Asked again later, it adds only what is missing.
+- 29 new entries in the catalog under **Sockets & Pipes**, to place by hand.
+- The plan shows them with the symbols installers use. Tap one to see how high it is and how far from both corners, or type the exact place. Move a wall, and they come along.
+- In 3D, in the walkthrough and in AR they are on the wall where they will be. In AR you can hold the phone to the bare wall and mark them.
+- **Export** has new pages: a numbered plan with a legend for each floor, a list with the height and the distances of each one, and the same numbers on the wall views. The lists are in the spreadsheet and the 3D files too.
+- **Space Check** warns about sockets and switches too close to a tub or shower, on a door or window, hidden behind a wardrobe, or in the same place.
+- Each design has its own.
+- **Shopping List**, in the **...** menu: furniture, kitchens, doors and windows, sockets, paint in liters, tiles and floors with offcuts and the number of tiles, skirting boards. Enter a price, the size of a pack, a link and a note for each. The app rounds up to whole packs and adds up what is still to pay, in total and for each room. Tick what is there already.
+- A price stays with its thing when you move it, change its color or switch to another design.
+- Two new exports: **For the Electrician and Plumber** and **For the Kitchen and Wardrobe Maker**. The shopping list is in the design book, the spreadsheet and the lists.
+- New in the catalog: a wall boiler.
+
+These are suggestions from usual practice, not a code. Go through them with your electrician and plumber.
+
+## 0.5.8
+
+Light at any time of day, stairs, lowered ceilings and a bathroom planner.
+
+- **The scan looks twice.** Apple's scanner has no word for a piano, and takes a fridge in a white kitchen for a cabinet. While you scan, the phone now also looks at every cabinet and table with its own image recognition and corrects pianos, fridges, washing machines, dishwashers, open shelves, desks and fireplaces. This happens on the phone, and no picture is kept.
+- **Light**, in the walkthrough: choose the day and the time. The sun stands where it really stands then, comes in through the windows and throws shadows.
+- Every room is as bright as its windows make it. A hallway without a window is darker than the living room, and your eyes get used to it as you walk.
+- Lamps really light the room, from what you placed: pendants, spots, floor and table lamps. Rooms without one get a plain bulb. They come on by themselves when it gets dark, or when you say so.
+- **Set North**, in the **...** menu of the plan: drag the arrow, or let the compass do it. Plans and PDFs then show a north arrow.
+- Switching the design in the walkthrough now shows at once.
+- **Plan Bathroom**, in the **...** menu: choose the room, a shower, a tub or both, the toilet, one or two washbasins, and the app finds layouts that fit. Showers stand in a corner or fill a niche. Keep the toilet at the wall with the drain. Each layout lists the places that are tight.
+- **Lowered ceilings**, in **Walls and Floors** under **Ceiling**: the whole room or a strip along the walls you choose, with an LED strip if you like. Plans, wall views and the lists show them, and the space check knows when something tall no longer fits below.
+- **Stairs**, in the **...** menu of a floor that has another one above it: straight, L-shaped or U-shaped, with open or closed steps and a railing. The app works out how many steps the height needs and how deep they are for a comfortable stride, and finds a place that works on both floors.
+- The floor above is opened where people need space for their heads, with a railing around the opening. Plans of both floors show the stairs, and so do 3D, AR and all exports.
+- In the walkthrough you climb them to the next floor.
+- **Space Check** knows stairs: steps that are too high or too shallow, a wall or furniture over the opening, a door that leads into it, no room to step off at the top, and a floor height they no longer reach.
+
 ## 0.5.7
 
 Scans that stay, furniture that is found, and the camera in AR.

@@ -1,7 +1,17 @@
 import RealityKit
 import SDCore
+import SDDiagnostics
 import SDParametric
 import SwiftUI
+
+/// Tells where someone in a ``WalkView`` stands and looks.
+@MainActor
+public final class WalkPlace {
+    fileprivate var walk: () -> Walker? = { nil }
+    public var walker: Walker? { walk() }
+
+    public init() {}
+}
 
 /// The home seen by someone walking through it. The stick walks, a finger anywhere else looks
 /// around.
@@ -11,20 +21,24 @@ public struct WalkView: View {
     private let surfaces: [RoomSurfaces]
     private let floor: Floor.ID?
     private let eyeHeight: Double
-    private let onRoomChange: (Room.ID?) -> Void
+    private let light: LightSetting
+    private let place: WalkPlace?
+    private let onRoomChange: (Floor.ID?, Room.ID?) -> Void
     @State private var walk = Walk()
 
-    /// - Parameter onRoomChange: called with the room someone just walked into.
+    /// - Parameter onRoomChange: called with the floor and the room someone just walked into.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], floor: Floor.ID?,
-        eyeHeight: Double,
-        onRoomChange: @escaping (Room.ID?) -> Void
+        eyeHeight: Double, light: LightSetting, place: WalkPlace? = nil,
+        onRoomChange: @escaping (Floor.ID?, Room.ID?) -> Void
     ) {
         self.building = building
         self.items = items
         self.surfaces = surfaces
         self.floor = floor
         self.eyeHeight = eyeHeight
+        self.light = light
+        self.place = place
         self.onRoomChange = onRoomChange
     }
 
@@ -57,25 +71,34 @@ public struct WalkView: View {
             .accessibilityAction(named: "Turn Right") { walk.turn(right: .pi / 4, up: 0) }
         }
         .ignoresSafeArea()
+        .onDisappear { walk.meter.finish() }
         .overlay(alignment: .bottomLeading) {
             WalkingStick { walk.direction = $0 }.padding(28)
         }
         .background {
+            let sky = Sky(building.sun(at: light.date, in: light.zone)).colors
             LinearGradient(
-                colors: [
-                    Color(red: 0.62, green: 0.76, blue: 0.9), Color(red: 0.88, green: 0.92, blue: 0.95),
-                ], startPoint: .top, endPoint: .bottom
+                colors: [Color(UIColor(sky.top)), Color(UIColor(sky.horizon))], startPoint: .top,
+                endPoint: .bottom
             )
             .ignoresSafeArea()
         }
-        .onChange(of: Place(building: building, floor: floor, eyeHeight: eyeHeight), initial: true) {
+        .onChange(of: light, initial: true) { walk.light(light) }
+        .onChange(of: home, initial: true) {
+            place?.walk = { [weak walk] in walk?.walker }
             walk.onRoomChange = onRoomChange
             walk.enter(building, items, surfaces, floor, eyeHeight: eyeHeight)
         }
     }
 
-    private struct Place: Equatable {
+    private var home: Home {
+        Home(building: building, items: items, surfaces: surfaces, floor: floor, eyeHeight: eyeHeight)
+    }
+
+    private struct Home: Equatable {
         let building: Building
+        let items: [PlacedItem]
+        let surfaces: [RoomSurfaces]
         let floor: Floor.ID?
         let eyeHeight: Double
     }
@@ -85,14 +108,22 @@ public struct WalkView: View {
 @MainActor
 private final class Walk {
     let renderer = HomeRenderer(.walkingThrough)
+    let meter = FrameMeter("Walkthrough")
     var subscription: EventSubscription?
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero
-    var onRoomChange: (Room.ID?) -> Void = { _ in }
-    private var walker = Walker()
-    private var floor: Floor?
+    var onRoomChange: (Floor.ID?, Room.ID?) -> Void = { _, _ in }
+    private(set) var walker = Walker()
+    private var building = Building()
+    private var items: [PlacedItem] = []
+    private var surfaces: [RoomSurfaces] = []
+    private var floor: Floor? { building.floors.first { $0.id == walker.floor } }
+    private var shownFloor: Floor.ID?
     private var room: Room.ID?
     private var checked: PlanPoint?
+    private var setting: LightSetting?
+    /// Nothing is lit yet.
+    private var isNew = true
 
     func enter(
         _ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces], _ id: Floor.ID?,
@@ -101,12 +132,31 @@ private final class Walk {
         guard let floor = building.floors.first(where: { $0.id == id }) ?? building.floors.first else {
             return
         }
-        self.floor = floor
+        // Whoever climbs the stairs sees no sudden change of light.
+        let hasOnlyClimbed =
+            walker.floor == floor.id && building == self.building && items == self.items
+            && surfaces == self.surfaces
+        (self.building, self.items, self.surfaces) = (building, items, surfaces)
         walker.eyeHeight = eyeHeight
-        walker.enter(floor)
+        walker.enter(floor, of: building, among: items)
         renderer.show(building, items, surfaces: surfaces)
         checked = nil
+        isNew = isNew || !hasOnlyClimbed
         update()
+    }
+
+    func light(_ setting: LightSetting) {
+        self.setting = setting
+        guard floor != nil else { return }
+        light(isSudden: true)
+    }
+
+    private func light(isSudden: Bool) {
+        guard let setting else { return }
+        let isOutside = floor?.rooms.first { $0.id == room }?.type.isOutdoor ?? true
+        renderer.light(
+            setting, in: isOutside ? nil : room, at: walker.eye, isSudden: isSudden || isNew)
+        isNew = false
     }
 
     func turn(right: Double, up: Double) {
@@ -115,7 +165,12 @@ private final class Walk {
     }
 
     func step(_ seconds: Double) {
-        guard direction != .zero else { return }
+        meter.add(seconds)
+        renderer.step(seconds)
+        guard direction != .zero else {
+            if walker.settle(seconds: seconds) { renderer.look(from: walker) }
+            return
+        }
         walker.walk(direction, seconds: seconds)
         update()
     }
@@ -127,15 +182,16 @@ private final class Walk {
 
     private func update() {
         renderer.look(from: walker)
-        if let checked, (checked - walker.position).length < 0.1 { return }
+        let isSameFloor = shownFloor == walker.floor
+        if let checked, isSameFloor, (checked - walker.position).length < 0.1 { return }
         checked = walker.position
         let now = floor?.rooms.first { room in
             floor.map { PlanGeometry.contains($0.outline(of: room, .centerline), walker.position) } ?? false
         }?.id
-        if now != room {
-            room = now
-            onRoomChange(now)
-        }
+        let isChanged = now != room || !isSameFloor
+        (room, shownFloor) = (now, walker.floor)
+        if isChanged { onRoomChange(walker.floor, now) }
+        if isChanged || isNew { light(isSudden: false) }
     }
 }
 

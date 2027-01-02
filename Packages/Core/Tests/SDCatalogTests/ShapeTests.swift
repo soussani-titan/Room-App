@@ -72,3 +72,19 @@ struct ShapeTests {
         }
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["STAIRS"] != nil))
+func drawStairs() throws {
+    let folder = URL(filePath: ProcessInfo.processInfo.environment["STAIRS"]!)
+    let item = try #require(Catalog.item(Catalog.stairs))
+    for form in Stairs.Form.allCases {
+        for isOpen in [false, true] {
+            let stairs = Stairs(form, rise: 2.8, isOpen: isOpen, railing: isOpen ? .bothSides : .oneSide)
+            let picture = Portrait(camera: .fitting(.floor), side: 420, hasShadow: true).draw(
+                FurnitureMesher.parts(.stairs(stairs), size: stairs.size), size: stairs.size,
+                finishes: item.finishes)
+            try PNGWriter.write(width: picture.width, height: picture.height, pixels: picture.pixels)
+                .write(to: folder.appending(path: "\(form)-\(isOpen).png"))
+        }
+    }
+}

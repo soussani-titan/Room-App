@@ -37,6 +37,9 @@ public struct Guidance: Sendable, Equatable {
     public static let shelfFront = Guidance(0.6, least: 0.4, custom)
     /// From the edge of a table to what is behind the chair.
     public static let seat = Guidance(0.9, least: 0.6, "Furniture makers: about 90 cm from the table's edge")
+    /// Sockets and switches from a tub or a shower.
+    public static let wetArea = Guidance(
+        0.6, least: 0.6, "IEC 60364-7-701: none within 60 cm. Many countries ask for more")
     public static let bedside = Guidance(0.6, least: 0.4, custom)
     /// Between two of sink, hob and fridge.
     public static let triangleLeg = Guidance(

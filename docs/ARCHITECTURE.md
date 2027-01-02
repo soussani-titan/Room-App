@@ -6,7 +6,7 @@ There is no Mac and no device in the development loop. So: **as much logic as po
 
 | Tier | Modules | May import | Tested by |
 |---|---|---|---|
-| **Pure** (`Packages/Core`) | SDCore, SDScan, SDSolve, SDParametric, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
+| **Pure** (`Packages/Core`) | SDCore, SDScan, SDSolve, SDParametric, SDPhoto, SDDesign, SDPlan2D, SDExport, SDCatalog (index), SDPersistence (format) | Foundation, Observation | Linux, locally and in CI |
 | **Platform** (`Packages/Platform`) | SDCapture, SDRender, SDAR, SDPlatformExport, SDDiagnostics, SDUIKit | Apple frameworks | macOS CI: compile, Simulator tests |
 | **App** | App | everything | Simulator UI tests, then your phone |
 
@@ -76,6 +76,19 @@ One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data
 - Few shadow-casting lights; other fixtures contribute without shadows.
 - Stills and video through `RealityRenderer`, offscreen.
 - Simulator and CI: geometry and entity counts are asserted; pixels are not.
+
+### Light
+
+- `SDCore/Site.swift`: where north is on the plan (stored in `Building.site`), the sun's position for a date and place, and a place for each time zone (`TimeZonePlaces`, made by `scripts/timezones.py`).
+- `SDParametric/Light`: `Sky` gives lux for a clear sky. `HomeLight` spreads daylight and lamp light over the rooms: each room is a box whose light leaves through its surfaces and doors. `LightScene` scales the result to what eyes that are used to the room see.
+- `SDRender/LightRig.swift` shows a `LightScene`: one image-based light per room, the sun with a shadow map fitted to the home, and up to eight lamps. `HomeScene.parts(isLitByRoom:)` splits walls by side, because each side belongs to another room.
+
+### Photos (SDPhoto)
+
+- `PhotoScene` turns the home into triangles with colors, windows and lamps, and sorts them into a tree so that a ray finds what it hits quickly. Windows and the patches of sun that they let in are treated as lamps.
+- `Tracer` follows light backwards from the eye, in lux. `Photo` does that for every pixel, several times, on all cores. The dice are the same every time, so the same photo always comes out.
+- `Cleaner` removes the grain. It evens out only the light, not the colors, and only within a surface. `Negative` decides how bright and how warm the picture is, which can be changed afterwards.
+- The best place for a photo of a room comes from `Walker`, which also decides where a walkthrough starts.
 
 ## 7. Plans and exports
 

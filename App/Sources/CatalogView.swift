@@ -12,6 +12,8 @@ struct CatalogView: View {
     var buttonTitle: LocalizedStringKey = "Add to Home"
     let onAdd: (CatalogItem, Room.ID?) -> Void
     var onPlanKitchen: ((Room.ID?) -> Void)?
+    var onPlanBathroom: ((Room.ID?) -> Void)?
+    var onPlanConnections: ((Room.ID?) -> Void)?
     /// Opens the editor for what is built to measure, instead of adding it as it is.
     var onBuild: ((BuiltIn, Room.ID?) -> Void)?
 
@@ -23,32 +25,42 @@ struct CatalogView: View {
     @AppStorage("favoriteItems") private var favorites = IDList()
     @AppStorage("recentItems") private var recents = IDList()
 
-    private enum Collection { case all, favorites, recents }
+    @Environment(AppModel.self) private var model
+    @State private var own: [OwnPiece] = []
+    @State private var imports = false
+    @State private var scans = false
+    @Environment(\.cameraIsBusy) private var cameraIsBusy
+    @State private var path: [String] = []
+
+    private enum Collection { case all, favorites, recents, own }
 
     private var items: [CatalogItem] {
         let base: [CatalogItem] =
             switch collection {
-            case .all: Catalog.items
+            case .all: own.map(\.item) + Catalog.items
             case .favorites: favorites.ids.compactMap(Catalog.item)
             case .recents: recents.ids.compactMap(Catalog.item)
+            case .own: own.map(\.item)
             }
         return filter.apply(to: base)
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             let items = items
             ScrollView {
+                if collection == .own, !own.isEmpty {
+                    planButton("Import 3D Model", "square.and.arrow.down") { imports = true }
+                    if canScan { planButton("Scan Your Own Piece", "camera.viewfinder") { scans = true } }
+                }
                 if let onPlanKitchen, filter.category == .kitchen, !rooms.isEmpty {
-                    Button {
-                        onPlanKitchen(room)
-                    } label: {
-                        Label("Plan a Fitted Kitchen", systemImage: "cooktop").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .padding(.horizontal)
-                    .padding(.bottom, 4)
+                    planButton("Plan a Fitted Kitchen", "cooktop") { onPlanKitchen(room) }
+                }
+                if let onPlanBathroom, filter.category == .bathroom, !rooms.isEmpty {
+                    planButton("Plan a Bathroom", "shower") { onPlanBathroom(room) }
+                }
+                if let onPlanConnections, filter.category == .connections, !rooms.isEmpty {
+                    planButton("Plan Sockets and Lights", "powerplug") { onPlanConnections(room) }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     ForEach(items) { item in
@@ -81,13 +93,27 @@ struct CatalogView: View {
                     CatalogDetail(
                         item: item, rooms: rooms, room: $room,
                         isFavorite: favorites.binding(for: id, $favorites),
+                        onDelete: own.contains { $0.catalogID == id } ? { delete(id) } : nil,
                         buttonTitle: onBuild != nil && BuiltIn(catalogID: id) != nil
                             ? "Build to Measure" : buttonTitle
                     ) { add(item) }
                 }
             }
             .sheet(isPresented: $showsFilters) { CatalogFilters(filter: $filter) }
+            .sheet(isPresented: $imports) { ImportModelScreen(onDone: show) }
+            .fullScreenCover(isPresented: $scans) { ObjectScanScreen(onDone: show) }
+            .onAppear { own = model.ownPieces() }
         }
+    }
+
+    private var canScan: Bool { ObjectScanScreen.isSupported && !cameraIsBusy }
+
+    /// A new model of one's own.
+    private func show(_ piece: OwnPiece) {
+        own = model.ownPieces()
+        collection = .own
+        filter = CatalogFilter()
+        path = [piece.catalogID]
     }
 
     private func add(_ item: CatalogItem) {
@@ -100,8 +126,26 @@ struct CatalogView: View {
         dismiss()
     }
 
+    private func delete(_ id: String) {
+        guard let piece = OwnPiece.id(id), model.deletePiece(piece) else { return }
+        path = []
+        own = model.ownPieces()
+    }
+
     @ViewBuilder private var nothing: some View {
         switch collection {
+        case .own where own.isEmpty:
+            ContentUnavailableView {
+                Label("No Models of Your Own Yet", systemImage: "cube")
+            } description: {
+                Text(
+                    canScan
+                        ? "Bring 3D models from makers' pages or from the web, or scan a piece you own with the camera."
+                        : "Bring 3D models from makers' pages or from the web: USDZ, GLB, OBJ or STL files.")
+            } actions: {
+                Button("Import 3D Model") { imports = true }.buttonStyle(.borderedProminent)
+                if canScan { Button("Scan Your Own Piece") { scans = true } }
+            }
         case .favorites where favorites.ids.isEmpty:
             ContentUnavailableView(
                 "No Favorites Yet", systemImage: "heart",
@@ -142,6 +186,10 @@ struct CatalogView: View {
                     collection = .recents
                     filter.category = nil
                 }
+                chip("My Models", "cube", isOn: collection == .own) {
+                    collection = .own
+                    filter.category = nil
+                }
                 ForEach(CatalogItem.Category.allCases, id: \.self) { category in
                     chip(category.title, category.symbol, isOn: filter.category == category) {
                         collection = .all
@@ -171,6 +219,18 @@ struct CatalogView: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
+    private func planButton(
+        _ title: LocalizedStringKey, _ image: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: image).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .padding(.horizontal)
+        .padding(.bottom, 4)
+    }
+
     private func cell(_ item: CatalogItem) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             CatalogPicture(item)
@@ -198,8 +258,11 @@ private struct CatalogDetail: View {
     let rooms: [Room]
     @Binding var room: Room.ID?
     @Binding var isFavorite: Bool
+    /// For somebody's own models.
+    var onDelete: (() -> Void)?
     let buttonTitle: LocalizedStringKey
     let onAdd: () -> Void
+    @State private var asksToDelete = false
     @Environment(\.units) private var units
 
     var body: some View {
@@ -231,6 +294,18 @@ private struct CatalogDetail: View {
             }
             if let source = item.product?.source, let url = URL(string: source) {
                 Section { Link("Maker's Page", destination: url) }
+            }
+            if let onDelete {
+                Section {
+                    Button("Delete Model", role: .destructive) { asksToDelete = true }
+                        .confirmationDialog(
+                            "Delete this model?", isPresented: $asksToDelete, titleVisibility: .visible
+                        ) {
+                            Button("Delete", role: .destructive, action: onDelete)
+                        } message: {
+                            Text("Homes that already have it keep it.")
+                        }
+                }
             }
         }
         .navigationTitle(item.name)
@@ -274,6 +349,12 @@ private struct CatalogFilters: View {
                             Text($0.title).tag(CatalogItem.Style?.some($0))
                         }
                     }
+                    Picker("Material", selection: $filter.material) {
+                        Text("Any").tag(Finish.Material?.none)
+                        ForEach(CatalogFilter.materials, id: \.self) {
+                            Text($0.title).tag(Finish.Material?.some($0))
+                        }
+                    }
                     Picker("Maker", selection: $filter.maker) {
                         Text("Any").tag(String?.none)
                         ForEach(Catalog.makers, id: \.self) { Text($0).tag(String?.some($0)) }
@@ -297,6 +378,7 @@ private struct CatalogFilters: View {
                         filter.room = nil
                         filter.style = nil
                         filter.maker = nil
+                        filter.material = nil
                         filter.space = nil
                     }
                     .disabled(filter.count == 0)

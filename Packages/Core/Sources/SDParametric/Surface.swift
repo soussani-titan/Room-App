@@ -37,6 +37,7 @@ extension ScenePart.Role {
         case .leaf(let finish), .fitting(let finish): finish
         case .glass: Finish(.glass, 0x99c7d9)
         case .ceiling: Finish(.plaster, 0xf7f7f7)
+        case .strip(let tint), .shine(let tint): Finish(.glow, tint: tint)
         case .floor(let type):
             switch type {
             case .kitchen, .bathroom, .toilet, .laundry: Finish(.ceramic, 0xb8c7cc)

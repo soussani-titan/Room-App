@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @AppStorage("developerMenu") private var showsDeveloperMenu = false
+    @AppStorage("showsReadings") private var showsReadings = false
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
     @AppStorage("eyeHeight") private var eyeHeight = 1.65
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.systemDefault
@@ -27,6 +28,8 @@ struct SettingsView: View {
                 if showsDeveloperMenu {
                     Section("Developer") {
                         NavigationLink("Device Lab") { DeviceLabView() }
+                        Toggle("Show Speed and Memory", isOn: $showsReadings)
+                            .onChange(of: showsReadings) { ReadingsPanel.show(showsReadings) }
                     }
                 }
                 Section("Measurements") {

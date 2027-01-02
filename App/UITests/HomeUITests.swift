@@ -95,13 +95,13 @@ final class HomeUITests: XCTestCase {
         capture("walk-start")
         let stick = element(app, "walking-stick")
         let middle = stick.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(
-            forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -60)), withVelocity: .fast,
-            thenHoldForDuration: 2)
-        sleep(1)
+        expectMove("walk-ahead") {
+            middle.press(
+                forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -60)),
+                withVelocity: .fast, thenHoldForDuration: 2)
+        }
         capture("walk-ahead")
-        element(app, "walkthrough").swipeLeft()
-        sleep(1)
+        expectMove("walk-turned") { element(app, "walkthrough").swipeLeft() }
         capture("walk-turned")
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))

@@ -12,7 +12,7 @@ let package = Package(
             name: "Core",
             targets: [
                 "SDCore", "SDScan", "SDSolve", "SDParametric", "SDDesign",
-                "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence",
+                "SDPlan2D", "SDExport", "SDCatalog", "SDPersistence", "SDPhoto",
             ])
     ],
     targets: [
@@ -25,7 +25,12 @@ let package = Package(
         .target(
             name: "SDExport", dependencies: ["SDCore", "SDCatalog", "SDDesign", "SDParametric", "SDPlan2D"]),
         .target(name: "SDCatalog", dependencies: ["SDCore"]),
-        .target(name: "SDPersistence", dependencies: ["SDCore", "SDExport"]),
+        .target(name: "SDPersistence", dependencies: ["SDCore", "SDCatalog", "SDExport"]),
+        // Follows millions of rays. Without optimization that takes fifty times as long, also in tests.
+        .target(
+            name: "SDPhoto", dependencies: ["SDCore", "SDCatalog", "SDParametric"],
+            swiftSettings: [.unsafeFlags(["-O"])]),
+        .testTarget(name: "SDPhotoTests", dependencies: ["SDPhoto", "SDDesign", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign", "SDCatalog"]),
         .testTarget(
@@ -38,7 +43,7 @@ let package = Package(
             name: "SDPlan2DTests", dependencies: ["SDPlan2D", "SDDesign"], exclude: ["Snapshots"]),
         .testTarget(name: "SDScanTests", dependencies: ["SDScan"]),
         .testTarget(name: "SDSolveTests", dependencies: ["SDSolve"]),
-        .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence", "SDExport"]),
+        .testTarget(name: "SDPersistenceTests", dependencies: ["SDPersistence", "SDCatalog", "SDExport"]),
     ],
     swiftLanguageModes: [.v6]
 )

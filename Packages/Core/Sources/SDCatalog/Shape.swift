@@ -36,12 +36,13 @@ public enum Shape: Sendable, Hashable {
     /// Bowl and tap only, for a hole in a worktop.
     case insetSink(bowls: Int)
     case worktop(Worktop)
+    case stairs(Stairs)
     case toilet(isWallHung: Bool)
     case bidet
     case washbasin(hasTap: Bool)
     case vanity(basins: Int)
     case bathtub(isFreestanding: Bool)
-    case shower
+    case shower(ShowerFront)
     case towelRadiator
     case radiator
     case airConditioner
@@ -51,7 +52,19 @@ public enum Shape: Sendable, Hashable {
     case planter
     case piano(PianoStyle)
     case fireplace
+    /// Where a wire or a pipe ends, with several inserts in one frame.
+    case connection(Connection, count: Int)
+    /// Oven and hob in one, on the floor.
+    case cooker(zones: Int)
+    case waterHeater
+    case gadget(Gadget)
+    case sport(Sport)
+    case highChair
+    case pet(Pet)
+    case ornament(Ornament)
     case box
+    /// Somebody's own 3D model. See `OwnPiece`.
+    case own(UUID)
 
     public struct Sofa: Sendable, Hashable {
         public enum Arms: Sendable, Hashable { case none, slim, wide, round }
@@ -105,6 +118,15 @@ public enum Shape: Sendable, Hashable {
     }
 
     public enum Chair: Sendable, Hashable { case wood, shell, upholstered, wire, lounge, kids }
+    /// Where a shower has glass. Its back is against a wall, and so is its left side in a corner.
+    public enum ShowerFront: Sendable, Hashable {
+        /// Glass to the front and to the right, with a door.
+        case corner
+        /// Between two walls: a door and a fixed part.
+        case niche
+        /// One fixed pane, and open beside it.
+        case walkIn
+    }
     /// How a screen stands. `none` is for a screen on the wall.
     public enum TelevisionStand: Sendable, Hashable { case none, feet, center }
     public enum StoolStyle: Sendable, Hashable { case low, bar, barWithBack }
@@ -117,6 +139,27 @@ public enum Shape: Sendable, Hashable {
         case floor, tripod, arc, table, globe
         case pendantDome, pendantGlobe, pendantDrum, bar, chandelier
         case ceilingDisc, spots, wall
+        /// Several small globes on one plate, a glowing ring on wires, and a flat panel.
+        case cluster, ring, panel
+        case fan
+        /// A tube on the wall that shines up and down, a bar over a picture or a mirror, and a strip of
+        /// LEDs to stick on.
+        case upDown, overPicture, strip
+    }
+
+    public enum Gadget: Sendable, Hashable {
+        case kettle, toaster, coffeeMachine, mixer, computer, projector, projectorScreen, speakerSmall,
+            chestFreezer
+    }
+
+    public enum Sport: Sendable, Hashable {
+        case treadmill, bike, rower, weightBench, dumbbells, poolTable, tableTennis, swing
+    }
+
+    public enum Pet: Sendable, Hashable { case bed, catTree, aquarium }
+
+    public enum Ornament: Sendable, Hashable {
+        case books, candles, basket, cushion, gallery, tree, fireBowl
     }
 
     public enum Plant: Sendable, Hashable { case ficus, palm, snake, succulent, hanging }

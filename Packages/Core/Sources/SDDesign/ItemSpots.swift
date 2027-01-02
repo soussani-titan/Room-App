@@ -8,19 +8,18 @@ public struct ItemSpots: Sendable {
     /// Floor that doors need to open and people to pass.
     private let passages: [PlacedItem]
     private static let step = 0.1
+    /// Only real places: nothing in front of a window, and nothing in the middle that belongs at a wall.
+    var isStrict = false
+    /// Also keeps things that could stand anywhere at a wall.
+    var prefersWalls = false
+    /// Rules out places for reasons of its own.
+    var accepts: @Sendable (PlacedItem) -> Bool = { _ in true }
 
-    public init(_ floor: Floor, _ items: [PlacedItem]) {
+    /// - Parameter wells: stairs of the home. Nothing can stand over their openings.
+    public init(_ floor: Floor, _ items: [PlacedItem], wells: [StairWell] = []) {
         let around = Surroundings(floor, items)
         self.around = around
-        passages = around.faces.flatMap { face in
-            face.holes.filter { $0.opening.kind != .window }.map { hole in
-                let depth = hole.opening.kind == .door ? max(hole.opening.width, 0.8) : 0.8
-                return PlacedItem(
-                    catalogID: "", floor: floor.id,
-                    position: face.point(at: hole.center) + face.normal * (depth / 2), angle: face.angle,
-                    size: [hole.opening.width, 2, depth])
-            }
-        }
+        passages = around.passages + wells.filter { $0.above == floor.id }.flatMap(\.openings)
     }
 
     /// The room an item suits best: the largest of the right kind.
@@ -34,17 +33,43 @@ public struct ItemSpots: Sendable {
 
     /// Always returns a place. In a full room it is the middle, on top of what is there.
     public func place(_ item: CatalogItem, in room: Room) -> PlacedItem {
-        let middle = PlanGeometry.labelPoint(in: around.floor.outline(of: room, .finished))
-        let new = item.placed(on: around.floor.id, at: middle)
+        find(item, in: room) ?? around.settled(new(item, in: room))
+    }
+
+    private func new(_ item: CatalogItem, in room: Room) -> PlacedItem {
+        item.placed(
+            on: around.floor.id, at: PlanGeometry.labelPoint(in: around.floor.outline(of: room, .finished)))
+    }
+
+    /// Nil when there is no free place.
+    /// - Parameter besidePartner: only next to what it belongs to, like a nightstand to a bed.
+    func find(_ item: CatalogItem, in room: Room, besidePartner: Bool = false) -> PlacedItem? {
+        let new = new(item, in: room)
         if let spot = withPartner(new, room) { return around.settled(spot) }
+        if besidePartner { return nil }
         let spot =
             switch item.mount {
-            case .ceiling: nearMiddle(new, room, avoiding: around.items.filter { $0.mount == .ceiling })
+            case .ceiling:
+                nearMiddle(
+                    new, room,
+                    avoiding: (new.isConnection ? around.connections : around.items).filter {
+                        $0.mount == .ceiling
+                    })
             case .wall: item.isForWindows ? atWindow(new, room) ?? onWall(new, room) : onWall(new, room)
             case .surface: item.isBuiltIn ? inHousing(new, room) : onFurniture(new, room)
-            case .floor: item.prefersWall ? onWall(new, room) ?? nearMiddle(new, room) : nearMiddle(new, room)
+            case .floor:
+                if item.prefersWall || prefersWalls {
+                    onWall(new, room) ?? (isStrict ? nil : nearMiddle(new, room))
+                } else {
+                    nearMiddle(new, room)
+                }
             }
-        return around.settled(spot ?? new)
+        return spot.map(around.settled)
+    }
+
+    /// Whether something can stand there, without looking at the space around it.
+    func isFree(_ item: PlacedItem, in room: Room) -> Bool {
+        isFree(item, around.floor.outline(of: room, .finished))
     }
 
     // MARK: Kinds of places
@@ -53,10 +78,22 @@ public struct ItemSpots: Sendable {
         let outline = around.floor.outline(of: room, .finished)
         let others = around.items.filter { around.room(at: $0.position)?.id == room.id }
         // A chair's seat goes under the table.
-        let places = ItemPartners.places(for: item, among: others, around.faces(of: room.id)).filter {
-            isFree($0, outline, tucksIn: true)
+        let places = ItemPartners.places(for: item, among: others, around.faces(of: room.id)).map {
+            // A lamp is over the table, not in it.
+            item.mount == .ceiling ? around.settled($0) : $0
+        }.filter {
+            isFree($0, outline, tucksIn: true) && accepts($0) && !(isStrict && isInFrontOfHole($0, room))
         }
         return best(of: places, in: room)
+    }
+
+    /// Whether something at a wall covers a door, or a window above its sill.
+    func isInFrontOfHole(_ item: PlacedItem, _ room: Room) -> Bool {
+        let back = item.position - item.front * (item.size.z / 2)
+        return around.faces(of: room.id).contains { face in
+            face.normal.dot(item.front) > 0.99 && abs(face.distance(to: back)) < 0.1
+                && covers(item, face, false)
+        }
     }
 
     // MARK: Comfort
@@ -83,7 +120,8 @@ public struct ItemSpots: Sendable {
     }
 
     private func trouble(_ items: [PlacedItem], _ room: Room) -> Double {
-        DesignChecker.findings(in: room, on: around.floor, items).reduce(0) { sum, finding in
+        DesignChecker.findings(in: room, on: around.floor, items, isRough: isStrict).reduce(0) {
+            sum, finding in
             switch finding.severity {
             case .problem: sum + 1
             case .tight: sum + 0.2
@@ -93,7 +131,7 @@ public struct ItemSpots: Sendable {
     }
 
     private func onWall(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
-        onWall(item, room, atWindows: false) ?? onWall(item, room, atWindows: true)
+        onWall(item, room, atWindows: false) ?? (isStrict ? nil : onWall(item, room, atWindows: true))
     }
 
     private func onWall(_ item: PlacedItem, _ room: Room, atWindows: Bool) -> PlacedItem? {
@@ -121,7 +159,8 @@ public struct ItemSpots: Sendable {
                 candidate.angle = face.angle
                 candidate.position =
                     face.point(at: low + start + item.size.x / 2) + face.normal * (item.size.z / 2)
-                guard isFree(candidate, outline), !covers(candidate, face, atWindows) else { continue }
+                guard isFree(candidate, outline), !covers(candidate, face, atWindows), accepts(candidate)
+                else { continue }
                 let fromMiddle = abs(start - last / 2)
                 let fromCorner = min(start, last - start)
                 var cost = (isWide ? fromMiddle : fromCorner) - 0.5 * (high - low)
@@ -149,7 +188,12 @@ public struct ItemSpots: Sendable {
         func isKitchen(_ item: CatalogItem) -> Bool {
             item.category == .kitchen || item.category == .appliances && item.rooms.contains(.kitchen)
         }
-        if case .hood = a.shape { return if case .hob = b.shape { true } else { false } }
+        if case .hood = a.shape {
+            return switch b.shape {
+            case .hob, .cooker: true
+            default: false
+            }
+        }
         return isKitchen(a) && isKitchen(b) && a.mount == b.mount
     }
 
@@ -294,14 +338,16 @@ public struct ItemSpots: Sendable {
             }
         }
         var found: [(item: PlacedItem, cost: Double)] = []
-        for turn in [0, Double.pi / 2] {
+        // Long things lie along the longest wall.
+        let turns = item.size.z > item.size.x ? [Double.pi / 2, 0] : [0, Double.pi / 2]
+        for turn in turns {
             var candidate = item
             candidate.angle = base + turn
             for x in steps(bounds.min.x, middle.x, bounds.max.x) {
                 for y in steps(bounds.min.y, middle.y, bounds.max.y) {
                     candidate.position = [x, y]
-                    let cost = (candidate.position - middle).length + (turn > 0 ? 0.05 : 0)
-                    guard isFree(candidate, outline, others) else { continue }
+                    let cost = (candidate.position - middle).length + (turn != turns[0] ? 0.05 : 0)
+                    guard isFree(candidate, outline, others), accepts(candidate) else { continue }
                     found.append((candidate, cost))
                 }
             }
@@ -324,7 +370,7 @@ public struct ItemSpots: Sendable {
         if item.mount != .ceiling, item.elevation < 2, passages.contains(where: { $0.overlaps(item) }) {
             return false
         }
-        return !(others ?? around.items).contains {
+        return !(others ?? around.items + (item.isConnection ? around.connections : [])).contains {
             $0.catalogItem?.isRug != true && $0.overlaps(item, tolerance: tucksIn ? 0.16 : 1e-3)
                 && $0.heights.lowerBound < item.heights.upperBound - 1e-3
                 && item.heights.lowerBound < $0.heights.upperBound - 1e-3

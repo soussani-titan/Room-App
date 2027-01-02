@@ -10,6 +10,14 @@ public struct MeshData: Sendable, Equatable {
 
     public init() {}
 
+    /// A surface of one colour, which needs no texture coordinates.
+    init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32]) {
+        self.positions = positions
+        self.normals = normals
+        self.indices = indices
+        textureCoordinates = Array(repeating: .zero, count: positions.count)
+    }
+
     public var isEmpty: Bool { indices.isEmpty }
     public var triangleCount: Int { indices.count / 3 }
 
@@ -65,6 +73,19 @@ public struct MeshData: Sendable, Equatable {
         }
     }
 
+    mutating func add(_ other: MeshData) {
+        let base = UInt32(positions.count)
+        positions += other.positions
+        normals += other.normals
+        textureCoordinates += other.textureCoordinates
+        indices += other.indices.map { base + $0 }
+    }
+
+    /// Moves every face forward, out of the surface it lies on.
+    mutating func lift(by distance: Float) {
+        for index in positions.indices { positions[index] += normals[index] * distance }
+    }
+
     mutating func clamp(_ low: SIMD3<Float>, _ high: SIMD3<Float>) {
         for index in positions.indices {
             positions[index] = pointwiseMin(pointwiseMax(positions[index], low), high)
@@ -90,7 +111,7 @@ public struct MeshData: Sendable, Equatable {
     }
 
     /// Turned by a plan angle around the vertical axis, then moved.
-    func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
+    public func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
         let (c, s) = (Float(cos(angle)), Float(sin(angle)))
         let base = SIMD3<Float>(offset)
         func turn(_ v: SIMD3<Float>) -> SIMD3<Float> { [v.x * c - v.z * s, v.y, v.x * s + v.z * c] }

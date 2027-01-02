@@ -108,7 +108,7 @@ struct ScanScreen: View {
             Color.clear.frame(width: 44, height: 44)
         }
         .padding()
-        .animation(.default, value: message(controller))
+        .softly(value: message(controller))
     }
 
     private func panel(_ controller: ScanController) -> some View {
@@ -393,6 +393,7 @@ extension ScanScreen {
         switch category {
         case "storage": String(localized: "cabinet")
         case "refrigerator": String(localized: "fridge")
+        case "piano": String(localized: "piano")
         case "stove": String(localized: "stove")
         case "bed": String(localized: "bed")
         case "sink": String(localized: "sink")

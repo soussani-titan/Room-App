@@ -114,8 +114,16 @@ actor CatalogPictures {
     }
 }
 
+extension OwnPiece {
+    /// A picture of it that is not kept, for as long as it can still change.
+    public func picture(side: Int) -> CGImage? {
+        let portrait = Portrait(camera: .fitting(mount), side: side, hasShadow: mount == .floor)
+        return portrait.draw(FurnitureMesher.parts(of: self), size: size, finishes: item.finishes).image
+    }
+}
+
 extension Picture {
-    var image: CGImage? {
+    public var image: CGImage? {
         guard let data = CGDataProvider(data: Data(pixels) as CFData),
             let space = CGColorSpace(name: CGColorSpace.sRGB)
         else { return nil }

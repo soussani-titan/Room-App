@@ -23,6 +23,35 @@ public enum HomeOverlay {
         return mesh
     }
 
+    /// A thick slab on top of every room, for shadows. A ceiling alone is too thin: where it meets a
+    /// wall, sunlight would get through.
+    public static func slabs(of building: Building) -> MeshData {
+        var mesh = MeshData()
+        for floor in building.floors {
+            for room in floor.rooms where !room.type.isOutdoor {
+                let low = floor.elevation + room.floorBuildUp + room.finishedHeight + 0.01
+                let above = building.floors.map(\.elevation).filter { $0 > floor.elevation + 0.5 }.min()
+                let high = min(low + 0.25, (above ?? .infinity) - 0.02)
+                guard high - low > 0.02 else { continue }
+                let outline = floor.outline(of: room, .centerline)
+                for (height, up) in [(low, -1.0), (high, 1)] {
+                    mesh.addTriangles(
+                        outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
+                        normal: [0, up, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+                }
+                for (start, end) in zip(outline, outline.dropFirst() + outline.prefix(1)) {
+                    let side = (end - start).normalized
+                    mesh.addPolygon(
+                        [
+                            [start.x, low, start.y], [end.x, low, end.y], [end.x, high, end.y],
+                            [start.x, high, start.y],
+                        ], normal: [side.y, 0, -side.x], uAxis: [side.x, 0, side.y], vAxis: [0, 1, 0])
+                }
+            }
+        }
+        return mesh
+    }
+
     public static func bareFloors(of floor: Floor) -> [MeshData] {
         floor.rooms.map { room in
             let outline = floor.outline(of: room, .centerline)
@@ -31,6 +60,27 @@ public enum HomeOverlay {
                 outline.map { [$0.x, floor.elevation, $0.y] }, PlanGeometry.triangulate(outline),
                 normal: [0, 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
             return mesh
+        }
+    }
+
+    /// What a design puts on walls, floors and ceilings, a little in front of the real ones. LiDAR sees
+    /// those only roughly, so colours in the same place would show through in patches.
+    public static func colors(_ parts: [ScenePart]) -> [ScenePart] {
+        parts.compactMap { part in
+            guard part.covering != nil else { return nil }
+            let gap: Float =
+                switch part.role {
+                case .interiorWall, .ceiling: 0.03
+                case .floor: 0.01
+                default: 0
+                }
+            guard gap > 0 else { return nil }
+            var mesh = part.mesh
+            mesh.lift(by: gap)
+            return ScenePart(
+                id: part.id, floor: part.floor, role: part.role, mesh: mesh, outward: part.outward,
+                covering: part.covering, owner: part.owner, wall: part.wall, room: part.room,
+                litIn: part.litIn)
         }
     }
 

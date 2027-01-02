@@ -7,7 +7,7 @@ struct FurnitureCheck {
     let survey: Surveyor
 
     func findings(in room: Room) -> [Finding] {
-        let bodies = survey.bodies(in: room.id)
+        let bodies = survey.bodies(in: room.id).filter { !$0.isOpening }
         var findings = bodies.flatMap { body in
             [front(body.item, room), bedside(body.item, room), beside(toilet: body.item, room)]
                 .compactMap { $0 }
@@ -46,13 +46,22 @@ struct FurnitureCheck {
     private func front(_ item: PlacedItem, _ room: Room) -> Finding? {
         guard let need = Self.need(of: item) else { return nil }
         let sides = need.anySide ? [item.front, item.along, -item.along] : [item.front]
-        let spaces = sides.map { survey.space(beside: item, towards: $0) { $0.isLight } }
+        let spaces = sides.map {
+            survey.space(beside: item, towards: $0, part: Self.entry(of: item)) { $0.isLight }
+        }
         guard let best = spaces.max(by: { $0.distance < $1.distance }) else { return nil }
         let isKitchen = need.guidance == .kitchenAisle
         return finding(
             .front, [item] + [best.item].compactMap { $0 }, room,
             isKitchen && item.group != nil ? "In Front of the Kitchen" : "In Front of \(item.name)",
             best.distance, need.guidance, [best.mark])
+    }
+
+    /// The part of its front that people use. Stairs only start at one end.
+    private static func entry(of item: PlacedItem) -> ClosedRange<Double> {
+        guard let stairs = item.stairs, item.size.x > 0 else { return 0...1 }
+        let share = min(stairs.width / item.size.x, 1)
+        return item.isMirrored ? 1 - share...1 : 0...share
     }
 
     /// How much free floor something wants in front of it.
@@ -67,6 +76,7 @@ struct FurnitureCheck {
         case .bathtub, .shower: return (.bathFront, true)
         case .worktop, .fridge, .dishwasher, .kitchenSink: return (.kitchenAisle, false)
         case .washer: return (.storageFront, false)
+        case .stairs: return (.walkway, false)
         case .cabinet(let cabinet):
             // Nightstands are reached from the bed, and low cabinets from above.
             guard item.heights.upperBound > 0.65 || item.size.y > 1 else { return nil }
@@ -172,7 +182,7 @@ struct FurnitureCheck {
         let sink = first {
             if case .insetSink = $0 { true } else if case .kitchenSink = $0 { true } else { false }
         }
-        let hob = first { if case .hob = $0 { true } else { false } }
+        let hob = first { if case .hob = $0 { true } else if case .cooker = $0 { true } else { false } }
         let fridge = first { if case .fridge = $0 { true } else { false } }
         guard let sink, let hob, let fridge else { return nil }
         let corners = [sink, hob, fridge]

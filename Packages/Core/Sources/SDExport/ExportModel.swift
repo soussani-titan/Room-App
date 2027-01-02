@@ -31,6 +31,12 @@ public struct ExportModel: Sendable {
         /// Degrees around Y, counter-clockwise from above.
         public let turn: Double
         public let pieces: [Piece]
+        /// Its place in `floors`.
+        var floor = 0
+        /// The outdoor direction, for what stands in front of the rooms when seen from there.
+        var outward: PlanPoint?
+        /// Width, height and depth of a piece of furniture.
+        var size: SIMD3<Double>?
     }
 
     public struct Selection: Sendable, Equatable {
@@ -47,6 +53,10 @@ public struct ExportModel: Sendable {
 
     public let name: String
     public let nodes: [Node]
+    /// What is in the model, where the plan has it.
+    let floors: [Floor]
+    /// From there to where the model has it.
+    let shift: SIMD3<Double>
     /// Pixels along the longer side of each pattern. Nil for as many as it needs.
     var pictureDetail: Int?
 
@@ -61,9 +71,14 @@ public struct ExportModel: Sendable {
         let base = floors.map(\.elevation).min() ?? 0
         let shift = SIMD3<Double>(-middle.x, -base, -middle.y)
 
+        let wells = StairWell.all(in: project.building, project.items)
         var nodes: [Node] = []
-        for floor in floors {
-            nodes += Self.shell(of: floor, project.surfaces, shift, selection)
+        for (index, floor) in floors.enumerated() {
+            nodes += Self.shell(of: floor, project.surfaces, wells, shift, selection).map {
+                var node = $0
+                node.floor = index
+                return node
+            }
             guard selection.includesFurniture else { continue }
             let own = project.items.filter { $0.floor == floor.id }
             let outlines = floor.rooms.map { floor.outline(of: $0, .centerline) }
@@ -77,14 +92,32 @@ public struct ExportModel: Sendable {
                 }
                 nodes.append(
                     Node(
-                        name: item.name, group: [floor.name, "Furniture"], position: place.base + shift,
+                        name: item.name,
+                        group: [floor.name, item.isConnection ? "Connections" : "Furniture"],
+                        position: place.base + shift,
                         turn: -item.angle * 180 / .pi,
                         pieces: FurnitureMesher.parts(item).filter { !$0.mesh.isEmpty }.map {
                             Piece(look: Look(item.finish($0.slot)), mesh: $0.mesh)
-                        }))
+                        }, floor: index, outward: place.outward, size: item.size))
             }
         }
         self.nodes = nodes
+        self.floors = floors
+        self.shift = shift
+    }
+
+    /// A single piece, around the middle of its base.
+    public init(_ item: CatalogItem) {
+        name = item.name
+        nodes = [
+            Node(
+                name: item.name, group: ["Home", "Furniture"], position: .zero, turn: 0,
+                pieces: FurnitureMesher.parts(item.shape, size: item.size).filter { !$0.mesh.isEmpty }.map {
+                    Piece(look: Look(item.finishes[$0.slot] ?? Finish(.lacquer, 0xc8c8c8)), mesh: $0.mesh)
+                }, size: item.size)
+        ]
+        floors = []
+        shift = .zero
     }
 
     /// The floor with only the chosen rooms and their walls.
@@ -95,11 +128,15 @@ public struct ExportModel: Sendable {
     }
 
     private static func shell(
-        of floor: Floor, _ surfaces: [RoomSurfaces], _ shift: SIMD3<Double>, _ selection: Selection
+        of floor: Floor, _ surfaces: [RoomSurfaces], _ wells: [StairWell], _ shift: SIMD3<Double>,
+        _ selection: Selection
     ) -> [Node] {
         let rooms = Dictionary(floor.rooms.map { ("\($0.id)", $0.name) }, uniquingKeysWith: { $1 })
         var counts: [String: Int] = [:]
-        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces)
+        // Light on a ceiling is for screens, not a thing.
+        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces, wells: wells).filter {
+            if case .shine = $0.role { false } else { true }
+        }
         let owned = Dictionary(grouping: parts.filter { !$0.mesh.isEmpty }, by: \.owner)
         return parts.filter { $0.id == $0.owner }.compactMap { part in
             let kind: (name: String, group: String)
@@ -108,10 +145,11 @@ public struct ExportModel: Sendable {
             case .exteriorWall: kind = ("Outside Wall", "Walls")
             case .interiorWall: kind = ("Inside Wall", "Walls")
             case .leaf: kind = ("Door", "Doors and Windows")
+            case .fitting where part.id.hasPrefix(WellMesher.prefix): kind = ("Stair Opening", "Floors")
             case .fitting: kind = ("Doorway", "Doors and Windows")
             case .glass: kind = ("Window", "Doors and Windows")
             case .floor: kind = ("\(room ?? "Room") Floor", "Floors")
-            case .ceiling:
+            case .ceiling, .strip, .shine:
                 guard selection.includesCeilings else { return nil }
                 kind = ("\(room ?? "Room") Ceiling", "Ceilings")
             }
@@ -122,7 +160,7 @@ public struct ExportModel: Sendable {
                 group: [floor.name, kind.group], position: shift, turn: 0,
                 pieces: (owned[part.id] ?? []).map { piece in
                     Piece(look: piece.covering.map { Look($0) } ?? Look(piece.role.finish), mesh: piece.mesh)
-                })
+                }, outward: part.outward)
         }
     }
 

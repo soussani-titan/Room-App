@@ -21,6 +21,8 @@ public struct ScanStore: Sendable {
         public var goodTracking: Double
         /// The room this part scans again. Nil for a new room, which takes the part's ID.
         public var replaces: UUID?
+        /// What the camera recognized. Nil for parts from before 0.5.8.
+        public var sightings: Sightings?
         public var room: UUID { replaces ?? id }
 
         public init(

@@ -14,6 +14,8 @@
         let showsPhoto = false
 
         private let arView = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        /// There is no camera picture to show.
+        private let cover = UIView()
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
         private let camera = PerspectiveCamera()
         private let home = Entity()
@@ -48,6 +50,10 @@
             meshes = HomeOverlay.bareWalls(of: floor) + HomeOverlay.bareFloors(of: floor)
             buildRoom()
             aim()
+            cover.backgroundColor = .darkGray
+            cover.isHidden = true
+            cover.isUserInteractionEnabled = false
+            arView.addSubview(cover)
         }
 
         private func buildRoom() {
@@ -91,7 +97,53 @@
         /// The real home is no photo here, so it can only hide things or be gone.
         func setSimplePicture(_ isOn: Bool) {}
 
+        func setBefore(_ share: Double?) {
+            cover.isHidden = share == nil
+            cover.frame = CGRect(
+                x: 0, y: 0, width: arView.bounds.width * (share ?? 0), height: arView.bounds.height)
+        }
+
         func setHidesBehindRealThings(_ isOn: Bool) { home.isEnabled = isOn }
+
+        /// The picture of the view, with two pipes drawn on it to recognize it by.
+        func takePhoto(on floor: Floor.ID) async -> TakenPhoto? {
+            let size = arView.bounds.size
+            guard size.width > 0, size.height > 0 else { return nil }
+            let seen = await withCheckedContinuation { (waiting: CheckedContinuation<UIImage?, Never>) in
+                arView.snapshot(saveToHDR: false) { waiting.resume(returning: $0) }
+            }
+            let picture = UIGraphicsImageRenderer(size: size).image { context in
+                UIColor.gray.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+                seen?.draw(in: CGRect(origin: .zero, size: size))
+                for (index, color) in [UIColor.systemRed, .systemBlue].enumerated() {
+                    color.setFill()
+                    context.fill(
+                        CGRect(
+                            x: size.width * (0.4 + 0.12 * Double(index)), y: size.height * 0.2, width: 12,
+                            height: size.height * 0.4))
+                }
+                "Pipes".draw(
+                    at: CGPoint(x: size.width * 0.4, y: size.height * 0.15),
+                    withAttributes: [.font: UIFont.boldSystemFont(ofSize: 28)])
+            }
+            let (from, to) = (truth.toWorld(eye), truth.toWorld(target))
+            let sight = Ray(
+                from: from, towards: to, through: .zero, aspect: 1, fieldOfView: Self.fieldOfView)
+            let ahead = sight.direction
+            let level = PlanPoint(x: -ahead.z, y: ahead.x).normalized
+            let right: SIMD3<Double> = [level.x, 0, level.y]
+            let up: SIMD3<Double> = [
+                right.y * ahead.z - right.z * ahead.y, right.z * ahead.x - right.x * ahead.z,
+                right.x * ahead.y - right.y * ahead.x,
+            ]
+            let reach = tan(Self.fieldOfView * .pi / 360)
+            let across = reach * size.width / size.height
+            let photo = SitePhoto(
+                floor: floor, room: nil, eye: from, right: right, up: up,
+                edges: .init(left: across, right: across, top: reach, bottom: reach))
+            return picture.jpegData(compressionQuality: 0.85).map { TakenPhoto(photo: photo, picture: $0) }
+        }
 
         func reading() -> ARReading {
             let time = Date.now.timeIntervalSince(started)

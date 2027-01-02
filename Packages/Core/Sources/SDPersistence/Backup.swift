@@ -1,4 +1,5 @@
 import Foundation
+import SDCatalog
 import SDCore
 import SDExport
 
@@ -51,6 +52,11 @@ public struct Backup: Sendable {
                     data: Data(contentsOf: package.appendingPathComponent(path), options: .mappedIfSafe))
             }
         }
+        if ids == nil {
+            for piece in store.pieces.list() {
+                try zip.add("\(PieceStore.folder)/\(piece.id.uuidString)", data: JSONEncoder().encode(piece))
+            }
+        }
         try zip.finish()
     }
 
@@ -69,6 +75,10 @@ public struct Backup: Sendable {
         var damaged: Set<String> = []
         for entry in archive.entries where entry.name != Self.manifestName {
             let parts = entry.name.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 2, parts[0] == PieceStore.folder {
+                restorePiece(try? archive.contents(of: entry))
+                continue
+            }
             guard parts.count >= 2, Self.isSafe(parts) else { continue }
             do {
                 let file = parts.reduce(staging) { $0.appendingPathComponent($1) }
@@ -108,6 +118,13 @@ public struct Backup: Sendable {
             }
         }
         return summary
+    }
+
+    private func restorePiece(_ data: Data?) {
+        guard let data, let piece = try? JSONDecoder().decode(OwnPiece.self, from: data),
+            !store.pieces.contains(piece.id)
+        else { return }
+        try? store.pieces.add(piece)
     }
 
     /// Package folder first, then plain names only, so an archive can't write elsewhere.

@@ -146,3 +146,43 @@ private func temporary(_ name: String) -> URL {
     #expect(abs((xs.max() ?? 0) - (bounds.max.x + 0.15) * 1000) < 200)
     #expect(text.contains("m\\U+00B2"))
 }
+
+@Test func pageHoldsEverything() throws {
+    var project = DemoHome.house.makeFurnishedProject()
+    project.name = "Anna & <b>Ben</b> {{BYTES}} </script>"
+    let isForLooking = ProcessInfo.processInfo.environment["EXPORT_SAMPLES"] != nil
+    let page = try HomePage.html(project, ExportPlan(.preview), pictureDetail: isForLooking ? 512 : 64)
+    try keep(Data(page.utf8), "home.html")
+    #expect(page.contains("<title>Anna &amp; &lt;b&gt;Ben&lt;/b&gt; {{BYTES}} &lt;/script&gt;</title>"))
+    // Nothing is loaded, and nothing in the home ends a script early.
+    #expect(page.components(separatedBy: "</script>").count == 4)
+    #expect(!page.contains("src=\"") && !page.contains("url(") && !page.contains("fetch("))
+    #expect(page.components(separatedBy: "<figure>").count == 1 + project.building.floors.count)
+
+    func part(_ id: String) throws -> Substring {
+        let start = try #require(page.range(of: "id=\"\(id)\">"))
+        return page[
+            start.upperBound..<(try #require(page[start.upperBound...].range(of: "</script>"))).lowerBound]
+    }
+    let scene = try #require(
+        try JSONSerialization.jsonObject(with: Data(part("scene").utf8)) as? [String: Any])
+    let bytes = try #require(Data(base64Encoded: String(part("bytes"))))
+    let shapes = try #require(scene["shapes"] as? [Int])
+    let pictures = try #require(scene["pictures"] as? [Int])
+    #expect(bytes.count == shapes[0] + pictures.reduce(0, +))
+    let meshes = try #require(scene["meshes"] as? [[Double]])
+    let length = meshes.reduce(0) { sum, mesh in
+        let (corners, indices) = (Int(mesh[0]), Int(mesh[1]))
+        return sum + corners * (mesh[2] == 1 ? 20 : 12)
+            + (corners <= 65536 ? (indices + indices % 2) * 2 : indices * 4)
+    }
+    #expect(length == shapes[1])
+    let nodes = try #require(scene["nodes"] as? [[String: Any]])
+    let used = Set(nodes.flatMap { $0["pieces"] as? [[Int]] ?? [] }.map { $0[0] })
+    #expect(used == Set(meshes.indices))
+    let floors = try #require(scene["floors"] as? [[String: Any]])
+    for (floor, entry) in zip(project.building.floors, floors) {
+        #expect((entry["rooms"] as? [Any])?.count == floor.rooms.count)
+    }
+    #expect(try HomePage.html(Project(name: "Empty"), ExportPlan(.preview)).contains("<title>Empty</title>"))
+}

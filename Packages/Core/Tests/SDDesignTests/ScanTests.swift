@@ -130,8 +130,8 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
     #expect(
         kinds
             == [
-                "base-cabinet-60", "base-cabinet-60", "bed-160", "bookcase", "dining-chair-wood",
-                "dining-table-6", "fridge-tall", "hob-60", "oven", "sofa-3", "tv-stand-55", "tv-unit",
+                "base-cabinet-60", "bed-160", "bookcase", "cooker-60", "dining-chair-wood",
+                "dining-table-6", "fridge-tall", "sofa-3", "tv-stand-55", "tv-unit",
                 "wall-cabinet-60", "wardrobe-3",
             ])
     func item(_ id: String) throws -> PlacedItem { try #require(items.first { $0.catalogID == id }) }
@@ -225,6 +225,15 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
     #expect(same.assembly.building.floors[0].rooms.contains { $0.name == "My Living Room" })
     #expect(same.assembly.building.roomCount == 4)
 
+    // North from the compass, turned like the plan. What the user said stays.
+    let frame = try #require(first.assembly.building.floors[0].scanFrame)
+    let found = ScannedHome(.init(home: Building()), old: [], new: scans, north: 1)
+    #expect(found.assembly.building.site == Site(north: 1 - frame.angle))
+    home.site = Site(north: 2)
+    let kept = ScannedHome(.init(home: home, built: home), old: scans, new: [], north: 1)
+    #expect(kept.assembly.building.site?.north == 2)
+    home.site = nil
+
     // The sofa was moved and a plant added. Both stay, and so does the bedroom.
     var items = first.furniture
     let sofa = try #require(items.firstIndex { $0.catalogID == "sofa-3" })
@@ -262,4 +271,20 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
         unit.position - unit.front * (unit.size.z / 2), piano.position - piano.front * (piano.size.z / 2)
     )
     #expect((old - new).length < 1e-6)
+}
+
+@Test func aScannedPianoStandsAgainstItsWall() throws {
+    let floor = try openFlat()
+    let scans = scanned(floor) { camera in
+        [
+            floor.rooms[1].id: [
+                camera.object("piano", at: [5.68, 7], angle: 0, [0.6, 1.2, 1.5]),
+                camera.object("piano", at: [3, 6.8], angle: 0.2, [1.9, 1, 1.5]),
+            ]
+        ]
+    }
+    let items = ScannedHome(.init(home: Building()), old: [], new: scans).furniture
+    #expect(items.map(\.catalogID).sorted() == ["piano-grand", "piano-upright"])
+    let upright = try #require(items.first { $0.catalogID == "piano-upright" })
+    #expect(abs(upright.size.x - 1.5) < 0.01 && abs(upright.size.z - 0.6) < 0.01)
 }

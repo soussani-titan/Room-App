@@ -63,8 +63,28 @@
             }
         }
 
+        /// How much of it shows, from the left.
+        var share = 1.0 {
+            didSet { if share != oldValue { cut() } }
+        }
+
+        private func cut() {
+            guard share < 1 else {
+                layer.mask = nil
+                return
+            }
+            let mask = layer.mask ?? CALayer()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            mask.backgroundColor = UIColor.black.cgColor
+            mask.frame = CGRect(x: 0, y: 0, width: bounds.width * share, height: bounds.height)
+            layer.mask = mask
+            CATransaction.commit()
+        }
+
         override func layoutSubviews() {
             super.layoutSubviews()
+            cut()
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             // The sensor lies on its side in an upright phone.

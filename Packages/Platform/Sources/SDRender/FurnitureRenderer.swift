@@ -18,6 +18,26 @@ final class FurnitureRenderer {
     private var meshes: [MeshKey: Mesh] = [:]
     private var materials: [Finish: any RealityKit.Material] = [:]
 
+    /// The entity that lights a room, when rooms have light of their own.
+    var light: ((Room.ID?) -> Entity)?
+    /// Whether bulbs glow.
+    var lampsShine = true {
+        didSet {
+            guard lampsShine != oldValue else { return }
+            for shown in shown.values {
+                let item = shown.place.item
+                guard let slots = meshes[MeshKey(item)]?.slots, slots.contains(.light) else { continue }
+                shown.entity.model?.materials = slots.map { material(for: finish($0, of: item)) }
+            }
+        }
+    }
+
+    private func finish(_ slot: Slot, of item: PlacedItem) -> Finish {
+        var finish = item.finish(slot)
+        if !lampsShine, finish.material == .glow { finish.material = .plastic }
+        return finish
+    }
+
     private struct Shown {
         var place: ItemPlace
         let entity: ModelEntity
@@ -39,6 +59,7 @@ final class FurnitureRenderer {
         let resource: MeshResource
         /// What each of its materials is for.
         let slots: [Slot]
+        let triangles: Int
     }
 
     func show(
@@ -82,7 +103,10 @@ final class FurnitureRenderer {
                     old.item.materials == item.materials, old.item.catalogID == item.catalogID
                 {
                     shown[place.id]?.place = place
-                    shown[place.id].map { Self.put($0.entity, at: place) }
+                    shown[place.id].map {
+                        Self.put($0.entity, at: place)
+                        light($0.entity, at: place)
+                    }
                     continue
                 }
                 shown[place.id]?.entity.removeFromParent()
@@ -91,11 +115,21 @@ final class FurnitureRenderer {
             }
             guard let mesh = mesh(for: item) else { continue }
             let entity = ModelEntity(
-                mesh: mesh.resource, materials: mesh.slots.map { material(for: item.finish($0)) })
+                mesh: mesh.resource, materials: mesh.slots.map { material(for: finish($0, of: item)) })
             Self.put(entity, at: place)
+            light(entity, at: place)
             root.addChild(entity)
             shown[place.id] = Shown(place: place, entity: entity)
         }
+    }
+
+    private func light(_ entity: ModelEntity, at place: ItemPlace) {
+        guard let light else { return }
+        let floor = building?.floors.first { $0.id == place.item.floor }
+        let room = floor?.room(at: place.item.position)
+        entity.components.set(
+            ImageBasedLightReceiverComponent(
+                imageBasedLight: light(room?.type.isOutdoor == true ? nil : room?.id)))
     }
 
     private static func put(_ entity: ModelEntity, at place: ItemPlace) {
@@ -107,14 +141,21 @@ final class FurnitureRenderer {
     /// What hangs on a wall disappears with it.
     func look(from orbit: OrbitCamera, visibleFloor: Floor.ID?) {
         for item in shown.values {
-            item.entity.isEnabled =
+            let isVisible =
                 (visibleFloor == nil || item.place.item.floor == visibleFloor)
                 && !ItemScene.isCutAway(item.place, towardCamera: orbit.towardCamera)
+            // This runs for every picture while a finger turns the home.
+            if item.entity.isEnabled != isVisible { item.entity.isEnabled = isVisible }
         }
     }
 
     func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? {
         ItemScene.hit(ray, shown.values.filter { $0.entity.isEnabled }.map(\.place))
+    }
+
+    /// Entities and triangles.
+    var size: (Int, Int) {
+        (shown.count, shown.values.reduce(0) { $0 + (meshes[MeshKey($1.place.item)]?.triangles ?? 0) })
     }
 
     var boxes: [MeshData] { shown.values.filter { $0.entity.isEnabled }.map { ItemScene.box($0.place) } }
@@ -131,7 +172,9 @@ final class FurnitureRenderer {
             let used = Set(shown.values.map { MeshKey($0.place.item) })
             meshes = meshes.filter { used.contains($0.key) }
         }
-        let mesh = Mesh(resource: resource, slots: parts.map(\.slot))
+        let mesh = Mesh(
+            resource: resource, slots: parts.map(\.slot),
+            triangles: parts.reduce(0) { $0 + $1.mesh.triangleCount })
         meshes[key] = mesh
         return mesh
     }

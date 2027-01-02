@@ -20,6 +20,9 @@
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
         private let feed = CameraFeed()
         private let feedInput: CameraFeed.Input
+        /// In front of RealityKit's picture, cut off where the design begins.
+        private let before = CameraFeed()
+        private let beforeInput: CameraFeed.Input
         private var usesMap = false
         /// When to compare the screen with the camera, as the time of a frame.
         private var nextCheck: TimeInterval?
@@ -27,16 +30,18 @@
         private var blackPictures = 0
         private var frames = FrameWatch(levels: 2)
         private var stretches = 0
+        private let meter = FrameMeter("AR")
         private var frameEvents: (any Cancellable)?
 
         override init() {
-            feedInput = feed.input
+            (feedInput, beforeInput) = (feed.input, before.input)
             super.init()
-            for part in [feed, arView] as [UIView] {
+            for part in [feed, arView, before] as [UIView] {
                 part.frame = view.bounds
                 part.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 view.addSubview(part)
             }
+            before.isUserInteractionEnabled = false
             arView.environment.background = .cameraFeed()
             arView.scene.addAnchor(world)
             arView.session.delegate = self
@@ -53,6 +58,7 @@
         // MARK: Speed
 
         private func count(_ seconds: TimeInterval) {
+            meter.add(seconds)
             let before = frames.level
             guard frames.add(seconds) else { return }
             if ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
@@ -134,6 +140,11 @@
             usePicture(own: isOn)
         }
 
+        func setBefore(_ share: Double?) {
+            before.isOn = share != nil
+            before.share = share ?? 1
+        }
+
         private func usePicture(own isOwn: Bool) {
             feed.isOn = isOwn
             arView.isOpaque = !isOwn
@@ -184,6 +195,46 @@
             if blackPictures >= 2 { usePicture(own: true) }
         }
 
+        // MARK: Photos
+
+        func takePhoto(on floor: Floor.ID) async -> TakenPhoto? {
+            let sharp = await withCheckedContinuation { (waiting: CheckedContinuation<TakenPhoto?, Never>) in
+                arView.session.captureHighResolutionFrame { frame, error in
+                    guard let frame else {
+                        Log.error(.ar, "No high resolution photo: \(String(describing: error))")
+                        waiting.resume(returning: nil)
+                        return
+                    }
+                    // Nothing else uses this frame, and making a JPEG would hold up the camera picture.
+                    nonisolated(unsafe) let only = frame
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        waiting.resume(returning: Self.photo(of: only, on: floor))
+                    }
+                }
+            }
+            // The camera's moving picture is less sharp but always there.
+            return sharp ?? arView.session.currentFrame.flatMap { Self.photo(of: $0, on: floor) }
+        }
+
+        nonisolated private static func photo(of frame: ARFrame, on floor: Floor.ID) -> TakenPhoto? {
+            let (place, lens, size) = (
+                frame.camera.transform, frame.camera.intrinsics, frame.camera.imageResolution
+            )
+            func direction(_ column: SIMD4<Float>) -> SIMD3<Double> {
+                [Double(column.x), Double(column.y), Double(column.z)]
+            }
+            var photo = SitePhoto(
+                floor: floor, room: nil, eye: direction(place.columns.3), right: direction(place.columns.0),
+                up: direction(place.columns.1),
+                edges: .init(
+                    size: [size.width, size.height],
+                    focal: [Double(lens.columns.0.x), Double(lens.columns.1.y)],
+                    middle: [Double(lens.columns.2.x), Double(lens.columns.2.y)]))
+            let turns = photo.makeUpright()
+            return SitePicture.jpeg(CIImage(cvPixelBuffer: frame.capturedImage), turns: turns)
+                .map { TakenPhoto(photo: photo, picture: $0) }
+        }
+
         // MARK: What the camera sees
 
         func reading() -> ARReading {
@@ -199,6 +250,7 @@
                 case .limited(.insufficientFeatures): .tooDark
                 case .limited: .lost
                 }
+            Readings.shared.setTracking("\(tracking), \(Self.map(frame.worldMappingStatus))")
             let camera = SIMD3<Double>(Transform(matrix: frame.camera.transform).translation)
             let planes = frame.anchors.compactMap { $0 as? ARPlaneAnchor }
             return ARReading(
@@ -207,6 +259,16 @@
                     time: frame.timestamp, isTracking: tracking == .good,
                     isOnMap: usesMap && tracking == .good, camera: camera,
                     walls: planes.compactMap(Self.wall), ground: Self.ground(planes, below: camera)))
+        }
+
+        private static func map(_ status: ARFrame.WorldMappingStatus) -> String {
+            switch status {
+            case .notAvailable: "no map"
+            case .limited: "map too small"
+            case .extending: "map growing"
+            case .mapped: "mapped"
+            @unknown default: "map unknown"
+            }
         }
 
         private static func wall(_ plane: ARPlaneAnchor) -> SeenWall? {
@@ -329,6 +391,8 @@
         // MARK: Stopping
 
         func stop(saving design: ScanStore.DesignMap?, to store: ScanStore) {
+            meter.finish()
+            Readings.shared.setTracking(nil)
             guard let design, let frame = arView.session.currentFrame, frame.worldMappingStatus.isGood else {
                 arView.session.pause()
                 return
@@ -355,6 +419,7 @@
 
         nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
             feedInput.show(frame.capturedImage, at: frame.timestamp)
+            beforeInput.show(frame.capturedImage, at: frame.timestamp)
         }
 
         nonisolated func session(_ session: ARSession, didFailWithError error: any Error) {

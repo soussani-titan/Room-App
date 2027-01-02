@@ -13,6 +13,7 @@ struct SpaceScreen: View {
     let onMove: (PlacedItem) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     /// Nil until they are there.
     @State private var findings: [Finding]?
     @State private var chosen: Finding?
@@ -46,10 +47,13 @@ struct SpaceScreen: View {
             }
             .listSectionSpacing(.compact)
             .safeAreaInset(edge: .top, spacing: 0) {
-                SpacePlan(shownFloor, session.project.items, findings ?? [], chosen: chosen)
-                    .frame(height: 260)
-                    .background(.bar)
-                    .onTapGesture { chosen = nil }
+                SpacePlan(
+                    shownFloor, session.project.items, findings ?? [], chosen: chosen,
+                    wells: session.wells()
+                )
+                .frame(height: 260)
+                .background(.bar)
+                .onTapGesture { chosen = nil }
             }
             .navigationTitle("Space Check")
             .navigationBarTitleDisplayMode(.inline)
@@ -83,7 +87,7 @@ struct SpaceScreen: View {
 
     private func row(_ finding: Finding) -> some View {
         Button {
-            withAnimation { chosen = finding.id == chosen?.id ? nil : finding }
+            withAnimation(isCalm ? nil : .default) { chosen = finding.id == chosen?.id ? nil : finding }
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: finding.kind.systemImage)
@@ -161,6 +165,8 @@ extension Finding.Kind {
         case .toiletSide: "toilet"
         case .triangle: "triangle"
         case .screen: "tv"
+        case .stairs, .steps: "stairs"
+        case .connection: "powerplug"
         }
     }
 }

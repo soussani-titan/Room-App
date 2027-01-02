@@ -9,24 +9,34 @@ import SDPlan2D
 public enum DesignChecker {
     /// Everything worth mentioning about the design being shown, worst first.
     public static func findings(in project: Project) -> [Finding] {
-        project.building.floors.flatMap { findings(on: $0, project.items) }
-            .enumerated().sorted { ($0.element.severity, $0.offset) < ($1.element.severity, $1.offset) }
-            .map(\.element)
+        let wells = StairWell.all(in: project.building, project.items)
+        return project.building.floors.flatMap {
+            findings(on: $0, project.items, project.surfaces, wells: wells)
+        }
+        .enumerated().sorted { ($0.element.severity, $0.offset) < ($1.element.severity, $1.offset) }
+        .map(\.element)
     }
 
-    static func findings(on floor: Floor, _ items: [PlacedItem]) -> [Finding] {
-        let survey = Surveyor(floor, items)
-        return overlaps(survey) + walls(survey) + heights(survey) + DoorCheck(survey: survey).findings
-            + floor.rooms.flatMap { use(of: $0, survey) }
+    static func findings(
+        on floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces] = [], wells: [StairWell] = [],
+        isRough: Bool = false
+    ) -> [Finding] {
+        let survey = Surveyor(floor, items, floor.loweredShapes(surfaces), wells: wells)
+        return StairCheck(survey: survey, wells: wells).findings + overlaps(survey) + walls(survey)
+            + heights(survey) + ConnectionCheck(survey: survey).findings + DoorCheck(survey: survey).findings
+            + floor.rooms.flatMap { use(of: $0, survey, isRough) }
     }
 
     /// Only about space to use things and to get to them, in one room.
-    static func findings(in room: Room, on floor: Floor, _ items: [PlacedItem]) -> [Finding] {
-        use(of: room, Surveyor(floor, items))
+    static func findings(
+        in room: Room, on floor: Floor, _ items: [PlacedItem], isRough: Bool = false
+    ) -> [Finding] {
+        use(of: room, Surveyor(floor, items), isRough)
     }
 
-    private static func use(of room: Room, _ survey: Surveyor) -> [Finding] {
-        FurnitureCheck(survey: survey).findings(in: room) + WalkwayCheck(survey: survey, room: room).findings
+    private static func use(of room: Room, _ survey: Surveyor, _ isRough: Bool) -> [Finding] {
+        FurnitureCheck(survey: survey).findings(in: room)
+            + WalkwayCheck(survey: survey, room: room, isRough: isRough).findings
     }
 
     /// True when an item can't stand where it is. Quick enough to ask while it is being dragged.
@@ -61,10 +71,11 @@ public enum DesignChecker {
         }
     }
 
-    private static func overlap(_ a: Surveyor.Body, _ b: Surveyor.Body) -> Double {
+    static func overlap(_ a: Surveyor.Body, _ b: Surveyor.Body) -> Double {
         guard a.item.group == nil || a.item.group != b.item.group, !isInside(a.item, b.item),
             !isInside(b.item, a.item)
         else { return 0 }
+        guard a.item.id != b.item.id else { return 0 }
         let distance = (a.item.position - b.item.position).length
         let reach = (a.item.size.x + a.item.size.z + b.item.size.x + b.item.size.z) / 2
         guard distance < reach else { return 0 }
@@ -88,19 +99,24 @@ public enum DesignChecker {
             let room = survey.floor.rooms.first { $0.id == body.room }
             return Finding(
                 .wall, .problem, in: room, on: survey.floor, [body.item], body.item.name,
-                .plain(room == nil ? "It stands outside the rooms." : "It reaches into a wall."),
+                .plain(
+                    body.isOpening
+                        ? room == nil
+                            ? "They don't lead to a room." : "On the floor above, a wall stands over them."
+                        : room == nil ? "It stands outside the rooms." : "It reaches into a wall."),
                 marks: [body.item.footprint], value: depth)
         }
     }
 
-    private static func depthInWalls(_ body: Surveyor.Body, _ survey: Surveyor) -> Double? {
+    static func depthInWalls(_ body: Surveyor.Body, _ survey: Surveyor) -> Double? {
         guard body.item.mount != .wall, body.item.mount != .ceiling else { return nil }
         guard let room = body.room else { return .infinity }
         let deepest =
             survey.closedWalls.filter { $0.room == room }.flatMap { side in
                 body.solids.map { depth(of: $0.polygon, behind: side) }
             }.max() ?? 0
-        return deepest > tolerance ? deepest : nil
+        // Floors from two scans are never exactly above each other.
+        return deepest > (body.isOpening ? 0.1 : tolerance) ? deepest : nil
     }
 
     /// How far a shape reaches through a wall, for walls that it crosses.
@@ -131,9 +147,10 @@ public enum DesignChecker {
     private static func heights(_ survey: Surveyor) -> [Finding] {
         survey.bodies.compactMap { body in
             guard let room = survey.floor.rooms.first(where: { $0.id == body.room }), !room.type.isOutdoor,
-                body.item.mount != .ceiling
+                body.item.mount != .ceiling, body.item.stairs == nil
             else { return nil }
-            let excess = body.item.heights.upperBound - room.finishedHeight
+            let lowest = survey.lowered.first { $0.room == room.id && $0.isAbove(body.item) }?.low
+            let excess = body.item.heights.upperBound - (lowest ?? room.finishedHeight)
             guard excess > 0.005 else { return nil }
             return Finding(
                 .height, .problem, in: room, on: survey.floor, [body.item], body.item.name, .tooHigh(excess),

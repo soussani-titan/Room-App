@@ -71,12 +71,16 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, export, space, designs
+        case rooms, tapeMeasures, versions, catalog, items, shopping, export, space, designs, north, photos
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
+        case bathroom(Room.ID)
+        case connections(Room.ID?)
         case cabinet(PlacedItem.ID)
+        case stairs(Room.ID, PlacedItem.ID?)
         case surfaces(Room.ID)
+        case furnish(Room.ID)
         var id: String { "\(self)" }
     }
 
@@ -99,7 +103,10 @@ struct ProjectView: View {
             session = model.session(for: id)
             visibleFloor = session?.project.building.floors.first?.id
             refreshScanState()
+            startWantedScan()
         }
+        .onChange(of: ShortcutRequests.shared.projectToScan) { startWantedScan() }
+        .onChange(of: scan != nil) { ShortcutRequests.shared.isScanning = scan != nil }
         .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
                 ScanScreen(
@@ -125,6 +132,13 @@ struct ProjectView: View {
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .task(id: isCameraInFront) { await prepareCatalog() }
         .onDisappear { session?.flush() }
+    }
+
+    /// For the shortcut "Start New Scan".
+    private func startWantedScan() {
+        guard session != nil, ShortcutRequests.shared.projectToScan == id else { return }
+        ShortcutRequests.shared.projectToScan = nil
+        if ScanScreen.isSupported { scan = .init() }
     }
 
     private func refreshScanState() {
@@ -189,7 +203,8 @@ struct ProjectView: View {
                     underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
                     onEdit: { session.commit($0) }, items: session.project.items, itemEditor: $itemEditor,
-                    findings: findings, onEditItems: { session.change($0) })
+                    findings: findings, surfaces: session.project.surfaces, wells: session.wells(),
+                    onEditItems: { session.change($0) })
             } else {
                 DollhouseView(
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
@@ -201,6 +216,9 @@ struct ProjectView: View {
         }
         .ignoresSafeArea()
         .safeAreaInset(edge: .bottom) { controls(session) }
+        .overlay(alignment: .topTrailing) {
+            if mode == .plan, let site = building.site { northButton(site) }
+        }
         .onChange(of: building) {
             // Undo can take the visible floor away.
             if let id = visibleFloor, !building.floors.contains(where: { $0.id == id }) {
@@ -254,6 +272,7 @@ struct ProjectView: View {
                     select(item)
                 }
                 .presentationDetents([.medium, .large])
+            case .shopping: ShoppingScreen(session: session)
             case .versions: VersionsView(session: session).presentationDetents([.medium, .large])
             case .export: ExportScreen(project: session.project)
             case .tapeMeasures:
@@ -263,9 +282,13 @@ struct ProjectView: View {
                 }
             case .wall(let id, let wall):
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
-                    WallSheet(floor: floor, room: room, wall: wall)
+                    WallSheet(
+                        floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
-            case .designs, .space, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
+            case .designs, .space, .north, .photos, .kitchen, .bathroom, .connections, .builtIn, .cabinet,
+                .stairs,
+                .surfaces, .furnish:
+                planner(sheet, session)
             }
         }
     }
@@ -277,6 +300,8 @@ struct ProjectView: View {
             if let floor = planFloor(session.project.building) {
                 DesignsScreen(session: session, floor: floor)
             }
+        case .north: NorthScreen(session: session)
+        case .photos: SitePhotosScreen(session: session)
         case .space:
             if let floor = planFloor(session.project.building) {
                 SpaceScreen(session: session, floor: floor, isMarked: $marksSpace) { item in
@@ -285,6 +310,19 @@ struct ProjectView: View {
                 }
             }
         case .kitchen(let room, let id): kitchenScreen(session, room, id)
+        case .bathroom(let room):
+            if let floor = session.floor(with: room) {
+                BathroomScreen(session: session, floor: floor, room: room)
+            }
+        case .connections(let room):
+            if let floor = planFloor(session.project.building) {
+                ConnectionsScreen(session: session, floor: floor, room: room) {
+                    itemEditor.select([])
+                    planOptions.showsConnections = true
+                    visibleFloor = floor.id
+                    mode = .plan
+                }
+            }
         case .builtIn(let kind, let room):
             if let floor = session.floor(with: room) {
                 BuiltInScreen(session: session, floor: floor, start: .new(kind), room: room, onDone: select)
@@ -296,10 +334,17 @@ struct ProjectView: View {
                 BuiltInScreen(
                     session: session, floor: floor, start: .change(item), room: room.id, onDone: select)
             }
+        case .stairs(let room, let id):
+            if let floor = session.floor(with: room) {
+                StairsScreen(
+                    session: session, floor: floor, old: id.flatMap { session.items([$0]).first },
+                    room: room, onDone: select)
+            }
         case .surfaces(let room):
             if let floor = session.floor(with: room) {
                 SurfacesScreen(session: session, floor: floor, room: room)
             }
+        case .furnish(let room): FurnishScreen(session: session, room: room)
         default: EmptyView()
         }
     }
@@ -359,6 +404,7 @@ struct ProjectView: View {
                             switch parts {
                             case .kitchen(let kitchen): sheet = .kitchen(kitchen.room, kitchen.id)
                             case .cabinet(let item): sheet = .cabinet(item.id)
+                            case .stairs(let item): changeStairs(session, item)
                             }
                         }, onCheckFit: FitController.isSupported ? { checkedItem = $0 } : nil
                     )
@@ -387,9 +433,9 @@ struct ProjectView: View {
             }
         }
         .padding(.bottom, 8)
-        .animation(.snappy, value: editor.selection)
-        .animation(.snappy, value: itemEditor.selection)
-        .animation(.snappy, value: session.notice)
+        .softly(value: editor.selection)
+        .softly(value: itemEditor.selection)
+        .softly(value: session.notice)
     }
 }
 
@@ -407,6 +453,10 @@ extension ProjectView {
             select(placed)
         } onPlanKitchen: {
             planKitchen(session, in: $0)
+        } onPlanBathroom: {
+            planBathroom(session, in: $0)
+        } onPlanConnections: {
+            sheet = .connections($0)
         } onBuild: {
             build(session, $0, in: $1)
         }
@@ -522,6 +572,16 @@ extension ProjectView {
         .padding(.horizontal)
     }
 
+    private func northButton(_ site: Site) -> some View {
+        Button("Set North", systemImage: "location.north.fill") { sheet = .north }
+            .labelStyle(.iconOnly)
+            .rotationEffect(.radians(site.north + .pi / 2))
+            .foregroundStyle(.secondary)
+            .frame(width: 44, height: 44)
+            .padding(.trailing, 12)
+            .accessibilityIdentifier("north")
+    }
+
     private func planMenu(_ session: ProjectSession) -> some View {
         let building = session.project.building
         let below = planFloor(building).flatMap { building.floor(below: $0.id) }
@@ -533,6 +593,7 @@ extension ProjectView {
             Section {
                 Button("Tape Measures", systemImage: "ruler") { sheet = .tapeMeasures }
                 Button("Straighten Walls", systemImage: "square.dashed") { straighten(session) }
+                Button("Set North", systemImage: "location.north.line") { sheet = .north }
                 if let below {
                     Button("Line Up With Floor Below", systemImage: "square.2.layers.3d") {
                         itemEditor.select([])
@@ -544,6 +605,9 @@ extension ProjectView {
                 Toggle("Finished Sizes", isOn: $planOptions.finished)
                 Toggle("Show Lengths", isOn: $planOptions.showsDimensions)
                 Toggle("Show Furniture", isOn: $planOptions.showsFurniture)
+                if !session.project.items.connections.isEmpty {
+                    Toggle("Show Sockets and Pipes", isOn: $planOptions.showsConnections)
+                }
                 if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
             }
             furnitureMenu(session)
@@ -568,6 +632,11 @@ extension ProjectView {
 
     private func furnitureMenu(_ session: ProjectSession) -> some View {
         Section {
+            Button("Furnish for Me", systemImage: "wand.and.stars") {
+                let floor = planFloor(session.project.building)
+                if let room = chosenRoom(session) ?? floor?.largestRoom { sheet = .furnish(room) }
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Walls and Floors", systemImage: "paintbrush") {
                 let floor = planFloor(session.project.building)
                 if let room = chosenRoom(session) ?? floor?.largestRoom { sheet = .surfaces(room) }
@@ -575,6 +644,14 @@ extension ProjectView {
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Plan Kitchen", systemImage: "cooktop") {
                 planKitchen(session, in: chosenRoom(session))
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            Button("Plan Bathroom", systemImage: "shower") {
+                planBathroom(session, in: chosenRoom(session))
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            Button("Plan Sockets and Lights", systemImage: "powerplug") {
+                sheet = .connections(chosenRoom(session))
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Menu("Build to Measure", systemImage: "ruler") {
@@ -585,7 +662,15 @@ extension ProjectView {
                 }
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            if let floor = planFloor(session.project.building),
+                session.project.building.floor(above: floor.id) != nil
+            {
+                Button("Stairs", systemImage: "stairs") { planStairs(session, in: chosenRoom(session)) }
+                    .disabled(floor.rooms.isEmpty)
+            }
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
+            Button("Shopping List", systemImage: "cart") { sheet = .shopping }
+                .disabled(session.project.building.isEmpty)
             Button("Space Check", systemImage: "figure.walk.diamond") { sheet = .space }
                 .disabled(session.project.items.isEmpty)
             if FitController.isSupported {
@@ -609,6 +694,31 @@ extension ProjectView {
             let room = floor.rooms.first(where: { $0.id == room }) ?? KitchenPlanner.room(in: floor)
         else { return }
         sheet = .kitchen(room.id, session.project.kitchens.first { $0.room == room.id }?.id)
+    }
+
+    private func planBathroom(_ session: ProjectSession, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building) else { return }
+        // A chosen living room is no bathroom, but a storage room may become one.
+        let chosen = floor.rooms.first {
+            $0.id == room && [.bathroom, .toilet, .storage, .other].contains($0.type)
+        }
+        guard let room = chosen ?? BathroomPlanner.room(in: floor) ?? floor.rooms.first else { return }
+        sheet = .bathroom(room.id)
+    }
+
+    private func planStairs(_ session: ProjectSession, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building),
+            let room = floor.rooms.first(where: { $0.id == room })
+                ?? floor.rooms.first(where: { $0.type == .hallway }) ?? floor.rooms.first
+        else { return }
+        sheet = .stairs(room.id, nil)
+    }
+
+    private func changeStairs(_ session: ProjectSession, _ item: PlacedItem) {
+        guard let floor = session.floor(item.floor),
+            let room = floor.room(at: item.position) ?? floor.rooms.first
+        else { return }
+        sheet = .stairs(room.id, item.id)
     }
 
     private func build(_ session: ProjectSession, _ kind: BuiltIn, in room: Room.ID?) {
@@ -641,6 +751,7 @@ extension ProjectView {
             if let session { DesignPicker(session: session).pickerStyle(.menu) }
             Button("Designs", systemImage: "square.on.square") { sheet = .designs }
             Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
+            Button("Photos of Walls", systemImage: "photo.on.rectangle") { sheet = .photos }
         }
     }
 

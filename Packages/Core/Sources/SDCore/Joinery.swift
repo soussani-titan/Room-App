@@ -2,6 +2,7 @@
 public enum Joinery: Codable, Sendable, Hashable {
     case cabinet(Cabinet)
     case worktop(Worktop)
+    case stairs(Stairs)
 
     /// How far handles stick out in front of a cabinet's fronts. Part of the item's depth.
     public var handleDepth: Double {

@@ -16,6 +16,8 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
     /// Ways to furnish the home. Never empty.
     public var designs: [Design]
     public var activeDesign: Design.ID
+    /// Prices and what is there already. Nil until someone enters something.
+    public var shopping: Shopping?
 
     public init(id: UUID = UUID(), name: String, createdAt: Date = Date(), building: Building = Building()) {
         self.schemaVersion = Self.currentSchemaVersion
@@ -35,6 +37,7 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
         var copy = Project(name: name, createdAt: now, building: building)
         copy.revision = revision
         copy.content = content
+        copy.shopping = shopping
         return copy
     }
 

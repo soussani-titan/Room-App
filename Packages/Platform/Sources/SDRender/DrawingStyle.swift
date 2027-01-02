@@ -25,6 +25,14 @@ extension Drawing.Ink {
         case .secondary, .estimate: .secondary
         case .measured, .selection: .accentColor
         case .warning: .red
+        case .connection(let trade):
+            switch trade {
+            case .electricity: .orange
+            case .network: .purple
+            case .water: .blue
+            case .gas: .brown
+            case .heating: .pink
+            }
         }
     }
 }

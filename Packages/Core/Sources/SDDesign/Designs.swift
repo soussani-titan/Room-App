@@ -7,6 +7,13 @@ extension Project {
 
     public func design(_ id: Design.ID) -> Design? { designs.first { $0.id == id } }
 
+    /// A name for a new design that no other one has.
+    public func unusedDesignName(_ name: String) -> String {
+        let taken = Set(designs.map(\.name))
+        if !taken.contains(name) { return name }
+        return (2...).lazy.map { "\(name) \($0)" }.first { !taken.contains($0) } ?? name
+    }
+
     /// "Design 2", or the next number that is free.
     public var nextDesignName: String {
         let names = Set(designs.map(\.name))

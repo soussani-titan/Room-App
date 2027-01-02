@@ -6,7 +6,7 @@ import SDPlan2D
 public struct Finding: Sendable, Equatable, Identifiable {
     public enum Kind: String, Sendable, CaseIterable {
         case overlap, wall, height, door, doorway, window, walkway, front, seat, bedside, toiletSide
-        case triangle, screen
+        case triangle, screen, stairs, steps, connection
     }
 
     public enum Severity: Int, Sendable, Comparable, CaseIterable {
@@ -42,6 +42,9 @@ public struct Finding: Sendable, Equatable, Identifiable {
         case opens(degrees: Int, String)
         case tooFar(Double, Guidance)
         case screen(Double, near: Double, far: Double)
+        /// Stairs that end above or below the next floor.
+        case misses(Double)
+        case steps(Stairs)
     }
 
     public var id: String {
@@ -75,7 +78,7 @@ public struct Finding: Sendable, Equatable, Identifiable {
         switch text {
         case .plain(let text): ("\(title): \(text.dropLast())", "", "")
         case .overlap(let depth): ("\(title) overlap", Self.rounded(depth, units), "")
-        case .tooHigh(let excess): ("\(title) is higher than the room", Self.rounded(excess, units), "")
+        case .tooHigh(let excess): ("\(title) is higher than the ceiling", Self.rounded(excess, units), "")
         case .opens(let degrees, let what): ("\(title), behind it \(what)", "\(degrees)°", "90°")
         case .free(let space, let guidance, let goal):
             (
@@ -86,6 +89,10 @@ public struct Finding: Sendable, Equatable, Identifiable {
             (title, units.length(distance), "up to \(units.length(guidance.wanted))")
         case .screen(let distance, let near, let far):
             (title, units.length(distance), "\(units.length(near)) to \(units.length(far))")
+        case .misses(let distance):
+            ("\(title) miss the floor above", Self.rounded(abs(distance), units), "")
+        case .steps(let stairs):
+            ("\(title): " + stairs.concerns.map { $0.text(units) }.joined(separator: ", "), "", "")
         }
     }
 
@@ -97,13 +104,16 @@ public struct Finding: Sendable, Equatable, Identifiable {
             (space < 0.02 ? "There is no space" : "\(Self.rounded(space, units)) of space")
                 + (goal.map { " on the way to \($0)" } ?? "")
                 + ". \(units.smallLength(guidance.wanted)) is comfortable."
-        case .tooHigh(let excess): "It is \(units.smallLength(excess)) higher than the room."
+        case .tooHigh(let excess): "It is \(units.smallLength(excess)) higher than the ceiling there."
         case .opens(let degrees, let what):
             degrees < 10 ? "\(what) is in the way." : "It stops at \(degrees)°, because of \(what)."
         case .tooFar(let distance, let guidance):
             "\(units.length(distance)). Up to \(units.length(guidance.wanted)) is comfortable."
         case .screen(let distance, let near, let far):
             "You sit \(units.length(distance)) away. \(units.length(near)) to \(units.length(far)) suits this size."
+        case .misses(let distance):
+            "They end \(Self.rounded(abs(distance), units)) \(distance > 0 ? "above" : "below") the next floor. Change them to fit them again."
+        case .steps(let stairs): stairs.concerns.map { $0.text(units) + "." }.joined(separator: " ")
         }
     }
 }

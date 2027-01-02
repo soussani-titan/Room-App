@@ -1,6 +1,116 @@
-# Device checklist: 0.5.7
+# Device checklist: 0.8.2
 
-If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.8.2: north from the scan (1 minute)
+
+1. After a new scan, open the plan. There is an arrow for north if the compass was sure enough. Compare it with the compass app, standing at a window. How far is it off?
+
+## New in 0.8.1: scan your own piece (10 minutes)
+
+None of this could be tried without a phone.
+
+1. **Add Furniture** in a project (not in AR) > **My Models** > **Scan Your Own Piece**. Take a chair that stands free, with good light.
+2. Does the box find the chair? Walk around it once, then tap **Another Round** and go around higher up. Tap **Done**.
+3. How long does building the model take? Does the app survive it? If it closes, send **Share Diagnostics**.
+4. Compare the size with a tape. Does it look like your chair, and do the colors match?
+5. Try something large, like a sofa.
+
+## New in 0.8.0: own models (5 minutes)
+
+1. In Safari, download a USDZ of something you want to buy from its maker's page (often behind the AR button), or a GLB from polyhaven.com.
+2. **Add Furniture** > **My Models** > **Import 3D Model**. Can you choose the file? How long does it take?
+3. Is the size right? Compare it with the maker's page.
+4. Place it in AR. Does it look like the real thing? Does the picture stay smooth?
+
+## New in 0.7.1: photos of walls (5 minutes)
+
+Do this before anything gets covered. It can't be repeated.
+
+1. In AR, once the walls fit: menu > **Photos of Walls**. Stand two or three metres from a wall with cables or pipes, as straight in front of it as you can, and tap **Take Photo**. Does the picture pause?
+2. Walk to the side. Does the photo stay on the wall? How far is a pipe in the photo from the real one? That number decides where you may drill later, so please measure it with a tape.
+3. Leave AR, open it again and choose **Photos of Walls**. Is the photo still in the same place?
+4. Hold the phone sideways for one photo. Is it the right way up on the wall?
+5. Menu of the project > **Photos of Walls**: write a note, open the picture and zoom in.
+
+## New in 0.7.0: speed (5 minutes)
+
+1. **Settings**, tap **Version** three times, turn on **Show Speed and Memory**.
+2. Open the demo **House**. Turn it in 3D for 10 seconds, then walk through it for 20 seconds. Which numbers do you see?
+3. Open your design in AR, add three pieces and move them for 20 seconds.
+4. **Settings** > **Share Diagnostics** and send the file. The numbers of all three are in it.
+
+## New in 0.6.6: web page (3 minutes)
+
+1. **Export** > **Something Else**, turn on only **3D Web Page**, **Create**. How long does it take?
+2. AirDrop or send the file to your Mac and open it. Turn the home, click a room, walk with the arrow keys.
+3. Open the same file in **Files** on the iPhone. Do you see the plans, or the 3D view?
+
+## New in 0.6.5: more furniture and shortcuts (3 minutes)
+
+1. Open the catalog and choose **Sport & Play**. Place a treadmill in AR. Does it have the size of a real one?
+2. Search for what you own and can't find. Send me the list.
+3. Open the Shortcuts app and search for SpaceDraft. Are **Last Project** and **New Scan** there? Inside LiveContainer they probably aren't.
+
+## New in 0.6.4: colors in AR (5 minutes)
+
+1. In AR, tap the brush, then a real wall. Choose a strong color. Does it stop at the corners, windows and doors?
+2. Does a real cabinet or sofa stay in front of the color? Where does the color show through? Send a screenshot.
+3. Try tiles on the floor. Do they stay still while you walk?
+4. Menu > **Before and After**. Move the line. Do the edges of the room fit together on both sides of it? Does the picture get slower?
+
+## New in 0.6.3: video tour (5 minutes)
+
+1. **Export** > **Share a Preview**, turn off **Photos of Rooms**, **Create**. How long does it take?
+2. Play the video. Is it smooth? Does the light flicker, or is anything black or missing?
+3. Share it to Photos or a chat. Does it play there?
+
+## New in 0.6.2: photos (5 minutes)
+
+1. Walk through a furnished room, stop where it looks good and tap the camera. How long does **Quick** take, and how long **Good**? Does the phone get hot?
+2. Does it look like a photo? Anything spotty, blurred or too bright?
+3. Set the clock in the walkthrough to the evening, switch a lamp on and take another.
+4. Tap **Share** > **Save Image**. Is it in Photos? This may fail inside LiveContainer.
+5. **Export** > **Share a Preview** > **Create**. Are the photos taken from good places?
+
+## New in 0.6.1: furnish for me (5 minutes)
+
+1. Open your scanned home, **...**, **Furnish for Me**. The first idea should be there within a few seconds. Note how long the living room takes.
+2. Try three styles. Does the furniture stand where you would put it? Send a screenshot of anything silly.
+3. **Another Idea** shows a layout that is really different.
+4. Turn on **All Rooms**, add it, and walk through the result.
+5. Your old furniture is still in the old design.
+
+## New in 0.6.0: sockets and pipes (10 minutes)
+
+1. Open your home > **...** > **Plan Sockets and Lights**. How long until the suggestions are there? Which ones would you never install like that, and what is missing?
+2. Add them. On the plan, can you tap the one you mean, or do you hit its neighbour? Zoom in and try again.
+3. Drag a socket along its wall. Then type its distance from the corner. Is left really left when you stand in front of it?
+4. Go to AR at the same wall. Is the socket where the plan says, give or take how much? This decides whether you can mark walls with it or only check them.
+5. **Export** > **For the Electrician and Plumber**. Could your electrician work with the plan and the list?
+
+## New in 0.6.0: shopping list (5 minutes)
+
+1. **...** > **Shopping List**. Is anything missing that you have to buy, or is something there twice?
+2. Enter a price, a pack and a link for a floor or a paint. Does the sum make sense? Close the app, open it again. Is it still there?
+3. Ask a tiler or look at a shop's calculator: is the number of tiles close to theirs?
+
+## New in 0.5.8: stairs (5 minutes)
+
+A home on one floor can't have any. Use the demo **Two-Floor House**.
+
+1. **...** > **Stairs**. Try all three shapes and change the steps. Is the picture there quickly enough?
+2. Add them and walk through. Walk up to the next floor and down again. Is it smooth, or does it make you dizzy? Do you get stuck anywhere?
+
+## New in 0.5.8: light, ceilings and bathroom (10 minutes)
+
+1. Plan > **...** > **Set North** > **Use Compass**. Does a compass button appear at all in LiveContainer? Hold the phone flat and turn until the plan lies like your home. Does the arrow agree with the Compass app, give or take 10°?
+2. Walk through at the time it is now. Does the sun come in through the same windows as in reality?
+3. **Light** > move the time slider slowly. Is it smooth? Is the room too dark or too bright at noon and at night?
+4. At night, go from a room with a lamp into the next one. Do your eyes "get used to it", or does it flicker?
+5. **Walls and Floors** > **Ceiling** > **Lowered Part** > **Along the Walls**, with an LED strip. Walk through at night. Does the light look like a real strip?
+6. **Plan Bathroom** in your real bathroom, with the toilet where the drain is. Would a plumber build one of the layouts? What is missing?
+7. Scan the room with the piano, and the kitchen. Walk past each piece slowly, 1 to 3 m away. Does **Found** say piano, fridge, dishwasher? What is still called cabinet or table?
 
 ## New in 0.5.7: scans, furniture and the camera (15 minutes)
 

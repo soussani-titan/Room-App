@@ -171,7 +171,13 @@ private struct ExportPlanView: View {
             .onChange(of: plan.units) { plan.scale = nil }
             Toggle("Lengths on Plans", isOn: $plan.showsDimensions)
             Toggle("Finished Sizes", isOn: $plan.finished)
-            if plan.parts(for: project).contains(.images) {
+            if plan.parts(for: project).contains(where: { $0 == .photos || $0 == .film }) {
+                Picker("Photos and Video", selection: $plan.photographsAll) {
+                    Text("Main Rooms").tag(false)
+                    Text("Every Room").tag(true)
+                }
+            }
+            if plan.parts(for: project).contains(where: { $0 == .images || $0 == .photos }) {
                 Picker("Picture Size", selection: $plan.imageSize) {
                     Text("Small").tag(1600)
                     Text("Medium").tag(3000)
@@ -236,6 +242,8 @@ private struct AdviceRow: View {
             Text(
                 "All sizes come from the scan or your drawing. Measure important walls by hand before someone builds to them."
             )
+        case .withoutPrice(let count):
+            Text("^[\(count) thing](inflect: true) on the shopping list without a price.")
         case .lostItems(let count):
             Text("^[\(count) item](inflect: true) outside of all rooms.")
         case .hiddenItems(let count):

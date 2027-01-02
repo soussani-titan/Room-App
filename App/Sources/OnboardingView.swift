@@ -25,6 +25,7 @@ struct OnboardingView: View {
     ]
 
     let onFinish: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     @State private var page = 0
 
     var body: some View {
@@ -57,7 +58,11 @@ struct OnboardingView: View {
             .accessibilityHidden(true)
 
             Button {
-                if page == Self.pages.count - 1 { onFinish() } else { withAnimation { page += 1 } }
+                if page == Self.pages.count - 1 {
+                    onFinish()
+                } else {
+                    withAnimation(isCalm ? nil : .default) { page += 1 }
+                }
             } label: {
                 Text(page == Self.pages.count - 1 ? "Get Started" : "Continue").frame(maxWidth: .infinity)
             }

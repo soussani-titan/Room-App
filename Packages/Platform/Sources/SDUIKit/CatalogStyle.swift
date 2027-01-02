@@ -15,8 +15,10 @@ extension CatalogItem.Category {
         case .appliances: "Appliances"
         case .electronics: "Electronics"
         case .decor: "Decor"
+        case .sport: "Sport & Play"
         case .outdoor: "Outdoor"
         case .heating: "Heating & Cooling"
+        case .connections: "Sockets & Pipes"
         }
     }
 
@@ -32,8 +34,45 @@ extension CatalogItem.Category {
         case .appliances: "refrigerator"
         case .electronics: "tv"
         case .decor: "photo.artframe"
+        case .sport: "dumbbell"
         case .outdoor: "sun.max"
         case .heating: "heater.vertical"
+        case .connections: "powerplug"
+        }
+    }
+}
+
+extension RoomStyle {
+    public var title: LocalizedStringResource {
+        switch self {
+        case .scandinavian: "Scandinavian"
+        case .modern: "Modern"
+        case .minimalist: "Minimalist"
+        case .industrial: "Industrial"
+        case .classic: "Classic"
+        case .japandi: "Japandi"
+        }
+    }
+}
+
+extension Finish.Material {
+    public var title: LocalizedStringKey {
+        switch self {
+        case .wood: "Wood"
+        case .fabric: "Fabric"
+        case .leather: "Leather"
+        case .lacquer: "Lacquer"
+        case .metal: "Metal"
+        case .chrome: "Chrome"
+        case .glass: "Glass"
+        case .mirror: "Mirror"
+        case .ceramic: "Ceramic"
+        case .plastic: "Plastic"
+        case .stone: "Stone"
+        case .plaster: "Plaster"
+        case .plant: "Plant"
+        case .screen: "Screen"
+        case .glow: "Light"
         }
     }
 }

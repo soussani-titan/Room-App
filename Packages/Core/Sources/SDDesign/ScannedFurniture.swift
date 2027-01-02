@@ -115,9 +115,10 @@ public enum ScannedFurniture {
 
     private enum Back { case none, wall, headboard }
 
-    private static func back(_ category: String) -> Back {
+    private static func back(_ category: String, _ size: SIMD3<Double>) -> Back {
         switch category {
         case "chair", "table": .none
+        case "piano" where min(size.x, size.z) > 1: .none  // A grand piano.
         case "bed": .headboard
         default: .wall
         }
@@ -169,14 +170,9 @@ public enum ScannedFurniture {
         case "stove", "oven":
             if h < 0.25 { return [Match("hob-60", elevation: box.top - 0.05)] }
             if box.bottom > 0.25 || h < 0.7 { return [Match("oven")] }
-            // A cooker on the floor: an oven with a hob on top.
-            let top = min(max(h, 0.8), 1)
-            let base = Cabinet.grid(1, [.init(.drawer, 0.16), .init(.panel, 0.84)], handle: .none)
-            return [
-                Match("base-cabinet-60", base, size: [w, top - 0.05, d]),
-                Match("oven", size: [max(w - 0.02, 0.4), 0.58, max(d, 0.4)], elevation: top - 0.7),
-                Match("hob-60", size: [max(w - 0.02, 0.4), 0.05, max(d - 0.06, 0.4)], elevation: top - 0.05),
-            ]
+            // A cooker on the floor. Higher boxes include what hangs above it.
+            let id = w < 0.55 ? "cooker-50" : w > 0.75 ? "cooker-90" : "cooker-60"
+            return [Match(id, size: [max(w, 0.4), min(max(h, 0.8), 1), max(d, 0.4)])]
         case "dishwasher": return [Match("dishwasher-60")]
         case "washerDryer":
             guard h > 1.3 else { return [Match("washing-machine")] }
@@ -216,6 +212,9 @@ public enum ScannedFurniture {
         case "table": return [Match(table(box, in: room))]
         case "television": return [television(box, among: boxes)]
         case "fireplace": return [Match("fireplace")]
+        case "piano":
+            if min(w, d) > 1 { return [Match("piano-grand", size: box.size)] }
+            return [Match(h < 0.98 ? "piano-digital" : "piano-upright")]
         // Stairs need a hole in the floor above, so they aren't furniture.
         default: return []
         }
@@ -268,7 +267,9 @@ public enum ScannedFurniture {
         if w < 0.6, d < 0.6 { return "side-table" }
         if box.kind.contains("coffee") || h < 0.56 { return isRound ? "coffee-table-round" : "coffee-table" }
         if isRound { return "dining-table-round" }
-        if [.office, .bedroom, .kids].contains(room.type) { return w > 1.4 ? "desk-160" : "desk-120" }
+        if box.kind.contains("desk") || [.office, .bedroom, .kids].contains(room.type) {
+            return w > 1.4 ? "desk-160" : "desk-120"
+        }
         if w < 0.95 { return "dining-table-small" }
         return w < 1.5
             ? "dining-table-4" : w < 2 ? "dining-table-6" : w < 2.5 ? "dining-table-8" : "dining-table-10"
@@ -295,9 +296,10 @@ public enum ScannedFurniture {
         {
             side in side.edges.contains { floor.wall($0.wall)?.kind == .solid }
         }
-        let back = back(scanned.category)
+        let back = back(scanned.category, scanned.size)
         guard back != .none else {
             return scanned.size.x < scanned.size.z * 0.95 && scanned.category == "table"
+                || scanned.size.x > scanned.size.z * 1.05 && scanned.category == "piano"
                 ? scanned.turned : scanned
         }
         /// How far the back is from a wall that runs along it, and that wall.

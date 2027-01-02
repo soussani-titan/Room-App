@@ -1,5 +1,6 @@
 import Foundation
 import SDCore
+import SDDesign
 import SDPlan2D
 
 /// Writes the parts of an export that are files of their own.
@@ -17,6 +18,9 @@ public enum ExportFiles {
         func file(_ ending: String) -> URL { folder.appendingPathComponent(base + ending) }
 
         switch part {
+        case .page:
+            try Data(HomePage.html(project, plan).utf8).write(to: file(".html"))
+            return [file(".html")]
         case .usdz:
             try USDWriter.write(ExportModel(project), to: file(".usdz"))
             return [file(".usdz")]
@@ -34,6 +38,9 @@ public enum ExportFiles {
                     scale: planScale, units: plan.units, finished: plan.finished,
                     showsDimensions: plan.showsDimensions)
                 options.items = project.items
+                options.numbers = ConnectionList(project.building, project.items).numbers(on: floor.id)
+                options.lowered = floor.loweredShapes(project.surfaces)
+                options.wells = StairWell.all(in: project.building, project.items)
                 let drawing = FloorPlan.drawing(of: floor, options)
                 let isCAD = part == .dxf
                 let text =
@@ -54,8 +61,8 @@ public enum ExportFiles {
                 try Data(CSVWriter.csv(table, units: plan.units).utf8).write(to: url)
                 return url
             }
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
-            .kitchens, .builtIns, .check, .images, .project:
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
+            .furniture, .shopping, .kitchens, .builtIns, .check, .photos, .film, .images, .project:
             return []
         }
     }
@@ -66,7 +73,10 @@ public enum ExportFiles {
     private static func tables(_ project: Project, _ plan: ExportPlan) -> [Table] {
         [
             Schedules.rooms(project.building, finished: plan.finished), Schedules.openings(project.building),
-            Schedules.finishes(project), Schedules.furniture(project), Schedules.cabinets(project),
+            Schedules.finishes(project), Schedules.ceilings(project), Schedules.furniture(project),
+            Schedules.cabinets(project), Schedules.connections(project, plan.units),
+            Schedules.connectionCounts(project), Schedules.shopping(project, plan.units),
+            Schedules.costs(project),
         ].filter { !$0.isEmpty }
     }
 

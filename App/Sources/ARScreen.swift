@@ -18,6 +18,10 @@ struct ARScreen: View {
     /// The one being changed.
     @State private var parts: ItemCard.Parts?
     @State private var pointingRoom: Room.ID?
+    /// While walls and floors are being chosen.
+    @State private var colors: SurfacesDraft?
+    @State private var colored: ARColors.Choice?
+    @State private var changesAllWalls = true
     @AppStorage("wallGap") private var wallGap = 0.0
     @AppStorage("simpleCameraPicture") private var simplePicture = false
     @AppStorage("snapGrid") private var snapGrid = 0.05
@@ -27,7 +31,8 @@ struct ARScreen: View {
     init(session: ProjectSession, floor: Floor) {
         self.session = session
         floorID = floor.id
-        _controller = State(initialValue: ARController(floor: floor, store: session.scan))
+        _controller = State(
+            initialValue: ARController(floor: floor, store: session.scan, photos: session.photos))
     }
 
     private var phase: PlacementGuide.Phase { controller.guide.phase }
@@ -36,15 +41,19 @@ struct ARScreen: View {
         if let floor = session.floor(floorID) {
             ARDesignView(
                 controller: controller, floor: floor, items: session.project.items,
-                surfaces: session.project.surfaces, look: look,
+                surfaces: colors?.all ?? session.project.surfaces, look: look, framed: framed,
+                onSurface: { choose($0, floor) },
                 editor: $editor, onEdit: { session.change($0) }
             )
             .ignoresSafeArea()
             .overlay { if phase == .pointing || controller.isMeasuring { crosshair } }
+            .overlay { beforeAfter }
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottom) { bottom(floor).padding(.bottom, 8) }
             .sheet(isPresented: $showsCatalog) { catalog(floor) }
+            .sheet(isPresented: choosesColors) { colorChoice }
             .sheet(item: $parts) { partsEditor($0, floor) }
+            .environment(\.cameraIsBusy, true)
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
@@ -58,9 +67,9 @@ struct ARScreen: View {
                 controller.stop()
             }
             .onChange(of: session.project.items) { editor.refresh(for: session.project.items) }
-            .animation(.snappy, value: phase)
-            .animation(.snappy, value: editor.selection)
-            .animation(.snappy, value: controller.trouble)
+            .softly(value: phase)
+            .softly(value: editor.selection)
+            .softly(value: controller.trouble)
             .sensoryFeedback(.success, trigger: phase) { $1 == .placed }
         }
     }
@@ -122,10 +131,13 @@ struct ARScreen: View {
             Picker("Show", selection: $look) {
                 Label("Furniture", systemImage: "sofa").tag(RealityLook.furniture)
                 Label("Finished Home", systemImage: "house").tag(RealityLook.finished)
+                Label("Walls and Floors", systemImage: "paintbrush").tag(RealityLook.colors)
+                Label("Photos of Walls", systemImage: "photo.on.rectangle").tag(RealityLook.photos)
                 Label("Edges of Rooms", systemImage: "cube.transparent").tag(RealityLook.edges)
             }
             .pickerStyle(.inline)
             Section {
+                Toggle("Before and After", isOn: showsBefore)
                 Toggle("Hide Behind Real Things", isOn: $controller.hidesBehindRealThings)
                     .disabled(look == .finished)
                 Toggle("Fix Black Camera Picture", isOn: $simplePicture)
@@ -172,6 +184,10 @@ struct ARScreen: View {
         case .placed:
             if controller.isMeasuring {
                 measuring
+            } else if colors != nil {
+                EmptyView()
+            } else if look == .photos {
+                photoTools
             } else if !editor.selection.isEmpty {
                 if !editor.isDragging {
                     ItemCard(session: session, editor: $editor, onEdit: { parts = $0 }, isOverCamera: true)
@@ -207,11 +223,52 @@ struct ARScreen: View {
                     .labelStyle(.iconOnly)
                     .disabled(!session.canUndo)
                 Button("Add Furniture", systemImage: "sofa") { showsCatalog = true }
-                Button("Measure", systemImage: "ruler") { controller.isMeasuring = true }
+                Group {
+                    Button("Walls and Floors", systemImage: "paintbrush") {
+                        look = .colors
+                        colors = SurfacesDraft(session.project)
+                    }
+                    Button("Measure", systemImage: "ruler") { controller.isMeasuring = true }
+                }
+                .labelStyle(.iconOnly)
             }
             .buttonStyle(.glass)
             .controlSize(.large)
         }
+    }
+
+    private var photoTools: some View {
+        VStack(spacing: 12) {
+            photoHint
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.overCamera, in: .rect(cornerRadius: 20))
+                .padding(.horizontal)
+            HStack(spacing: 12) {
+                Button("Done") { look = .furniture }.buttonStyle(.glass)
+                Button("Take Photo", systemImage: "camera") {
+                    Task { await controller.takePhoto() }
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(controller.isTakingPhoto || controller.trouble != nil)
+            }
+            .controlSize(.large)
+        }
+        .sensoryFeedback(.impact, trigger: controller.photos)
+        .onAppear { editor.select([]) }
+    }
+
+    private var photoHint: Text {
+        let count = controller.photosHere.count
+        if controller.photoFailed { return Text("That photo didn't work. Try again.") }
+        if count == 0 {
+            return Text(
+                "Photograph pipes and cables before they are covered. Later you see them here, in their place on the finished wall."
+            )
+        }
+        return Text("^[\(count) photo](inflect: true) in this room. Newer ones are in front.")
     }
 
     private var measuring: some View {
@@ -230,11 +287,85 @@ struct ARScreen: View {
         .sensoryFeedback(.impact, trigger: controller.ruler)
     }
 
+    // MARK: Before and after
+
+    private var showsBefore: Binding<Bool> {
+        Binding {
+            controller.before != nil
+        } set: { isOn in
+            controller.before = isOn ? 0.5 : nil
+        }
+    }
+
+    @ViewBuilder private var beforeAfter: some View {
+        if let share = controller.before, phase == .placed {
+            let line = Binding {
+                share
+            } set: { new in
+                controller.before = new
+            }
+            BeforeAfterLine(share: line)
+        }
+    }
+
+    // MARK: Walls and floors
+
+    private var choosesColors: Binding<Bool> {
+        Binding {
+            colors != nil
+        } set: { isOn in
+            if !isOn { finishColors() }
+        }
+    }
+
+    @ViewBuilder private var colorChoice: some View {
+        if let draft = colors {
+            let binding = Binding {
+                colors ?? draft
+            } set: { new in
+                colors = new
+            }
+            ARColors(
+                draft: binding, choice: colored, changesAllWalls: $changesAllWalls, onDone: finishColors)
+        }
+    }
+
+    private func choose(_ surface: RoomSurface, _ floor: Floor) {
+        guard let room = floor.rooms.first(where: { $0.id == surface.room }) else { return }
+        if colors == nil { colors = SurfacesDraft(session.project) }
+        let choice: SurfaceChoice =
+            switch surface.place {
+            case .floor: .floor
+            case .ceiling: .ceiling
+            case .wall(let edge):
+                .wall(floor.sides(of: room, .finished).first { $0.edges.contains(edge) }?.edges ?? [edge])
+            }
+        colored = .init(room: room.id, surface: choice)
+    }
+
+    private var framed: RoomSurface? {
+        guard let colored else { return nil }
+        switch colored.surface {
+        case .floor: return .init(room: colored.room, place: .floor)
+        case .ceiling: return .init(room: colored.room, place: .ceiling)
+        case .wall(let edges):
+            return changesAllWalls ? nil : edges.first.map { .init(room: colored.room, place: .wall($0)) }
+        case .allWalls: return nil
+        }
+    }
+
+    /// What was chosen stays in view, without furniture in front.
+    private func finishColors() {
+        if let edits = colors?.edits, !edits.isEmpty { session.apply(edits) }
+        (colors, colored) = (nil, nil)
+    }
+
     // MARK: Corners
 
     private func point() {
         editor.select([])
         controller.isMeasuring = false
+        controller.before = nil
         look = .edges
         pointingRoom = controller.room
         controller.startPointing(in: pointingRoom)
@@ -314,6 +445,12 @@ struct ARScreen: View {
                     editor.select([$0.id])
                 }
             }
+        case .stairs(let item):
+            if let room = floor.room(at: item.position) ?? floor.rooms.first {
+                StairsScreen(session: session, floor: floor, old: item, room: room.id) {
+                    editor.select([$0.id])
+                }
+            }
         }
     }
 
@@ -324,7 +461,7 @@ struct ARScreen: View {
             guard let placed = session.add(item, at: spot, in: room ?? controller.room, on: floor.id) else {
                 return
             }
-            if look == .edges { look = .furniture }
+            if look != .finished { look = .furniture }
             editor.select([placed.id])
         }
     }

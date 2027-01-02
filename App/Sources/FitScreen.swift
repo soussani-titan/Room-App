@@ -32,7 +32,7 @@ struct FitScreen: View {
             .overlay { if !controller.isPlaced { crosshair } }
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottom) { card.padding(.bottom, 8) }
-            .sheet(isPresented: $showsCatalog) { catalog }
+            .sheet(isPresented: $showsCatalog) { catalog.environment(\.cameraIsBusy, true) }
             .sheet(item: $request) { LengthSheet(request: $0) }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
@@ -42,8 +42,8 @@ struct FitScreen: View {
                 UIApplication.shared.isIdleTimerDisabled = false
                 controller.stop()
             }
-            .animation(.snappy, value: controller.isPlaced)
-            .animation(.snappy, value: controller.trouble)
+            .softly(value: controller.isPlaced)
+            .softly(value: controller.trouble)
             .sensoryFeedback(trigger: controller.result?.verdict) { _, now in
                 switch now {
                 case .fits: .success

@@ -93,7 +93,8 @@ struct CompareScreen: View {
             .labelsHidden()
             FurnishedPlan(
                 floor, session.project.design(design.wrappedValue)?.items ?? [],
-                marks: side?.drawing(on: floor.id) ?? .init(), room: room
+                marks: side?.drawing(on: floor.id) ?? .init(), room: room,
+                wells: session.wells(design.wrappedValue)
             )
             .accessibilityIdentifier("compared-plan")
         }
@@ -128,7 +129,7 @@ struct CompareScreen: View {
             .lineLimit(2)
             line("Furniture", comparison) { $0.pieces.formatted() }
             line("Free Floor", comparison) { units.area($0.freeFloor) }
-            line("Places Without Enough Space", comparison) { $0.problems.formatted() }
+            line("Tight Places", comparison) { $0.problems.formatted() }
         }
         .padding(.vertical, 4)
     }

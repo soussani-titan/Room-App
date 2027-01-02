@@ -26,11 +26,14 @@ struct WalkwayCheck {
         }
     }
 
-    private static let step = 0.04
+    private let step: Double
     /// Half the width that is always enough.
     private static let plenty = 0.45
 
-    init(survey: Surveyor, room: Room) {
+    /// - Parameter isRough: looks at a quarter of the places. Enough to compare hundreds of layouts, but
+    ///   it can miss a way by a few centimetres.
+    init(survey: Surveyor, room: Room, isRough: Bool = false) {
+        step = isRough ? 0.08 : 0.04
         self.survey = survey
         self.room = room
         outline = survey.floor.outline(of: room, .finished)
@@ -49,9 +52,15 @@ struct WalkwayCheck {
                     Door(middle: face.point(at: $0.center), inward: face.normal, width: $0.opening.width)
                 }
             } + Self.openSides(of: room, survey.floor)
-        low = bounds.min + PlanPoint(x: Self.step / 2, y: Self.step / 2)
-        columns = max(Int(((bounds.max.x - bounds.min.x) / Self.step).rounded()), 0)
-        rows = max(Int(((bounds.max.y - bounds.min.y) / Self.step).rounded()), 0)
+            + survey.arriving.filter { well in
+                survey.around.room(at: well.exit + well.exitDirection * 0.3)?.id == room.id
+            }.map {
+                // One comes up the stairs here.
+                Door(middle: $0.exit, inward: $0.exitDirection, width: $0.item.stairs?.width ?? 0.9)
+            }
+        low = bounds.min + PlanPoint(x: step / 2, y: step / 2)
+        columns = max(Int(((bounds.max.x - bounds.min.x) / step).rounded()), 0)
+        rows = max(Int(((bounds.max.y - bounds.min.y) / step).rounded()), 0)
     }
 
     /// Where a room goes over into the next one without a wall.
@@ -67,7 +76,7 @@ struct WalkwayCheck {
     // MARK: Map
 
     private func point(_ cell: Int) -> PlanPoint {
-        low + PlanPoint(x: Double(cell % columns), y: Double(cell / columns)) * Self.step
+        low + PlanPoint(x: Double(cell % columns), y: Double(cell / columns)) * step
     }
 
     private func toWalls(_ point: PlanPoint) -> Double {
@@ -212,7 +221,8 @@ struct WalkwayCheck {
     /// Things people walk up to. Doors come first, because more people use them.
     private func targets(_ cells: [Int]) -> [Goal] {
         survey.bodies(in: room.id).compactMap { body in
-            guard body.item.mount == .floor, !body.item.isLight, Self.isVisited(body.item) else { return nil }
+            guard !body.isOpening, body.item.mount == .floor, !body.item.isLight, Self.isVisited(body.item)
+            else { return nil }
             let near = cells.filter { cell in
                 let point = point(cell)
                 return body.item.contains(point, margin: 0.4)
@@ -224,7 +234,8 @@ struct WalkwayCheck {
 
     private static func isVisited(_ item: PlacedItem) -> Bool {
         switch item.shape {
-        case .sofa, .bed, .bunkBed, .crib, .table, .toilet, .bathtub, .shower, .washer, .fridge, .worktop:
+        case .sofa, .bed, .bunkBed, .crib, .table, .toilet, .bathtub, .shower, .washer, .fridge, .worktop,
+            .stairs:
             true
         case .cabinet: item.size.y > 0.8
         default: false

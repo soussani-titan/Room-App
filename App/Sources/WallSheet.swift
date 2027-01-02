@@ -8,12 +8,14 @@ import SwiftUI
 struct WallSheet: View {
     let floor: Floor
     let room: Room
+    let surfaces: [RoomSurfaces]
     @State var index: Int
     @State private var showsFinished = false
     @Environment(\.dismiss) private var dismiss
 
     /// - Parameter wall: the one to start with.
-    init(floor: Floor, room: Room, wall: Wall.ID? = nil) {
+    init(floor: Floor, room: Room, wall: Wall.ID? = nil, surfaces: [RoomSurfaces] = []) {
+        self.surfaces = surfaces
         self.floor = floor
         self.room = room
         let start = floor.sides(of: room).firstIndex { side in side.edges.contains { $0.wall == wall } }
@@ -29,9 +31,11 @@ struct WallSheet: View {
         NavigationStack {
             Group {
                 if sides.indices.contains(index) {
-                    WallCanvas(edge: sides[index].edges[0], floor: floor, finished: showsFinished)
-                        .padding(.horizontal, 8)
-                        .safeAreaInset(edge: .bottom) { controls(sides) }
+                    WallCanvas(
+                        edge: sides[index].edges[0], floor: floor, finished: showsFinished, surfaces: surfaces
+                    )
+                    .padding(.horizontal, 8)
+                    .safeAreaInset(edge: .bottom) { controls(sides) }
                 } else {
                     ContentUnavailableView("No Walls", systemImage: "square.dashed")
                 }

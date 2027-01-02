@@ -12,6 +12,8 @@ public struct PlanCanvas: View {
         public var finished = false
         public var showsDimensions = true
         public var showsFurniture = true
+        /// Sockets, switches, lights and pipes.
+        public var showsConnections = true
         public init() {}
     }
 
@@ -25,8 +27,11 @@ public struct PlanCanvas: View {
     @Binding private var itemEditor: ItemEditor
     private let onEditItems: ([PlacedItem]) -> Void
     private let findings: [Finding]
+    private let surfaces: [RoomSurfaces]
+    private let wells: [StairWell]
 
     @Environment(\.units) private var units
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     @State private var viewport = PlanViewport()
     @State private var isDragging = false
     @State private var itemDrag: ItemDrag?
@@ -40,6 +45,8 @@ public struct PlanCanvas: View {
 
     /// How far off a finger may be, in points.
     private static let reach = 22.0
+    /// The symbols of sockets and pipes stand close together.
+    private static let symbolReach = 14.0
 
     /// - Parameter underlay: the floor below, shown faintly.
     /// - Parameter margins: space taken by controls. The plan is centred in the rest.
@@ -49,8 +56,8 @@ public struct PlanCanvas: View {
     public init(
         floor: Floor, editor: Binding<PlanEditor>, options: Options, underlay: Floor? = nil,
         margins: EdgeInsets, onEdit: @escaping (Floor) -> Void, items: [PlacedItem],
-        itemEditor: Binding<ItemEditor>, findings: [Finding] = [],
-        onEditItems: @escaping ([PlacedItem]) -> Void
+        itemEditor: Binding<ItemEditor>, findings: [Finding] = [], surfaces: [RoomSurfaces] = [],
+        wells: [StairWell] = [], onEditItems: @escaping ([PlacedItem]) -> Void
     ) {
         self.floor = floor
         _editor = editor
@@ -58,18 +65,28 @@ public struct PlanCanvas: View {
         self.underlay = underlay
         self.margins = margins
         self.onEdit = onEdit
-        self.items = options.showsFurniture ? items.filter { $0.floor == floor.id && !$0.isHidden } : []
+        self.items = items.filter { item in
+            item.floor == floor.id && !item.isHidden
+                && (item.isConnection ? options.showsConnections : options.showsFurniture)
+        }
         _itemEditor = itemEditor
         self.onEditItems = onEditItems
         self.findings = findings
+        self.surfaces = surfaces
+        self.wells = wells
     }
 
-    private var planOptions: FloorPlan.Options {
+    private func planOptions(_ shown: Floor) -> FloorPlan.Options {
         var result = FloorPlan.Options(
             scale: viewport.scale, units: units, finished: options.finished,
             showsDimensions: options.showsDimensions)
         result.underlay = underlay
         result.items = itemEditor.shown(items)
+        // Where there is furniture, there is a design, with its ceilings.
+        if options.showsFurniture {
+            result.lowered = shown.loweredShapes(surfaces)
+            result.wells = wells
+        }
         return result
     }
 
@@ -78,7 +95,7 @@ public struct PlanCanvas: View {
     public var body: some View {
         GeometryReader { geometry in
             let shown = editor.preview ?? floor
-            let plan = FloorPlan.drawing(of: shown, planOptions)
+            let plan = FloorPlan.drawing(of: shown, planOptions(shown))
             let marks = editor.marks(in: shown, units: units)
             let itemMarks = itemEditor.marks(for: items, in: shown, scale: viewport.scale, units: units)
             let places = findings.drawing(on: shown.id)
@@ -117,7 +134,7 @@ public struct PlanCanvas: View {
                     selection: editor.selection, items: itemEditor.selection, bottom: margins.bottom)
             ) {
                 if !isDragging, itemDrag == nil, let point = selectedPoint {
-                    withAnimation { viewport.reveal(point, margins: edges) }
+                    withAnimation(isCalm ? nil : .default) { viewport.reveal(point, margins: edges) }
                 }
             }
             .sensoryFeedback(.alignment, trigger: editor.snaps + itemEditor.snaps)
@@ -196,11 +213,24 @@ public struct PlanCanvas: View {
 
     /// Furniture wins inside its outline. Just beside it, a wall is more likely what was meant.
     private func touchedItem(at point: PlanPoint) -> PlacedItem? {
+        if let item = symbols(of: items).item(at: point, reach: Self.symbolReach / viewport.scale) {
+            return item
+        }
+        let pipes = items.first { item in
+            item.connection == .floorHeating && item.contains(point)
+                && !item.contains(point, margin: -2 * reach)
+        }
+        let items = items.furniture
         if let item = items.item(at: point, on: floor.id) { return item }
         switch PlanHit.find(at: point, in: floor, reach: reach) {
         case .wall, .opening: return nil
-        case .room, nil: return items.item(at: point, on: floor.id, reach: reach)
+        // In the middle of the room, a tap means the room, and not the heating under it.
+        case .room, nil: return items.item(at: point, on: floor.id, reach: reach) ?? pipes
         }
+    }
+
+    private func symbols(of items: [PlacedItem]) -> ConnectionPlan {
+        ConnectionPlan(items, scale: viewport.scale)
     }
 
     private func beginItemDrag(at point: PlanPoint) -> ItemDrag? {
@@ -215,7 +245,10 @@ public struct PlanCanvas: View {
             return itemEditor.beginTurn(towards: angle, in: floor, items) ? .turn(around: middle) : nil
         }
         let own = items.filter { itemEditor.selection.contains($0.id) }
-        guard let item = own.item(at: point, on: floor.id, reach: reach) else { return nil }
+        // Symbols have their places among all of them.
+        let symbol = symbols(of: items).item(at: point, reach: reach)
+        let touched = symbol.flatMap { own.contains($0) ? $0 : nil }
+        guard let item = touched ?? own.item(at: point, on: floor.id, reach: reach) else { return nil }
         return itemEditor.beginMove(item.id, at: point, in: floor, items) ? .move : nil
     }
 
@@ -289,7 +322,17 @@ public struct PlanCanvas: View {
                         at: wall.start + wall.direction * opening.center)
                 }
             }
-            ForEach(itemEditor.shown(items)) { item in
+            ForEach(symbols(of: itemEditor.shown(items)).symbols, id: \.item.id) { symbol in
+                let item = symbol.item
+                element(
+                    "\(item.name), \(units.smallLength(item.middleHeight)) above the floor",
+                    isSelected: itemEditor.selection.contains(item.id), at: symbol.center
+                ) {
+                    editor.select(nil)
+                    itemEditor.tap(item.id, in: items)
+                }
+            }
+            ForEach(itemEditor.shown(items).furniture) { item in
                 element(
                     "\(item.name), \(units.length(item.size.x)) by \(units.length(item.size.z))",
                     isSelected: itemEditor.selection.contains(item.id), at: item.position

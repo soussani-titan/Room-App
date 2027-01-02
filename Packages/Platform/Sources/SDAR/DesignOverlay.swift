@@ -11,6 +11,10 @@ public enum RealityLook: String, CaseIterable, Identifiable, Sendable {
     case finished
     /// Only the edges of the bare rooms, to see how well they fit the real ones.
     case edges
+    /// Only what walls, floors and ceilings are covered with, over the real ones.
+    case colors
+    /// Only photos of the walls, where they were taken.
+    case photos
 
     public var id: Self { self }
 }
@@ -20,15 +24,22 @@ public enum RealityLook: String, CaseIterable, Identifiable, Sendable {
 final class DesignOverlay {
     let root = Entity()
     private let home = HomeRenderer(.overReality)
+    private let colors = HomeRenderer(.colorsOverReality)
+    let photos = PhotoOverlay()
     private let bareWalls = Entity()
     private let edges = ModelEntity()
     private var floor: Floor?
+    private var surfaces: [RoomSurfaces] = []
     private let hidesOtherRooms: Bool
     private var placement: HomePlacement?
 
     init(hidesOtherRooms: Bool) {
         self.hidesOtherRooms = hidesOtherRooms
         root.addChild(home.root)
+        root.addChild(colors.root)
+        // Some of the real light and shadow stays visible.
+        colors.root.components.set(OpacityComponent(opacity: 0.9))
+        root.addChild(photos.root)
         root.addChild(bareWalls)
         root.addChild(edges)
         root.isEnabled = false
@@ -36,12 +47,18 @@ final class DesignOverlay {
 
     func show(
         _ floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces], _ look: RealityLook,
-        selection: Set<PlacedItem.ID>
+        selection: Set<PlacedItem.ID>, framed: RoomSurface? = nil
     ) {
+        self.surfaces = surfaces
         home.show(Building(floors: [floor]), items, surfaces: surfaces, selection: selection)
         home.showsShell = look == .finished
-        home.showsFurniture = look != .edges
-        bareWalls.isEnabled = hidesOtherRooms && look == .furniture
+        home.showsFurniture = look == .furniture || look == .finished
+        colors.root.isEnabled = look == .colors
+        if look == .colors {
+            colors.show(Building(floors: [floor]), [], surfaces: surfaces, framed: framed)
+        }
+        photos.root.isEnabled = look == .photos
+        bareWalls.isEnabled = hidesOtherRooms && look != .finished && look != .edges
         edges.isEnabled = look == .edges
         guard floor != self.floor else { return }
         self.floor = floor
@@ -73,6 +90,13 @@ final class DesignOverlay {
             root.stopAllAnimations()
             root.transform = transform
         }
+    }
+
+    /// The wall, floor or ceiling along a line of sight, whether or not there is anything on it.
+    func surface(along ray: Ray) -> RoomSurface? {
+        guard let floor else { return nil }
+        let building = Building(floors: [floor])
+        return HomeScene.surface(along: ray, HomeScene.parts(for: building, surfaces: surfaces), in: building)
     }
 
     func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? { home.item(along: ray) }

@@ -125,19 +125,23 @@ public struct RoomSurfaces: Codable, Sendable, Equatable, Identifiable {
     public var accents: [Accent]
     public var floor: Covering?
     public var ceiling: Covering?
+    public var lowered: LoweredCeiling?
 
     public init(
         id: Room.ID, walls: WallCovering = .init(), accents: [Accent] = [], floor: Covering? = nil,
-        ceiling: Covering? = nil
+        ceiling: Covering? = nil, lowered: LoweredCeiling? = nil
     ) {
         self.id = id
         self.walls = walls
         self.accents = accents
         self.floor = floor
         self.ceiling = ceiling
+        self.lowered = lowered
     }
 
-    public var isPlain: Bool { walls.isPlain && accents.isEmpty && floor == nil && ceiling == nil }
+    public var isPlain: Bool {
+        walls.isPlain && accents.isEmpty && floor == nil && ceiling == nil && lowered == nil
+    }
 
     public func covering(of edge: Room.Edge) -> WallCovering {
         accents.first { $0.edge == edge }?.covering ?? walls

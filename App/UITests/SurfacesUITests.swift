@@ -42,11 +42,21 @@ final class SurfacesUITests: XCTestCase {
         app.segmentedControls.buttons["Ceiling"].tap()
         sleep(3)
         capture("surfaces-ceiling")
+        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Lowered Part'")).firstMatch.tap()
+        app.buttons["Along the Walls"].tap()
+        sleep(3)
+        capture("surfaces-lowered")
         XCTAssertTrue(app.navigationBars["Walls and Floors"].buttons["Undo"].isEnabled)
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         walkThrough(app)
         capture("surfaces-walk")
+        // The strip comes on with the lamps.
+        app.buttons["Light"].tap()
+        app.buttons["Lamps On"].tap()
+        app.buttons["Light"].tap()
+        sleep(30)
+        capture("surfaces-strip")
     }
 
     /// Along the row of swatches.

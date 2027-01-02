@@ -36,7 +36,9 @@ public struct ItemSnapper: Sendable {
 
     public init(_ surroundings: Surroundings) {
         around = surroundings
-        rooms = surroundings.items.reduce(into: [:]) { $0[$1.id] = surroundings.room(at: $1.position)?.id }
+        rooms = (surroundings.items + surroundings.connections).reduce(into: [:]) {
+            $0[$1.id] = surroundings.room(at: $1.position)?.id
+        }
     }
 
     /// - Parameters:
@@ -131,7 +133,8 @@ public struct ItemSnapper: Sendable {
         let faces = around.faces(of: room)
         var pulls = faces.flatMap { self.pulls(of: $0, on: item, reach) }
         pulls += middles(of: faces, item, reach)
-        for other in around.items where rooms[other.id] == room {
+        let others = around.items + (item.isConnection ? around.connections : [])
+        for other in others where rooms[other.id] == room {
             // Only what is turned the same way has edges to line up with.
             guard abs(sin(2 * (other.angle - item.angle))) < 0.03 else { continue }
             for direction in [other.along, other.front] {
@@ -206,7 +209,7 @@ public struct ItemSnapper: Sendable {
             item.heights.lowerBound < other.heights.upperBound - 0.01
             && other.heights.lowerBound < item.heights.upperBound - 0.01
         let isSolid = ![item, other].contains {
-            $0.catalogItem?.isRug == true || $0.catalogItem?.isBuiltIn == true
+            $0.catalogItem?.isRug == true || $0.catalogItem?.isBuiltIn == true || $0.isConnection
         }
         if meets, isSolid, between < -0.01 {
             let distance = abs(offset) - own - its

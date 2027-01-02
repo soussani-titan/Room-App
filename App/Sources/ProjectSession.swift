@@ -41,6 +41,24 @@ final class ProjectSession {
     }
 
     var scan: ScanStore { store.scan(of: project.id) }
+    var photos: SitePhotoStore { store.photos(of: project.id) }
+
+    func updatePhoto(_ photo: SitePhoto) {
+        do { try photos.update(photo) } catch { report(error, "This note could not be saved.") }
+    }
+
+    func deletePhoto(_ id: SitePhoto.ID) -> Bool {
+        do { try photos.delete(id) } catch {
+            report(error, "This photo could not be deleted.")
+            return false
+        }
+        return true
+    }
+
+    private func report(_ error: any Error, _ text: String) {
+        Log.error(.storage, "\(text) \(error)")
+        notice = .init(text: text, isWarning: true)
+    }
 
     /// Takes over a scanned home. The scan counts as finished only once the home is saved.
     /// - Parameter addsFurniture: false leaves out what the scan found, apart from rooms.
@@ -135,8 +153,9 @@ final class ProjectSession {
     func apply(_ edits: [Edit]) { change { edits.forEach(record) } }
 
     private func change(_ make: () -> Void) {
-        let before = project.content
+        let (before, old) = (project.content, project)
         make()
+        if let follow = project.lampsFollowing(old) { record(follow) }
         guard project.content != before else { return }
         undoStack.append(before)
         if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
@@ -215,6 +234,12 @@ final class ProjectSession {
 
     func items(_ ids: Set<PlacedItem.ID>) -> [PlacedItem] { project.items.filter { ids.contains($0.id) } }
 
+    /// Stairs of a design, and the openings they need. Nil for the design that is shown.
+    func wells(_ design: Design.ID? = nil) -> [StairWell] {
+        StairWell.all(
+            in: project.building, design.flatMap { project.design($0) }?.items ?? project.items)
+    }
+
     func change(_ items: [PlacedItem]) { apply(.changeItems(items, removed: [])) }
 
     func delete(_ items: [PlacedItem]) {
@@ -226,14 +251,15 @@ final class ProjectSession {
     /// Adds an item at a good free spot.
     func add(_ item: CatalogItem, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem? {
         guard let floor = floor(floorID) else { return nil }
-        let spots = ItemSpots(floor, project.items)
+        let spots = ItemSpots(floor, project.items, wells: wells())
         guard let room = floor.rooms.first(where: { $0.id == room }) ?? spots.room(for: item) else {
             return nil
         }
         let fitted = BuiltIn(catalogID: item.id).flatMap {
             BuiltInDraft($0, floor, room, among: project.items.filter { $0.floor == floorID })?.item
         }
-        let placed = fitted ?? spots.place(item, in: room)
+        let heating = item.connection == .floorHeating ? FloorHeating.fitted(item, in: room, of: floor) : nil
+        let placed = fitted ?? heating ?? spots.place(item, in: room)
         apply(.changeItems([placed], removed: []))
         return placed
     }

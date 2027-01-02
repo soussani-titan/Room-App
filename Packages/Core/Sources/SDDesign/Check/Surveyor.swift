@@ -9,6 +9,8 @@ struct Surveyor {
         let item: PlacedItem
         let solids: [Solid]
         let room: Room.ID?
+        /// Not the thing itself but the opening that stairs from below need in this floor.
+        var isOpening = false
     }
 
     struct Side {
@@ -19,6 +21,9 @@ struct Surveyor {
 
     let floor: Floor
     let around: Surroundings
+    let lowered: [LoweredShape]
+    /// Stairs that come up to this floor.
+    let arriving: [StairWell]
     /// Everything but rugs and curtains.
     let bodies: [Body]
     /// Solid stretches of wall, without doors and passages.
@@ -26,13 +31,18 @@ struct Surveyor {
     /// The same with doors closed.
     let closedWalls: [Side]
 
-    init(_ floor: Floor, _ items: [PlacedItem]) {
+    init(
+        _ floor: Floor, _ items: [PlacedItem], _ lowered: [LoweredShape] = [], wells: [StairWell] = []
+    ) {
         self.floor = floor
+        self.lowered = lowered
         let around = Surroundings(floor, items)
         self.around = around
-        bodies = around.items.filter { !$0.isSoft }.map {
-            Body(item: $0, solids: $0.solids, room: around.room(at: $0.position)?.id)
-        }
+        arriving = wells.filter { $0.above == floor.id }
+        bodies =
+            around.items.filter { !$0.isSoft }.map {
+                Body(item: $0, solids: $0.solids, room: around.room(at: $0.position)?.id)
+            } + arriving.map { Self.opening(of: $0, around) }
         closedWalls = around.faces.map {
             Side(
                 room: $0.room, from: $0.point(at: $0.range.lowerBound), to: $0.point(at: $0.range.upperBound))
@@ -43,6 +53,12 @@ struct Surveyor {
                 Side(room: face.room, from: face.point(at: $0.lowerBound), to: face.point(at: $0.upperBound))
             }
         }
+    }
+
+    static func opening(of well: StairWell, _ around: Surroundings) -> Body {
+        Body(
+            item: well.item, solids: well.holes.map { Solid(polygon: $0, heights: 0...1) },
+            room: around.room(at: well.exit + well.exitDirection * 0.3)?.id, isOpening: true)
     }
 
     func bodies(in room: Room.ID) -> [Body] { bodies.filter { $0.room == room } }

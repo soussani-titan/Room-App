@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SDCapture
+import SDCatalog
 import SDCore
 import SDDesign
 import SDDiagnostics
@@ -32,7 +33,38 @@ final class AppModel {
         }
         Log.info(.app, "Launched \(DeviceEnvironment.appVersion) \(DeviceEnvironment.commit)")
         perform("Old deleted projects could not be cleared.") { try $0.purgeExpired() }
+        if let store { Task.detached { Catalog.register(store.pieces.list()) } }
     }
+
+    // MARK: Own 3D models
+
+    func addPiece(_ piece: OwnPiece) -> Bool {
+        guard let store else { return false }
+        do {
+            try store.pieces.add(piece)
+            Catalog.register([piece])
+            Log.info(.storage, "3D model added")
+            return true
+        } catch {
+            report(error, "The 3D model could not be saved.")
+            return false
+        }
+    }
+
+    /// Homes that have it keep it.
+    func deletePiece(_ id: OwnPiece.ID) -> Bool {
+        guard let store else { return false }
+        do {
+            try store.pieces.delete(id)
+            return true
+        } catch {
+            report(error, "The 3D model could not be deleted.")
+            return false
+        }
+    }
+
+    /// Those to choose from, newest first.
+    func ownPieces() -> [OwnPiece] { store?.pieces.list() ?? [] }
 
     /// Runs a storage change, then reloads. Returns false and tells the user if it fails.
     @discardableResult
@@ -105,8 +137,11 @@ final class AppModel {
 
     func session(for id: Project.ID) -> ProjectSession? {
         guard let store else { return nil }
+        // The home may come from another phone.
+        Catalog.register(store.pieces(of: id).list())
         do {
-            return ProjectSession(project: try store.load(id), store: store)
+            return ProjectSession(
+                project: try Log.measure(.storage, "Opening a project") { try store.load(id) }, store: store)
         } catch {
             report(error, "The project could not be opened.")
             return nil
@@ -115,6 +150,18 @@ final class AppModel {
 
     // MARK: Backup
 
+    /// Whether the library suggests a backup.
+    var wantsBackup: Bool { reminder.isDue(projects) }
+
+    private var reminder = BackupReminder(
+        lastBackup: UserDefaults.standard.object(forKey: "lastBackup") as? Date,
+        lastDismissed: UserDefaults.standard.object(forKey: "backupDismissed") as? Date)
+
+    func dismissBackup() {
+        reminder.lastDismissed = .now
+        UserDefaults.standard.set(Date.now, forKey: "backupDismissed")
+    }
+
     func makeBackup() async -> URL? {
         guard let store else { return nil }
         let date = Date.now.formatted(.iso8601.year().month().day())
@@ -122,6 +169,8 @@ final class AppModel {
         do {
             try await Self.write(Backup(store: store), to: url)
             Log.info(.storage, "Backup created")
+            reminder.lastBackup = .now
+            UserDefaults.standard.set(Date.now, forKey: "lastBackup")
             return url
         } catch {
             report(error, "The backup could not be created.")

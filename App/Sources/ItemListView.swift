@@ -4,12 +4,14 @@ import SDDesign
 import SDUIKit
 import SwiftUI
 
-/// All furniture, room by room. The place to find what is hidden.
+/// All furniture, or all sockets and pipes, room by room. The place to find what is hidden.
 struct ItemListView: View {
     let session: ProjectSession
     let onSelect: (PlacedItem) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
+
+    @State private var showsConnections = false
 
     private struct Group: Identifiable {
         let id: UUID
@@ -19,7 +21,9 @@ struct ItemListView: View {
 
     private var groups: [Group] {
         session.project.building.floors.flatMap { floor -> [Group] in
-            let own = session.project.items.filter { $0.floor == floor.id }
+            let own = session.project.items.filter {
+                $0.floor == floor.id && $0.isConnection == showsConnections
+            }
             var groups = floor.rooms.map { Group(id: $0.id, title: $0.name, items: []) }
             var others = Group(id: floor.id, title: String(localized: "Elsewhere, \(floor.name)"), items: [])
             for item in own {
@@ -38,11 +42,22 @@ struct ItemListView: View {
     var body: some View {
         NavigationStack {
             let groups = groups
-            List(groups) { group in
-                Section(group.title) { ForEach(group.items) { row($0) } }
+            List {
+                if !session.project.items.connections.isEmpty {
+                    Picker("Show", selection: $showsConnections) {
+                        Text("Furniture").tag(false)
+                        Text("Sockets & Pipes").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                ForEach(groups) { group in
+                    Section(group.title) { ForEach(group.items) { row($0) } }
+                }
             }
             .overlay {
-                if groups.isEmpty {
+                if groups.isEmpty, !showsConnections {
                     ContentUnavailableView(
                         "No Furniture Yet", systemImage: "sofa",
                         description: Text("Add something from the catalog."))
@@ -61,7 +76,11 @@ struct ItemListView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.name)
-                    Text(units.size(item.size)).font(.caption).foregroundStyle(.secondary)
+                    Text(
+                        item.isConnection && item.connection != .floorHeating
+                            ? "\(units.smallLength(item.middleHeight)) above the floor"
+                            : "\(units.size(item.size))"
+                    ).font(.caption).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
