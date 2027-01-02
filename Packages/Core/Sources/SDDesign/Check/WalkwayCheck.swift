@@ -30,8 +30,8 @@ struct WalkwayCheck {
     /// Half the width that is always enough.
     private static let plenty = 0.45
 
-    /// - Parameter isRough: looks at a quarter of the places. Enough to compare many layouts, and the
-    ///   width it finds is as exact.
+    /// - Parameter isRough: looks at a quarter of the places. Enough to compare hundreds of layouts, but
+    ///   it can miss a way by a few centimetres.
     init(survey: Surveyor, room: Room, isRough: Bool = false) {
         step = isRough ? 0.08 : 0.04
         self.survey = survey

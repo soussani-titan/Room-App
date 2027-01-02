@@ -120,7 +120,8 @@ public struct ItemSpots: Sendable {
     }
 
     private func trouble(_ items: [PlacedItem], _ room: Room) -> Double {
-        DesignChecker.findings(in: room, on: around.floor, items).reduce(0) { sum, finding in
+        DesignChecker.findings(in: room, on: around.floor, items, isRough: isStrict).reduce(0) {
+            sum, finding in
             switch finding.severity {
             case .problem: sum + 1
             case .tight: sum + 0.2

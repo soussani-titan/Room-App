@@ -28,9 +28,10 @@ public enum DesignChecker {
     }
 
     /// Only about space to use things and to get to them, in one room.
-    /// A quick look, for comparing many places.
-    static func findings(in room: Room, on floor: Floor, _ items: [PlacedItem]) -> [Finding] {
-        use(of: room, Surveyor(floor, items), true)
+    static func findings(
+        in room: Room, on floor: Floor, _ items: [PlacedItem], isRough: Bool = false
+    ) -> [Finding] {
+        use(of: room, Surveyor(floor, items), isRough)
     }
 
     private static func use(of room: Room, _ survey: Surveyor, _ isRough: Bool) -> [Finding] {
