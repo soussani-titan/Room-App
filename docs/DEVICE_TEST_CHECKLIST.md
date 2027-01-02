@@ -1,6 +1,13 @@
-# Device checklist: 0.6.3
+# Device checklist: 0.6.4
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.4: colors in AR (5 minutes)
+
+1. In AR, tap the brush, then a real wall. Choose a strong color. Does it stop at the corners, windows and doors?
+2. Does a real cabinet or sofa stay in front of the color? Where does the color show through? Send a screenshot.
+3. Try tiles on the floor. Do they stay still while you walk?
+4. Menu > **Before and After**. Move the line. Do the edges of the room fit together on both sides of it? Does the picture get slower?
 
 ## New in 0.6.3: video tour (5 minutes)
 

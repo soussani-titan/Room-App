@@ -48,6 +48,8 @@ public final class ARController {
     public var hidesBehindRealThings = true { didSet { updateHiding() } }
     /// The camera picture without RealityKit, for when that is black. Found out by itself, too.
     public var usesSimplePicture = false { didSet { driver.setSimplePicture(usesSimplePicture) } }
+    /// How much of the picture, from the left, shows the home as it is. Nil for none.
+    public var before: Double? { didSet { driver.setBefore(before) } }
     /// Finished walls and floors are where the real ones are. If those hid what is behind them, they
     /// would show through in patches. People still do.
     @ObservationIgnored var showsFinish = false {

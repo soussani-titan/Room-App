@@ -73,6 +73,11 @@ public struct MeshData: Sendable, Equatable {
         indices += other.indices.map { base + $0 }
     }
 
+    /// Moves every face forward, out of the surface it lies on.
+    mutating func lift(by distance: Float) {
+        for index in positions.indices { positions[index] += normals[index] * distance }
+    }
+
     mutating func clamp(_ low: SIMD3<Float>, _ high: SIMD3<Float>) {
         for index in positions.indices {
             positions[index] = pointwiseMin(pointwiseMax(positions[index], low), high)

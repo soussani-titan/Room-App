@@ -14,6 +14,8 @@
         let showsPhoto = false
 
         private let arView = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        /// There is no camera picture to show.
+        private let cover = UIView()
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
         private let camera = PerspectiveCamera()
         private let home = Entity()
@@ -48,6 +50,10 @@
             meshes = HomeOverlay.bareWalls(of: floor) + HomeOverlay.bareFloors(of: floor)
             buildRoom()
             aim()
+            cover.backgroundColor = .darkGray
+            cover.isHidden = true
+            cover.isUserInteractionEnabled = false
+            arView.addSubview(cover)
         }
 
         private func buildRoom() {
@@ -90,6 +96,12 @@
 
         /// The real home is no photo here, so it can only hide things or be gone.
         func setSimplePicture(_ isOn: Bool) {}
+
+        func setBefore(_ share: Double?) {
+            cover.isHidden = share == nil
+            cover.frame = CGRect(
+                x: 0, y: 0, width: arView.bounds.width * (share ?? 0), height: arView.bounds.height)
+        }
 
         func setHidesBehindRealThings(_ isOn: Bool) { home.isEnabled = isOn }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.4
+
+Try colors on your real walls.
+
+- **Walls and Floors** in AR, the brush beside **Add Furniture**: tap a real wall, the floor or the ceiling and choose paint, wallpaper, tiles or wood. Some of the real light and shadow stays visible. Your furniture stays in front when **Hide Behind Real Things** is on.
+- **Before and After**, in the menu of AR: move a line across the picture. On the left is your home as it is, on the right as it will be.
+
 ## 0.6.3
 
 A video of your home.

@@ -11,13 +11,16 @@ public struct ARDesignView: View {
     private let items: [PlacedItem]
     private let surfaces: [RoomSurfaces]
     private let look: RealityLook
+    private let framed: RoomSurface?
+    private let onSurface: (RoomSurface) -> Void
     @Binding private var editor: ItemEditor
     private let onEdit: ([PlacedItem]) -> Void
     @State private var touches = ItemTouches()
 
+    /// - Parameter onSurface: called with the wall, floor or ceiling that was tapped while only colours show.
     public init(
         controller: ARController, floor: Floor, items: [PlacedItem], surfaces: [RoomSurfaces],
-        look: RealityLook,
+        look: RealityLook, framed: RoomSurface? = nil, onSurface: @escaping (RoomSurface) -> Void = { _ in },
         editor: Binding<ItemEditor>, onEdit: @escaping ([PlacedItem]) -> Void
     ) {
         self.controller = controller
@@ -25,18 +28,25 @@ public struct ARDesignView: View {
         self.items = items
         self.surfaces = surfaces
         self.look = look
+        self.framed = framed
+        self.onSurface = onSurface
         _editor = editor
         self.onEdit = onEdit
     }
 
     private var canEdit: Bool {
         controller.guide.phase == .placed && !controller.isMeasuring && look != .edges
+            && look != .colors
     }
 
     public var body: some View {
         CameraPicture(view: controller.driver.view)
             .gesture(
                 SpatialTapGesture().onEnded { tap in
+                    if look == .colors, controller.guide.phase == .placed {
+                        controller.ray(at: tap.location).flatMap(controller.overlay.surface).map(onSurface)
+                        return
+                    }
                     guard canEdit else { return }
                     editor.tap(
                         controller.ray(at: tap.location).flatMap(controller.overlay.item)?.place.id, in: items
@@ -60,7 +70,7 @@ public struct ARDesignView: View {
             .onChange(of: content, initial: true) {
                 controller.showsFinish = look == .finished
                 controller.overlay.show(
-                    floor, editor.shown(items), surfaces, look, selection: editor.selection)
+                    floor, editor.shown(items), surfaces, look, selection: editor.selection, framed: framed)
             }
             .sensoryFeedback(.alignment, trigger: editor.snaps)
             .sensoryFeedback(.selection, trigger: editor.selection)
@@ -75,12 +85,13 @@ public struct ARDesignView: View {
         let surfaces: [RoomSurfaces]
         let selection: Set<PlacedItem.ID>
         let look: RealityLook
+        let framed: RoomSurface?
     }
 
     private var content: Content {
         Content(
             floor: floor, items: editor.shown(items), surfaces: surfaces, selection: editor.selection,
-            look: look)
+            look: look, framed: framed)
     }
 
     private func save(_ outcome: ItemTouches.Outcome?) {

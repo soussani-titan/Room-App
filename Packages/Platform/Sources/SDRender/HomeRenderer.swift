@@ -30,6 +30,10 @@ package final class HomeRenderer {
         case fromOutside, walkingThrough
         /// The camera and the light are the real ones.
         case overReality
+        /// The same, but only what the design puts on walls, floors and ceilings.
+        case colorsOverReality
+
+        var isOverReality: Bool { self == .overReality || self == .colorsOverReality }
     }
 
     /// Hides everything but furniture.
@@ -53,7 +57,7 @@ package final class HomeRenderer {
         root.addChild(furniture.root)
         root.addChild(frame)
         root.addChild(patches)
-        guard style != .overReality else { return }
+        guard !style.isOverReality else { return }
         camera.camera.fieldOfViewInDegrees = Float(
             style == .fromOutside ? OrbitCamera.fieldOfViewDegrees : Walker.fieldOfViewDegrees)
         camera.camera.near = 0.05
@@ -125,7 +129,9 @@ package final class HomeRenderer {
             self.framed = framed
             // A new entity each time. A model given to one that is in the scene already stayed invisible.
             frame.children.removeAll()
-            if let model = Self.frame(framed, in: building) { frame.addChild(model) }
+            if let model = Self.frame(framed, in: building, isOnTop: style == .colorsOverReality) {
+                frame.addChild(model)
+            }
         }
         let wells = StairWell.all(in: building, items)
         guard building != self.building || surfaces != self.surfaces || wells != self.wells else { return }
@@ -133,7 +139,8 @@ package final class HomeRenderer {
         self.surfaces = surfaces
         self.wells = wells
         ground.position.y = Float(min(building.floors.map(\.elevation).min() ?? 0, 0)) - 0.03
-        let parts = HomeScene.parts(for: building, surfaces: surfaces, wells: wells, isLitByRoom: rig != nil)
+        var parts = HomeScene.parts(for: building, surfaces: surfaces, wells: wells, isLitByRoom: rig != nil)
+        if style == .colorsOverReality { parts = HomeOverlay.colors(parts) }
         let current = Set(parts.map(\.id))
         for (id, item) in shown where !current.contains(id) {
             item.entity.removeFromParent()
@@ -184,14 +191,18 @@ package final class HomeRenderer {
         }
     }
 
-    private static func frame(_ surface: RoomSurface?, in building: Building) -> ModelEntity? {
+    private static func frame(
+        _ surface: RoomSurface?, in building: Building, isOnTop: Bool
+    ) -> ModelEntity? {
         guard let surface,
             let floor = building.floors.first(where: { $0.rooms.contains { $0.id == surface.room } }),
             let room = floor.rooms.first(where: { $0.id == surface.room }),
             let mesh = try? resource(HomeOverlay.frame(surface.place, of: room, in: floor), name: "frame")
         else { return nil }
-        return ModelEntity(
-            mesh: mesh, materials: [UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)])
+        var material = UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)
+        // What the wall will look like lies a little in front of it.
+        material.readsDepth = !isOnTop
+        return ModelEntity(mesh: mesh, materials: [material])
     }
 
     func look(from orbit: OrbitCamera, visibleFloor: Floor.ID?) {

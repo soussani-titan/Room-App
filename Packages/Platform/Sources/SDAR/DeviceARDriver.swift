@@ -20,6 +20,9 @@
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
         private let feed = CameraFeed()
         private let feedInput: CameraFeed.Input
+        /// In front of RealityKit's picture, cut off where the design begins.
+        private let before = CameraFeed()
+        private let beforeInput: CameraFeed.Input
         private var usesMap = false
         /// When to compare the screen with the camera, as the time of a frame.
         private var nextCheck: TimeInterval?
@@ -30,13 +33,14 @@
         private var frameEvents: (any Cancellable)?
 
         override init() {
-            feedInput = feed.input
+            (feedInput, beforeInput) = (feed.input, before.input)
             super.init()
-            for part in [feed, arView] as [UIView] {
+            for part in [feed, arView, before] as [UIView] {
                 part.frame = view.bounds
                 part.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 view.addSubview(part)
             }
+            before.isUserInteractionEnabled = false
             arView.environment.background = .cameraFeed()
             arView.scene.addAnchor(world)
             arView.session.delegate = self
@@ -132,6 +136,11 @@
         func setSimplePicture(_ isOn: Bool) {
             guard feed.isOn != isOn else { return }
             usePicture(own: isOn)
+        }
+
+        func setBefore(_ share: Double?) {
+            before.isOn = share != nil
+            before.share = share ?? 1
         }
 
         private func usePicture(own isOwn: Bool) {
@@ -355,6 +364,7 @@
 
         nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
             feedInput.show(frame.capturedImage, at: frame.timestamp)
+            beforeInput.show(frame.capturedImage, at: frame.timestamp)
         }
 
         nonisolated func session(_ session: ARSession, didFailWithError error: any Error) {

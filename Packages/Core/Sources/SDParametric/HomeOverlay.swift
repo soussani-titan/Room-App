@@ -63,6 +63,27 @@ public enum HomeOverlay {
         }
     }
 
+    /// What a design puts on walls, floors and ceilings, a little in front of the real ones. LiDAR sees
+    /// those only roughly, so colours in the same place would show through in patches.
+    public static func colors(_ parts: [ScenePart]) -> [ScenePart] {
+        parts.compactMap { part in
+            guard part.covering != nil else { return nil }
+            let gap: Float =
+                switch part.role {
+                case .interiorWall, .ceiling: 0.03
+                case .floor: 0.01
+                default: 0
+                }
+            guard gap > 0 else { return nil }
+            var mesh = part.mesh
+            mesh.lift(by: gap)
+            return ScenePart(
+                id: part.id, floor: part.floor, role: part.role, mesh: mesh, outward: part.outward,
+                covering: part.covering, owner: part.owner, wall: part.wall, room: part.room,
+                litIn: part.litIn)
+        }
+    }
+
     /// Lines along every edge of the bare rooms, to compare with the real ones.
     public static func edges(of floor: Floor, thickness: Double = 0.008) -> MeshData {
         var mesh = MeshData()
