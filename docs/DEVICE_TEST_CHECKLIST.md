@@ -44,6 +44,8 @@ A home on one floor can't have any. Use the demo **Two-Floor House**.
 - [ ] Open AR. Is the camera picture there? If it is black at first, how many seconds does it take to appear?
 - [ ] If it stays black: **...**, **Fix Black Camera Picture**. Does that help? Does furniture still sit in the right place, upright and with the phone on its side?
 - [ ] Do the same right after a scan, without closing the app.
+- [ ] In AR, tap **Add Furniture**, scroll through the catalog, add a sofa and drag it around the room for a minute. Is it smooth? If not: when does it stutter, while you scroll, when the sofa appears, or while you drag? Then send **Settings, Share Diagnostics**: it has the number of pictures a second.
+- [ ] Stand still and look at the sofa. Does it stay exactly where it is?
 
 ## New in 0.5.6: does it fit? (10 minutes)
 

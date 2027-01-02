@@ -75,6 +75,9 @@ public struct PlacementGuide: Sendable {
     private var guessedAt = -Double.infinity
     private var usedMap = false
     private var strangeSince: Double?
+    /// Where the home belongs by what was seen so far. What is shown follows once that is off enough
+    /// to be seen: a home that creeps all the time looks like trembling furniture.
+    private var drift: HomePlacement?
 
     private static let secondsBetweenGuesses = 1.5
     /// How long to look before asking.
@@ -145,6 +148,7 @@ public struct PlacementGuide: Sendable {
 
     private mutating func place(_ placement: HomePlacement) {
         self.placement = placement
+        drift = placement
         phase = .placed
         strangeSince = nil
         marks = []
@@ -246,7 +250,7 @@ public struct PlacementGuide: Sendable {
 
     /// Corrects drift a little at a time, so nothing jumps.
     private mutating func follow(_ sight: Sight) {
-        guard var placement else { return }
+        guard var placement = drift ?? placement else { return }
         if let ground {
             let target = ground - floor.elevation
             let way = target - placement.ground
@@ -263,7 +267,10 @@ public struct PlacementGuide: Sendable {
             misfit = nil
             watch(0, of: seen, at: sight.time)
         }
-        if phase == .placed { self.placement = placement }
+        guard phase == .placed else { return }
+        drift = placement
+        if let shown = self.placement, shown.isClose(to: placement, around: sight.camera) { return }
+        self.placement = placement
     }
 
     /// Starts looking again when the saved map put the home in the wrong place.
@@ -287,6 +294,16 @@ public struct PlacementGuide: Sendable {
         let (from, to) = (a.toPlan(here), b.toPlan(here))
         let plan = from + (to - from) * share
         return PlanFrame(origin: here - PlanFrame.turn(plan, by: angle), angle: angle)
+    }
+}
+
+extension HomePlacement {
+    /// Whether nobody would notice the difference in the room around the camera.
+    func isClose(to other: HomePlacement, around camera: SIMD3<Double>) -> Bool {
+        let here = PlanPoint(x: camera.x, y: camera.z)
+        let places = [here, here + [3, 0], here + [0, 3], here - [3, 0], here - [0, 3]]
+        return abs(ground - other.ground) < 0.008
+            && places.allSatisfy { (frame.toPlan($0) - other.frame.toPlan($0)).length < 0.015 }
     }
 }
 

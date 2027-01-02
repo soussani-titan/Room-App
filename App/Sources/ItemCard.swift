@@ -5,6 +5,11 @@ import SDRender
 import SDUIKit
 import SwiftUI
 
+extension ShapeStyle where Self == Color {
+    /// Behind text on the camera picture. Blurring live video is slow.
+    static var overCamera: Color { Color(.systemBackground).opacity(0.9) }
+}
+
 /// Details of the selected furniture, and what can be done with it.
 struct ItemCard: View {
     let session: ProjectSession
@@ -13,6 +18,7 @@ struct ItemCard: View {
     let onEdit: (Parts) -> Void
     /// Looks with the camera whether it fits in the real room. Nil where that isn't possible.
     var onCheckFit: ((PlacedItem) -> Void)?
+    var isOverCamera = false
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
@@ -67,7 +73,10 @@ struct ItemCard: View {
             }
         }
         .padding(16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26))
+        .background(
+            isOverCamera ? AnyShapeStyle(Color.overCamera) : .init(.regularMaterial),
+            in: .rect(cornerRadius: 26)
+        )
         .padding(.horizontal, 12)
         .sheet(item: $request) { LengthSheet(request: $0) }
         .sheet(item: $painting) { ItemColors(session: session, id: $0.id) }

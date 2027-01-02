@@ -61,6 +61,15 @@ struct ProjectView: View {
     /// can be empty.
     private var isCameraInFront: Bool { augmented != nil || checkedItem != nil || scan != nil }
 
+    /// Draws the catalog's pictures while there is time for it, which there isn't next to the camera.
+    private func prepareCatalog() async {
+        guard !isCameraInFront, !ProcessInfo.processInfo.arguments.contains("--reset-for-ui-tests") else {
+            return
+        }
+        try? await Task.sleep(for: .seconds(4))
+        if !Task.isCancelled { await CatalogPicture.prepareAll() }
+    }
+
     private enum Sheet: Identifiable {
         case rooms, tapeMeasures, versions, catalog, items, shopping, export, space, designs, north
         case wall(Room.ID, Wall.ID?)
@@ -117,6 +126,7 @@ struct ProjectView: View {
             if let session { ARScreen(session: session, floor: floor) }
         }
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
+        .task(id: isCameraInFront) { await prepareCatalog() }
         .onDisappear { session?.flush() }
     }
 

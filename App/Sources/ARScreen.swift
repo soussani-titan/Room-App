@@ -79,7 +79,7 @@ struct ARScreen: View {
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                    .background(.overCamera, in: .rect(cornerRadius: 20))
                     .accessibilityIdentifier("ar-status")
             }
             Spacer()
@@ -173,7 +173,9 @@ struct ARScreen: View {
             if controller.isMeasuring {
                 measuring
             } else if !editor.selection.isEmpty {
-                if !editor.isDragging { ItemCard(session: session, editor: $editor) { parts = $0 } }
+                if !editor.isDragging {
+                    ItemCard(session: session, editor: $editor, onEdit: { parts = $0 }, isOverCamera: true)
+                }
             } else {
                 VStack(spacing: 12) {
                     designs
@@ -276,7 +278,7 @@ struct ARScreen: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26))
+        .background(.overCamera, in: .rect(cornerRadius: 26))
         .padding(.horizontal, 12)
         .sensoryFeedback(.impact, trigger: marks)
         .onAppear { if pointingRoom == nil { pointingRoom = floor.rooms.first?.id } }

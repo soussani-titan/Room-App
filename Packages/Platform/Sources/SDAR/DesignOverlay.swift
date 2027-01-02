@@ -24,6 +24,7 @@ final class DesignOverlay {
     private let edges = ModelEntity()
     private var floor: Floor?
     private let hidesOtherRooms: Bool
+    private var placement: HomePlacement?
 
     init(hidesOtherRooms: Bool) {
         self.hidesOtherRooms = hidesOtherRooms
@@ -57,6 +58,8 @@ final class DesignOverlay {
     /// - Parameter smoothly: glides there, for small corrections.
     func put(_ placement: HomePlacement?, smoothly: Bool) {
         root.isEnabled = placement != nil
+        if smoothly, placement == self.placement { return }
+        self.placement = placement
         guard let placement else { return }
         let transform = Transform(
             // Plan angles turn from x to z, the other way around than RealityKit's.
