@@ -12,7 +12,7 @@ public enum ModelFile {
     /// - Parameter url: somewhere this app may read.
     public static func read(_ url: URL) throws -> RawModel {
         switch url.pathExtension.lowercased() {
-        case "glb": return try GLBReader.read(Data(contentsOf: url), average: average)
+        case "glb": return try GLBReader.read(Data(contentsOf: url), picture: picture)
         case "gltf": throw RawModel.ReadError.packed("gltf")
         case let ending:
             guard MDLAsset.canImportFileExtension(ending) else { throw RawModel.ReadError.unreadable }
@@ -24,9 +24,11 @@ public enum ModelFile {
         asset.loadTextures()
         let liesDown = abs(asset.upAxis.z) > 0.5
         var parts: [RawModel.Part] = []
+        var pictures: [ObjectIdentifier: ModelPicture] = [:]
         for case let mesh as MDLMesh in asset.childObjects(of: MDLMesh.self) {
             let place = MDLTransform.globalTransform(with: mesh, atTime: 0)
             guard let points = points(of: mesh, place, liesDown: liesDown) else { continue }
+            let places = places(of: mesh)
             let isMirrored = place.determinant < 0
             for submesh in (mesh.submeshes as? [MDLSubmesh]) ?? [] {
                 // Also cuts shapes with more corners into triangles.
@@ -42,8 +44,17 @@ public enum ModelFile {
                         triangles.swapAt(start + 1, start + 2)
                     }
                 }
-                parts.append(
-                    .init(finish: finish(of: submesh.material), points: points, triangles: triangles))
+                let part = RawModel.Part(
+                    finish: finish(of: submesh.material), points: points, triangles: triangles)
+                if let texture = texture(of: submesh.material) {
+                    let known = pictures[ObjectIdentifier(texture)] ?? picture(texture)
+                    pictures[ObjectIdentifier(texture)] = known
+                    if let known {
+                        parts += part.divided(by: known, at: places)
+                        continue
+                    }
+                }
+                parts.append(part)
             }
         }
         guard !parts.isEmpty else { throw RawModel.ReadError.empty }
@@ -67,6 +78,20 @@ public enum ModelFile {
         }
     }
 
+    /// Where each point is in the picture, from the top left. Empty when the file doesn't say it.
+    private static func places(of mesh: MDLMesh) -> [SIMD2<Float>] {
+        guard
+            let data = mesh.vertexAttributeData(
+                forAttributeNamed: MDLVertexAttributeTextureCoordinate, as: .float2)
+        else { return [] }
+        return (0..<mesh.vertexCount).map { index in
+            let start = data.dataStart.advanced(by: index * data.stride)
+            let across = start.loadUnaligned(as: Float.self)
+            // USD, OBJ and PLY count from the bottom.
+            return SIMD2(across, 1 - start.loadUnaligned(fromByteOffset: 4, as: Float.self))
+        }
+    }
+
     private static func indices(of submesh: MDLSubmesh) -> [UInt32] {
         let count = submesh.indexCount / 3 * 3
         let buffer = submesh.indexBuffer(asIndexType: .uInt32)
@@ -80,15 +105,7 @@ public enum ModelFile {
     private static func finish(of material: MDLMaterial?) -> Finish {
         guard let material else { return Finish(.plastic, 0xcccccc) }
         var tint = Tint(0xcccccc)
-        if let color = material.property(with: .baseColor) {
-            if let picture = color.textureSamplerValue?.texture?.imageFromTexture()?.takeUnretainedValue(),
-                let mean = average(picture)
-            {
-                tint = mean
-            } else if let plain = plain(color) {
-                tint = plain
-            }
-        }
+        if let color = material.property(with: .baseColor), let plain = plain(color) { tint = plain }
         func number(_ meaning: MDLMaterialSemantic) -> Double? {
             guard let property = material.property(with: meaning), property.type == .float else { return nil }
             return Double(property.floatValue)
@@ -123,39 +140,45 @@ public enum ModelFile {
         return light <= 0.003_130_8 ? light * 12.92 : 1.055 * pow(light, 1 / 2.4) - 0.055
     }
 
-    /// The mean colour of a picture file.
-    private static func average(_ file: Data) -> Tint? {
+    // MARK: Pictures
+
+    /// Enough to see what colour every part has.
+    private static let side = 1024
+
+    private static func texture(of material: MDLMaterial?) -> MDLTexture? {
+        material?.property(with: .baseColor)?.textureSamplerValue?.texture
+    }
+
+    private static func picture(_ texture: MDLTexture) -> ModelPicture? {
+        texture.imageFromTexture().flatMap { picture($0.takeUnretainedValue()) }
+    }
+
+    /// Reads a JPEG or PNG.
+    private static func picture(_ file: Data) -> ModelPicture? {
         let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 64,
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: side,
         ]
         guard let source = CGImageSourceCreateWithData(file as CFData, nil),
             let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { return nil }
-        return average(image)
+        return picture(image)
     }
 
-    private static func average(_ image: CGImage) -> Tint? {
-        let side = 16
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+    private static func picture(_ image: CGImage) -> ModelPicture? {
+        let (width, height) = (min(image.width, side), min(image.height, side))
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let isDrawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
             guard
                 let context = CGContext(
-                    data: bytes.baseAddress, width: side, height: side, bitsPerComponent: 8,
-                    bytesPerRow: side * 4, space: space,
+                    data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: space,
                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return false }
             context.interpolationQuality = .medium
-            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard isDrawn else { return nil }
-        var sum = SIMD4<Double>.zero
-        for start in stride(from: 0, to: pixels.count, by: 4) {
-            for channel in 0..<4 { sum[channel] += Double(pixels[start + channel]) }
-        }
-        // Empty parts of the picture don't count.
-        guard sum.w > 0 else { return nil }
-        return Tint(red: sum.x / sum.w, green: sum.y / sum.w, blue: sum.z / sum.w)
+        return isDrawn ? ModelPicture(width: width, height: height, rgba: pixels) : nil
     }
 }

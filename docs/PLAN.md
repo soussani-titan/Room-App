@@ -93,6 +93,7 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.7.0 M6a** | Speed: less work per picture, measurements in the log and on screen | On device: 60 pictures a second in the demo house, in the walkthrough and in AR |
 | **v0.7.1 M7a** | Photos of walls in their place, a reminder to back up | On device: how far a pipe in a photo is from the real one |
 | **v0.8.0 M7b** | Own 3D models | A maker's USDZ and a free GLB with the right size in AR |
+| **v0.8.1 M7c** | Scan your own furniture, colors of imported models | A chair of yours with the right size and colors |
 | **v0.6.x M5** | AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 

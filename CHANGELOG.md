@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1
+
+Scan a piece you own.
+
+- **Scan Your Own Piece** under **My Models**: walk around a chair, a sofa or a cupboard with the camera, and the phone builds a 3D model of it. It gets its real size and colors, and you can place it like everything else. Glass, mirrors and plain shiny surfaces often don't work.
+- Imported models keep their colors. Before, everything with the same picture on it became one color.
+
 ## 0.8.0
 
 Bring your own 3D models.

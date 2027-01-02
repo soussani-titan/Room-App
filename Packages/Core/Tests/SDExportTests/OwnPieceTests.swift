@@ -91,7 +91,7 @@ struct OwnPieceTests {
     @Test func aFileComesBackAsItWasWritten() throws {
         let sofa = try #require(Catalog.items.first { $0.name == "Two-Seat Sofa" })
         let file = try file(with: sofa)
-        let raw = try GLBReader.read(file) { _ in Tint(0x808080) }
+        let raw = try GLBReader.read(file) { _ in nil }
         let parts = FurnitureMesher.parts(sofa.shape, size: sofa.size)
         #expect(raw.triangleCount == parts.reduce(0) { $0 + $1.mesh.triangleCount })
         let model = try PreparedModel(raw)
@@ -170,6 +170,59 @@ struct OwnPieceTests {
             _ = try? GLBReader.read(broken) { _ in nil }
         }
         #expect(throws: RawModel.ReadError.empty) { try PreparedModel(RawModel(parts: [])) }
+    }
+
+    /// A picture of 64 x 64 pixels.
+    private func picture(_ color: (_ column: Int, _ row: Int) -> UInt32) -> ModelPicture {
+        var bytes: [UInt8] = []
+        for row in 0..<64 {
+            for column in 0..<64 {
+                let hex = color(column, row)
+                bytes += [UInt8(hex >> 16 & 255), UInt8(hex >> 8 & 255), UInt8(hex & 255), 255]
+            }
+        }
+        return ModelPicture(width: 64, height: 64, rgba: bytes)!
+    }
+
+    /// Where each point of `ball` is in a picture: around it from left to right, and from the top down.
+    private func places(_ steps: Int) -> [SIMD2<Float>] {
+        (0...steps).flatMap { row in
+            (0...steps * 2).map { SIMD2(Float($0) / Float(steps * 2), Float(row) / Float(steps)) }
+        }
+    }
+
+    @Test func aPaintedModelKeepsItsColors() throws {
+        // Red above, blue below, with a little light and shade, and one wrong spot.
+        let painted = picture { column, row in
+            if column == 20, row == 10 { return 0x00ff00 }
+            let shade = UInt32(column % 7) * 3
+            return row < 32 ? (0xc0 + shade) << 16 | 0x2020 : 0x202000 | (0xa0 + shade)
+        }
+        let parts = ball(40).divided(by: painted, at: places(40))
+        #expect(parts.count == 2)
+        for part in parts {
+            let isRed = part.finish.tint.red > 0.5
+            #expect(isRed != (part.finish.tint.blue > 0.5))
+            #expect(part.points.allSatisfy { isRed ? $0.y > 0.999 : $0.y < 1.001 })
+            #expect(part.finish.material == .fabric)
+        }
+        #expect(parts.reduce(0) { $0 + $1.triangles.count } == ball(40).triangles.count)
+        // The colour of the material counts as well.
+        let dark = ball(40).divided(by: painted, at: places(40), tint: Tint(0x000000))
+        #expect(dark.allSatisfy { $0.finish.tint == Tint(0x000000) })
+    }
+
+    @Test func aFinePatternBecomesOneColor() throws {
+        let checks = picture { column, row in (column + row).isMultiple(of: 2) ? 0xffffff : 0x000000 }
+        let fine = ball(40).divided(by: checks, at: places(40))
+        #expect(fine.count == 1)
+        #expect(abs(fine[0].finish.tint.red - 0.5) < 0.1)
+        // Larger than a triangle, but not large enough to look right.
+        let coarse = picture { column, row in (column / 2 + row / 4).isMultiple(of: 2) ? 0xffffff : 0x000000 }
+        #expect(ball(16).divided(by: coarse, at: places(16)).count == 1)
+        // Without places the mean has to do.
+        let plain = ball(8).divided(by: checks, at: [])
+        #expect(plain.count == 1 && abs(plain[0].finish.tint.green - 0.5) < 0.01)
     }
 
     @Test func manyColorsAreJoinedToEight() throws {

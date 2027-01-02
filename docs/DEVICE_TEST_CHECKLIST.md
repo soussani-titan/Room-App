@@ -1,6 +1,16 @@
-# Device checklist: 0.8.0
+# Device checklist: 0.8.1
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.8.1: scan your own piece (10 minutes)
+
+None of this could be tried without a phone.
+
+1. **Add Furniture** in a project (not in AR) > **My Models** > **Scan Your Own Piece**. Take a chair that stands free, with good light.
+2. Does the box find the chair? Walk around it once, then tap **Another Round** and go around higher up. Tap **Done**.
+3. How long does building the model take? Does the app survive it? If it closes, send **Share Diagnostics**.
+4. Compare the size with a tape. Does it look like your chair, and do the colors match?
+5. Try something large, like a sofa.
 
 ## New in 0.8.0: own models (5 minutes)
 

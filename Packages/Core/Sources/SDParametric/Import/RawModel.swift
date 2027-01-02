@@ -120,7 +120,10 @@ public struct PreparedModel: Sendable, Equatable {
         var groups: [(part: RawModel.Part, area: Double)] = []
         for part in parts where !part.triangles.isEmpty {
             let area = Simplifier.area(part)
-            if let index = groups.firstIndex(where: { $0.part.finish == part.finish }) {
+            // Files often have the same colour twice, one shade apart.
+            if let index = groups.firstIndex(where: {
+                difference($0.part.finish, part.finish) < 0.001
+            }) {
                 groups[index].part.append(part)
                 groups[index].area += area
             } else {

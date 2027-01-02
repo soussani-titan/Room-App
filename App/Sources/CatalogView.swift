@@ -28,6 +28,8 @@ struct CatalogView: View {
     @Environment(AppModel.self) private var model
     @State private var own: [OwnPiece] = []
     @State private var imports = false
+    @State private var scans = false
+    @Environment(\.cameraIsBusy) private var cameraIsBusy
     @State private var path: [String] = []
 
     private enum Collection { case all, favorites, recents, own }
@@ -49,6 +51,7 @@ struct CatalogView: View {
             ScrollView {
                 if collection == .own, !own.isEmpty {
                     planButton("Import 3D Model", "square.and.arrow.down") { imports = true }
+                    if canScan { planButton("Scan Your Own Piece", "camera.viewfinder") { scans = true } }
                 }
                 if let onPlanKitchen, filter.category == .kitchen, !rooms.isEmpty {
                     planButton("Plan a Fitted Kitchen", "cooktop") { onPlanKitchen(room) }
@@ -97,16 +100,20 @@ struct CatalogView: View {
                 }
             }
             .sheet(isPresented: $showsFilters) { CatalogFilters(filter: $filter) }
-            .sheet(isPresented: $imports) {
-                ImportModelScreen { piece in
-                    own = model.ownPieces()
-                    collection = .own
-                    filter = CatalogFilter()
-                    path = [piece.catalogID]
-                }
-            }
+            .sheet(isPresented: $imports) { ImportModelScreen(onDone: show) }
+            .fullScreenCover(isPresented: $scans) { ObjectScanScreen(onDone: show) }
             .onAppear { own = model.ownPieces() }
         }
+    }
+
+    private var canScan: Bool { ObjectScanScreen.isSupported && !cameraIsBusy }
+
+    /// A new model of one's own.
+    private func show(_ piece: OwnPiece) {
+        own = model.ownPieces()
+        collection = .own
+        filter = CatalogFilter()
+        path = [piece.catalogID]
     }
 
     private func add(_ item: CatalogItem) {
@@ -131,9 +138,13 @@ struct CatalogView: View {
             ContentUnavailableView {
                 Label("No Models of Your Own Yet", systemImage: "cube")
             } description: {
-                Text("Bring 3D models from makers' pages or from the web: USDZ, GLB, OBJ or STL files.")
+                Text(
+                    canScan
+                        ? "Bring 3D models from makers' pages or from the web, or scan a piece you own with the camera."
+                        : "Bring 3D models from makers' pages or from the web: USDZ, GLB, OBJ or STL files.")
             } actions: {
                 Button("Import 3D Model") { imports = true }.buttonStyle(.borderedProminent)
+                if canScan { Button("Scan Your Own Piece") { scans = true } }
             }
         case .favorites where favorites.ids.isEmpty:
             ContentUnavailableView(

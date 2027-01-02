@@ -156,4 +156,21 @@ final class FurnitureUITests: XCTestCase {
         sleep(3)
         capture("import-model-placed")
     }
+
+    /// A model with a picture on it gets the colours of the picture, in the right places.
+    func testImportAPaintedModel() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--reset-for-ui-tests", "--painted-model", "-units", "metric", "-hasSeenOnboarding", "YES",
+        ]
+        app.launch()
+        openDemo("Studio", in: app)
+        app.navigationBars.buttons["Add Furniture"].tap()
+        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 20))
+        app.buttons["My Models"].tap()
+        tap(app.buttons["Import 3D Model"]) { app.navigationBars["Import 3D Model"].exists }
+        let picture = app.descendants(matching: .any)["model-picture"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 60))
+        capture("import-model-painted")
+    }
 }

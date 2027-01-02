@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 
 /// Turns a 3D file into something that can be placed, with its real size.
 struct ImportModelScreen: View {
+    /// A model that was made just now, instead of a file to choose.
+    var scanned: URL?
     let onDone: (OwnPiece) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
@@ -55,7 +57,7 @@ struct ImportModelScreen: View {
                 case .ready(let model): form(model)
                 }
             }
-            .navigationTitle("Import 3D Model")
+            .navigationTitle(scanned == nil ? "Import 3D Model" : "Your Piece")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -69,7 +71,10 @@ struct ImportModelScreen: View {
             .sheet(item: $request) { LengthSheet(request: $0) }
         }
         .interactiveDismissDisabled()
-        .task { await readSample() }
+        .task {
+            guard case .start = step else { return }
+            if let scanned { await read(scanned) } else { await readSample() }
+        }
     }
 
     private var chooseButton: some View {
@@ -126,7 +131,10 @@ struct ImportModelScreen: View {
             } header: {
                 Text("Size")
             } footer: {
-                Text("Files often have the wrong size. Compare it with the maker's page.")
+                Text(
+                    scanned == nil
+                        ? "Files often have the wrong size. Compare it with the maker's page."
+                        : "Measure one side with a tape to be sure.")
             }
         }
         .task(id: PictureRequest(turn: turn, size: size, mount: mount)) {
@@ -197,7 +205,9 @@ struct ImportModelScreen: View {
             let model = try await Self.prepare(url)
             turn = .init()
             size = model.extent * model.likelyScale
-            name = url.deletingPathExtension().lastPathComponent.replacing("_", with: " ")
+            if scanned == nil {
+                name = url.deletingPathExtension().lastPathComponent.replacing("_", with: " ")
+            }
             step = .ready(model)
             Log.info(.storage, "3D model read, \(model.triangleCount) triangles kept")
         } catch {
@@ -226,13 +236,89 @@ struct ImportModelScreen: View {
 
     /// The UI tests can't choose files. They get a sofa that the app itself wrote as USDZ.
     private func readSample() async {
-        guard ProcessInfo.processInfo.arguments.contains("--sample-model"), case .start = step,
-            let sofa = Catalog.item("sofa-2")
-        else { return }
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--painted-model") { return await readPainted() }
+        guard arguments.contains("--sample-model"), let sofa = Catalog.item("sofa-2") else { return }
         let url = URL.temporaryDirectory.appending(path: "Sample_Sofa.usdz")
         do {
             try USDWriter.write(ExportModel(sofa), to: url)
             await read(url)
+        } catch {
+            step = .failed("The sample could not be written.")
+        }
+    }
+
+    /// A column with a picture around it: red above, blue below.
+    private func readPainted() async {
+        let corners = ["-0.2, %, 0.2", "0.2, %, 0.2", "0.2, %, -0.2", "-0.2, %, -0.2"]
+        let points = ["0", "0.5", "1"].flatMap { height in
+            corners.map { "(" + $0.replacing("%", with: height) + ")" }
+        }
+        var faces: [Int] = []
+        var places: [String] = []
+        for level in 0..<2 {
+            for side in 0..<4 {
+                let (a, b) = (level * 4 + side, level * 4 + (side + 1) % 4)
+                faces += [a, b, b + 4, a + 4]
+                let (low, high) = (Double(level) / 2, Double(level + 1) / 2)
+                places += ["(0, \(low))", "(1, \(low))", "(1, \(high))", "(0, \(high))"]
+            }
+        }
+        let text = """
+            #usda 1.0
+            (
+                defaultPrim = "Column"
+                metersPerUnit = 1
+                upAxis = "Y"
+            )
+            def Xform "Column"
+            {
+                def Mesh "Sides" (prepend apiSchemas = ["MaterialBindingAPI"])
+                {
+                    int[] faceVertexCounts = [4, 4, 4, 4, 4, 4, 4, 4]
+                    int[] faceVertexIndices = \(faces)
+                    point3f[] points = [\(points.joined(separator: ", "))]
+                    texCoord2f[] primvars:st = [\(places.joined(separator: ", "))] (
+                        interpolation = "faceVarying"
+                    )
+                    uniform token subdivisionScheme = "none"
+                    rel material:binding = </Column/Paint>
+                }
+                def Material "Paint"
+                {
+                    token outputs:surface.connect = </Column/Paint/Surface.outputs:surface>
+                    def Shader "Surface"
+                    {
+                        uniform token info:id = "UsdPreviewSurface"
+                        color3f inputs:diffuseColor.connect = </Column/Paint/Picture.outputs:rgb>
+                        token outputs:surface
+                    }
+                    def Shader "Picture"
+                    {
+                        uniform token info:id = "UsdUVTexture"
+                        asset inputs:file = @paint.png@
+                        float2 inputs:st.connect = </Column/Paint/Places.outputs:result>
+                        float3 outputs:rgb
+                    }
+                    def Shader "Places"
+                    {
+                        uniform token info:id = "UsdPrimvarReader_float2"
+                        string inputs:varname = "st"
+                        float2 outputs:result
+                    }
+                }
+            }
+            """
+        let pixels = (0..<64).flatMap { row in
+            (0..<64).flatMap { _ -> [UInt8] in row < 32 ? [200, 30, 30, 255] : [30, 60, 200, 255] }
+        }
+        let folder = URL.temporaryDirectory
+        do {
+            try PNGWriter.write(width: 64, height: 64, pixels: pixels)
+                .write(to: folder.appending(path: "paint.png"))
+            let file = folder.appending(path: "Painted_Column.usda")
+            try Data(text.utf8).write(to: file)
+            await read(file)
         } catch {
             step = .failed("The sample could not be written.")
         }

@@ -53,6 +53,7 @@ struct ARScreen: View {
             .sheet(isPresented: $showsCatalog) { catalog(floor) }
             .sheet(isPresented: choosesColors) { colorChoice }
             .sheet(item: $parts) { partsEditor($0, floor) }
+            .environment(\.cameraIsBusy, true)
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap

@@ -4,10 +4,10 @@ import SDParametric
 
 /// Reads binary glTF files, the most common format for free 3D models.
 ///
-/// It takes what a piece of furniture needs: shapes, where they are, and one colour for each material.
+/// It takes what a piece of furniture needs: shapes, where they are, and the colours on them.
 public enum GLBReader {
-    /// - Parameter average: the mean colour of a JPEG or PNG picture. Nil when it can't be read.
-    public static func read(_ data: Data, average: @escaping (Data) -> Tint?) throws -> RawModel {
+    /// - Parameter picture: reads a JPEG or PNG picture. Nil when it can't be read.
+    public static func read(_ data: Data, picture: @escaping (Data) -> ModelPicture?) throws -> RawModel {
         let bytes = [UInt8](data)
         guard bytes.count > 20, number(bytes, 0) == 0x4654_6c67, number(bytes, 4) == 2 else {
             throw RawModel.ReadError.unreadable
@@ -29,7 +29,7 @@ public enum GLBReader {
             $0.contains("draco") || $0.contains("meshopt") || $0.contains("quantization")
         }
         if let packing { throw RawModel.ReadError.packed(packing) }
-        let model = Reader(file: file, buffer: buffer, average: average).model()
+        let model = Reader(file: file, buffer: buffer, picture: picture).model()
         guard model.triangleCount > 0 else { throw RawModel.ReadError.empty }
         return model
     }
@@ -62,7 +62,35 @@ public enum GLBReader {
         }
         struct Material: Decodable {
             struct Surface: Decodable {
-                struct Picture: Decodable { var index: Int }
+                struct Picture: Decodable {
+                    var index: Int
+                    var texCoord: Int?
+                    var extensions: Extensions?
+
+                    struct Extensions: Decodable {
+                        var move: Move?
+                        enum CodingKeys: String, CodingKey { case move = "KHR_texture_transform" }
+                    }
+
+                    /// How a picture repeats.
+                    struct Move: Decodable {
+                        var offset: [Float]?
+                        var rotation: Float?
+                        var scale: [Float]?
+                        var texCoord: Int?
+
+                        func callAsFunction(_ place: SIMD2<Float>) -> SIMD2<Float> {
+                            var place = place
+                            if let scale, scale.count == 2 { place *= SIMD2(scale[0], scale[1]) }
+                            if let rotation {
+                                let (c, s) = (cos(rotation), sin(rotation))
+                                place = SIMD2(place.x * c + place.y * s, place.y * c - place.x * s)
+                            }
+                            if let offset, offset.count == 2 { place += SIMD2(offset[0], offset[1]) }
+                            return place
+                        }
+                    }
+                }
                 var baseColorFactor: [Double]?
                 var baseColorTexture: Picture?
                 var metallicFactor: Double?
@@ -158,11 +186,19 @@ public enum GLBReader {
     private struct Reader {
         let file: File
         let buffer: [UInt8]
-        let average: (Data) -> Tint?
+        let picture: (Data) -> ModelPicture?
+
+        private struct Surface {
+            var finish = Finish(.plastic, 0xcccccc)
+            var picture: ModelPicture?
+            /// Which of several ways to wrap the picture counts.
+            var wrapping = 0
+            var move: File.Material.Surface.Picture.Move?
+        }
 
         func model() -> RawModel {
             let nodes = file.nodes ?? []
-            let finishes = (file.materials ?? []).map(finish)
+            let surfaces = surfaces()
             let scene = (file.scenes ?? []).at(file.scene ?? 0)
             var parts: [RawModel.Part] = []
             // Deeper than this is a circle in a damaged file.
@@ -171,7 +207,7 @@ public enum GLBReader {
                 let place = outer.then(Place(node))
                 if let mesh = node.mesh.flatMap({ (file.meshes ?? []).at($0) }) {
                     for primitive in mesh.primitives {
-                        part(primitive, place, finishes).map { parts.append($0) }
+                        parts += self.parts(primitive, place, surfaces)
                     }
                 }
                 for child in node.children ?? [] { visit(child, place, depth: depth + 1) }
@@ -180,16 +216,16 @@ public enum GLBReader {
             return RawModel(parts: parts)
         }
 
-        private func part(
-            _ primitive: File.Mesh.Primitive, _ place: Place, _ finishes: [Finish]
-        ) -> RawModel.Part? {
-            guard let points = primitive.attributes["POSITION"].flatMap(points) else { return nil }
+        private func parts(
+            _ primitive: File.Mesh.Primitive, _ place: Place, _ surfaces: [Surface]
+        ) -> [RawModel.Part] {
+            guard let points = primitive.attributes["POSITION"].flatMap(points) else { return [] }
             var corners = (0..<UInt32(points.count)).map { $0 }
             if let index = primitive.indices {
-                guard let indices = indices(index) else { return nil }
+                guard let indices = indices(index) else { return [] }
                 corners = indices
             }
-            guard corners.allSatisfy({ $0 < points.count }) else { return nil }
+            guard corners.allSatisfy({ $0 < points.count }) else { return [] }
             var triangles: [UInt32] = []
             switch primitive.mode ?? 4 {
             case 4: triangles = Array(corners.prefix(corners.count / 3 * 3))
@@ -202,15 +238,36 @@ public enum GLBReader {
                 for start in 1..<corners.count - 1 {
                     triangles += [corners[0], corners[start], corners[start + 1]]
                 }
-            default: return nil  // Points and lines.
+            default: return []  // Points and lines.
             }
             if place.isMirrored {
                 for start in stride(from: 0, to: triangles.count, by: 3) {
                     triangles.swapAt(start + 1, start + 2)
                 }
             }
-            let finish = primitive.material.flatMap { finishes.at($0) } ?? Finish(.plastic, 0xcccccc)
-            return .init(finish: finish, points: points.map { place($0) }, triangles: triangles)
+            let surface = primitive.material.flatMap { surfaces.at($0) } ?? Surface()
+            let part = RawModel.Part(
+                finish: surface.finish, points: points.map { place($0) }, triangles: triangles)
+            guard let picture = surface.picture else { return [part] }
+            var places = primitive.attributes["TEXCOORD_\(surface.wrapping)"].flatMap(wrap) ?? []
+            if let move = surface.move { places = places.map { move($0) } }
+            return part.divided(by: picture, at: places, tint: surface.finish.tint)
+        }
+
+        private func surfaces() -> [Surface] {
+            var known: [Int: ModelPicture] = [:]
+            return (file.materials ?? []).map { material in
+                var surface = Surface(finish: finish(material))
+                guard let color = material.pbrMetallicRoughness?.baseColorTexture,
+                    let source = (file.textures ?? []).at(color.index)?.source,
+                    let view = (file.images ?? []).at(source)?.bufferView, let bytes = bytes(view)
+                else { return surface }
+                surface.move = color.extensions?.move
+                surface.wrapping = surface.move?.texCoord ?? color.texCoord ?? 0
+                surface.picture = known[view] ?? picture(Data(bytes))
+                known[view] = surface.picture
+                return surface
+            }
         }
 
         private func finish(_ material: File.Material) -> Finish {
@@ -221,14 +278,6 @@ public enum GLBReader {
                 tint = Tint(
                     red: Self.display(factor[0]), green: Self.display(factor[1]),
                     blue: Self.display(factor[2]))
-            }
-            if let index = surface?.baseColorTexture?.index,
-                let source = (file.textures ?? []).at(index)?.source,
-                let view = (file.images ?? []).at(source)?.bufferView,
-                let bytes = bytes(view), let mean = average(Data(bytes))
-            {
-                tint = Tint(
-                    red: tint.red * mean.red, green: tint.green * mean.green, blue: tint.blue * mean.blue)
             }
             let hasPicture = surface?.metallicRoughnessTexture != nil
             let kind = Finish.Material.guess(
@@ -278,6 +327,29 @@ public enum GLBReader {
                     point[axis] = value.isFinite ? Double(value) : 0
                 }
                 return point
+            }
+        }
+
+        /// Where points are in a picture.
+        private func wrap(_ index: Int) -> [SIMD2<Float>]? {
+            guard let accessor = (file.accessors ?? []).at(index), accessor.type == "VEC2" else {
+                return nil
+            }
+            func short(_ start: Int) -> Float {
+                Float(UInt16(buffer[start]) | UInt16(buffer[start + 1]) << 8) / 65535
+            }
+            switch accessor.componentType {
+            case 5121:
+                return starts(accessor, width: 2)?.map {
+                    SIMD2(Float(buffer[$0]) / 255, Float(buffer[$0 + 1]) / 255)
+                }
+            case 5123: return starts(accessor, width: 4)?.map { SIMD2(short($0), short($0 + 2)) }
+            case 5126:
+                return starts(accessor, width: 8)?.map {
+                    SIMD2(
+                        Float(bitPattern: number(buffer, $0)), Float(bitPattern: number(buffer, $0 + 4)))
+                }
+            default: return nil
             }
         }
 
