@@ -159,7 +159,7 @@ func everythingStaysOnThePaper(paper: ExportPlan.Paper, orientation: ExportPlan.
 @Test func photosShowTheFullestRooms() throws {
     let home = DemoHome.apartment.makeFurnishedProject()
     var plan = ExportPlan(.preview)
-    #expect(plan.parts(for: home) == [.photos, .film, .images])
+    #expect(plan.parts(for: home) == [.photos, .film, .images, .page])
     let main = plan.photographed(in: home).map(\.room)
     #expect(main.count == 3)
     #expect(main.contains { $0.name == "Living Room" })
