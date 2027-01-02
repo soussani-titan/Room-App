@@ -89,6 +89,8 @@
         }
 
         /// The real home is no photo here, so it can only hide things or be gone.
+        func setSimplePicture(_ isOn: Bool) {}
+
         func setHidesBehindRealThings(_ isOn: Bool) { home.isEnabled = isOn }
 
         func reading() -> ARReading {

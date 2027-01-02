@@ -5,6 +5,7 @@
     import SDDiagnostics
     import SDPersistence
     import SDScan
+    import Synchronization
     import UIKit
 
     /// Runs RoomPlan on one ARSession for the whole home, so all rooms share coordinates.
@@ -16,6 +17,8 @@
         private let arSession = ARSession()
         private let captureView: RoomCaptureView
         private let presentation = NoPresentation()
+        /// RoomPlan's running result. If processing the raw data fails, the room is made from this.
+        private nonisolated let live = Mutex<(room: CapturedRoom?, updates: Int)>((nil, 0))
         /// Frames up to this time belong to the tracking before the last restart.
         private var staleUntil = 0.0
 
@@ -42,6 +45,7 @@
         }
 
         public func startCapture() {
+            live.withLock { $0 = (nil, 0) }
             captureView.captureSession.run(configuration: RoomCaptureSession.Configuration())
         }
 
@@ -101,24 +105,46 @@
         @concurrent private static func reprocess(
             _ part: UUID, in store: ScanStore
         ) async throws -> ScannedRoom {
-            let data = try JSONDecoder().decode(CapturedRoomData.self, from: store.raw(part))
-            return try await build(data, part: part, in: store)
+            let data = try Coding.decoder.decode(CapturedRoomData.self, from: store.raw(part))
+            return try await build(data, live: nil, part: part, in: store)
         }
 
-        /// Saves the raw data first, so a failure later never costs the scan.
+        /// Saves the raw data first, so a failure later never costs the scan. And when that can't be
+        /// saved, the room still can.
         @concurrent fileprivate static func save(
-            _ data: CapturedRoomData, part: ScanStore.PartInfo, in store: ScanStore
+            _ data: CapturedRoomData, live: CapturedRoom?, part: ScanStore.PartInfo, in store: ScanStore
         ) async throws -> ScannedRoom {
-            try store.saveRaw(JSONEncoder().encode(data), for: part)
-            return try await build(data, part: part.id, in: store)
+            do {
+                try store.saveRaw(Coding.encoder.encode(data), for: part)
+            } catch {
+                Log.error(.capture, "Raw scan not saved: \(error)")
+                try store.saveInfo(part)
+            }
+            return try await build(data, live: live, part: part.id, in: store)
         }
 
         private nonisolated static func build(
-            _ data: CapturedRoomData, part: UUID, in store: ScanStore
+            _ data: CapturedRoomData, live: CapturedRoom?, part: UUID, in store: ScanStore
         ) async throws -> ScannedRoom {
-            let captured = try await RoomBuilder(options: [.beautifyObjects]).capturedRoom(from: data)
+            var captured: CapturedRoom
+            do {
+                captured = try await RoomBuilder(options: [.beautifyObjects]).capturedRoom(from: data)
+                Log.info(
+                    .capture,
+                    "Room built: \(captured.walls.count) walls, \(captured.doors.count) doors, "
+                        + "\(captured.windows.count) windows, \(captured.objects.count) objects")
+                if captured.walls.isEmpty, let live, !live.walls.isEmpty { captured = live }
+            } catch {
+                Log.error(.capture, "RoomPlan could not build the room: \(error)")
+                guard let live, !live.walls.isEmpty else { throw error }
+                Log.info(.capture, "Using the running result with \(live.walls.count) walls")
+                captured = live
+            }
             let room = ScannedRoom(captured, id: part)
-            try store.saveRoom(room, captured: JSONEncoder().encode(captured), for: part)
+            // Only lining up with other rooms needs RoomPlan's own version.
+            let own = try? Coding.encoder.encode(captured)
+            if own == nil { Log.error(.capture, "RoomPlan's room not saved") }
+            try store.saveRoom(room, captured: own, for: part)
             return room
         }
 
@@ -126,7 +152,7 @@
             _ parts: [UUID], in store: ScanStore
         ) async throws -> [ScannedRoom] {
             let rooms = try parts.map {
-                try JSONDecoder().decode(CapturedRoom.self, from: store.captured($0))
+                try Coding.decoder.decode(CapturedRoom.self, from: store.captured($0))
             }
             let structure = try await StructureBuilder(options: [.beautifyObjects])
                 .capturedStructure(from: rooms)
@@ -142,9 +168,9 @@
 
     extension RoomPlanDriver: RoomCaptureSessionDelegate {
         public nonisolated func captureSession(_ session: RoomCaptureSession, didUpdate room: CapturedRoom) {
-            let walls = room.walls.count
-            let doorways = room.doorways
-            Task { @MainActor in onEvent?(.roomChanged(walls: walls, doorways: doorways)) }
+            live.withLock { $0 = (room, $0.updates + 1) }
+            let (seen, doorways) = (room.seen, room.doorways)
+            Task { @MainActor in onEvent?(.roomChanged(seen, doorways: doorways)) }
         }
 
         public nonisolated func captureSession(
@@ -159,10 +185,32 @@
         ) {
             let problem = error.map(ScanFlow.Problem.init)
             if let error { Log.error(.capture, "Room capture ended: \(error)") }
+            let (live, updates) = live.withLock { last in
+                defer { last = (nil, 0) }
+                return (last.room, last.updates)
+            }
+            Log.info(
+                .capture, "Room capture ended after \(updates) updates, \(live?.walls.count ?? 0) walls seen")
             let part = CapturedPart { info, store in
-                try await RoomPlanDriver.save(data, part: info, in: store)
+                try await RoomPlanDriver.save(data, live: live, part: info, in: store)
             }
             Task { @MainActor in onEvent?(.ended(part, problem)) }
+        }
+    }
+
+    /// Scans can hold infinite numbers, which plain JSON refuses.
+    private enum Coding {
+        static var encoder: JSONEncoder {
+            let encoder = JSONEncoder()
+            encoder.nonConformingFloatEncodingStrategy = .convertToString(
+                positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+            return encoder
+        }
+        static var decoder: JSONDecoder {
+            let decoder = JSONDecoder()
+            decoder.nonConformingFloatDecodingStrategy = .convertFromString(
+                positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
+            return decoder
         }
     }
 

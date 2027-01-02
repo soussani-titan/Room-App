@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SDCore
+import SDDesign
 import SDDiagnostics
 import SDPersistence
 import SDScan
@@ -15,10 +16,12 @@ public final class ScanController {
     public private(set) var tip = ScanCoach.Tip.findPosition
     /// The home so far, rebuilt after every part.
     public private(set) var preview = Building()
-    public private(set) var result: HomeAssembler.Result?
+    public private(set) var result: ScannedHome?
     /// To be stored once the user has accepted `result`.
     public private(set) var outcome: ScanStore.Built?
     public private(set) var saveFailed = false
+    /// What was recognized in the current room.
+    public private(set) var seen = Seen()
     /// The room being scanned again. Nil when looking for new rooms.
     public let replacing: Room.ID?
 
@@ -31,9 +34,7 @@ public final class ScanController {
     @ObservationIgnored private var seesPlainWalls = false
     @ObservationIgnored private var captured: CapturedPart?
     /// The home as the user left it.
-    @ObservationIgnored private var home: Building
-    /// Furniture stands against the walls as they are, so they must not be built again.
-    private let isFurnished: Bool
+    @ObservationIgnored private var before: ScannedHome.Before
     /// What the home was built from.
     @ObservationIgnored private var built: ScanStore.Built
     /// The room each part shows.
@@ -60,16 +61,21 @@ public final class ScanController {
     }
 
     public init(
-        store: ScanStore, driver: any CaptureDriver, home: Building, isFurnished: Bool,
-        replacing: Room.ID? = nil, splitsAtDoorways: Bool
+        store: ScanStore, driver: any CaptureDriver, project: Project, replacing: Room.ID? = nil,
+        splitsAtDoorways: Bool
     ) {
-        self.isFurnished = isFurnished
+        let scannedItems = store.built?.items ?? []
+        let scanned = Set(scannedItems)
         self.store = store
         self.driver = driver
-        let home = store.built?.isForNewHome == true ? Building() : home
-        self.home = home
-        self.replacing = replacing
+        let home = store.built?.isForNewHome == true ? Building() : project.building
+        before = .init(
+            home: home, items: project.items, scannedItems: scannedItems, built: store.built?.home,
+            isFurnished: project.designs.contains { !scanned.isSuperset(of: $0.items) })
         let parts = store.parts()
+        // An open kitchen was scanned as a part of the living room, so both are scanned again.
+        let replacing = replacing.map { OpenAreas.scannedRoom(of: $0, among: parts.map(\.room)) }
+        self.replacing = replacing
         let existing = Set(home.floors.flatMap(\.rooms).map(\.id))
         // Homes from before 0.3.1 don't say which parts they used.
         built =
@@ -123,7 +129,8 @@ public final class ScanController {
             Log.error(.storage, "Could not start over: \(error)")
             return
         }
-        home = Building()
+        before.home = Building()
+        before.built = nil
         built = .init(parts: [], home: nil)
         rooms = [:]
         roomIDs = [:]
@@ -140,6 +147,7 @@ public final class ScanController {
         switch action {
         case .startCapture:
             doorways = []
+            seen = Seen()
             seesPlainWalls = false
             watcher.reset()
             driver.startCapture()
@@ -188,19 +196,21 @@ public final class ScanController {
 
     private func finish(_ id: UUID, _ work: @escaping @MainActor () async throws -> ScannedRoom) {
         Task {
+            var loss: ScanFlow.Loss?
             do {
                 var room = try await work()
                 room.id = roomIDs[id] ?? id
                 guard flow.parts.contains(where: { $0.id == id }) else {
                     return store.discard(id)  // Removed in the meantime.
                 }
-                rooms[id] = room
+                if room.walls.isEmpty { loss = .noWalls } else { rooms[id] = room }
                 Log.info(.capture, "Part processed: \(room.walls.count) walls")
             } catch {
                 if (error as? CocoaError)?.code == .fileWriteOutOfSpace { saveFailed = true }
                 Log.error(.capture, "Part could not be processed: \(error)")
+                loss = .unreadable(error.localizedDescription)
             }
-            send(.processed(id, usable: rooms[id] != nil))
+            send(loss.map { .lost(id, $0) } ?? .processed(id))
             refreshPreview()
         }
     }
@@ -219,32 +229,33 @@ public final class ScanController {
     }
 
     private func buildHome() {
-        let (home, built) = (home, built)
         let old = readyParts.filter(built.parts.contains).compactMap { rooms[$0] }
         let new = readyParts.filter { !built.parts.contains($0) }.compactMap { rooms[$0] }
-        let isUntouched =
-            home.isEmpty || !isFurnished && HomeUpdater.isUntouched(home, since: built.home)
+        let before = before
         let parts = Set(readyParts)
         Task {
-            var aligned = isUntouched ? await driver.alignedRooms(currentParts, in: store) : []
+            var aligned = before.isUntouched ? await driver.alignedRooms(currentParts, in: store) : []
             for index in aligned.indices {
                 aligned[index].id = roomIDs[aligned[index].id] ?? aligned[index].id
             }
-            let result = await Self.update(home, isUntouched, old: old, new: new, aligned: aligned)
+            let scanned = await Self.update(before, old: old, new: new, aligned: aligned)
+            let result = scanned.assembly
             Log.info(
                 .capture,
-                "Home \(isUntouched ? "built" : "updated"): \(result.building.roomCount) rooms, "
-                    + "\(result.measuredWalls) measured walls, \(result.issues.count) issues")
-            self.result = result
-            outcome = .init(parts: parts, home: isUntouched ? result.building : nil)
+                "Home \(scanned.isRebuilt ? "built" : "updated"): \(result.building.roomCount) rooms, "
+                    + "\(result.measuredWalls) measured walls, \(result.issues.count) issues, "
+                    + "\(scanned.furniture.count) pieces of furniture")
+            self.result = scanned
+            outcome = .init(
+                parts: parts, home: scanned.isRebuilt ? result.building : nil, items: scanned.scannedItems)
             send(.homeBuilt)
         }
     }
 
     @concurrent private static func update(
-        _ home: Building, _ isUntouched: Bool, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom]
-    ) async -> HomeAssembler.Result {
-        HomeUpdater().update(home, isUntouched: isUntouched, old: old, new: new, aligned: aligned)
+        _ before: ScannedHome.Before, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom]
+    ) async -> ScannedHome {
+        ScannedHome(before, old: old, new: new, aligned: aligned)
     }
 
     @concurrent private static func assemble(_ scans: [ScannedRoom]) async -> Building {
@@ -255,9 +266,10 @@ public final class ScanController {
 
     private func receive(_ event: CaptureEvent) {
         switch event {
-        case .roomChanged(let walls, let doorways):
+        case .roomChanged(let seen, let doorways):
             self.doorways = doorways
-            send(.roomChanged(walls: walls))
+            if seen != self.seen { self.seen = seen }
+            send(.roomChanged(walls: seen.walls))
         case .plainWalls(let isPlain):
             seesPlainWalls = isPlain
         case .ended(let part, let problem):

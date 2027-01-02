@@ -1,5 +1,7 @@
 import SDCapture
+import SDCatalog
 import SDCore
+import SDDesign
 import SDPersistence
 import SDScan
 import SDSolve
@@ -12,11 +14,11 @@ struct ScanScreen: View {
 
     let store: ScanStore
     /// The home as it is now. New rooms are added to it.
-    let home: Building
-    let isFurnished: Bool
+    let project: Project
     /// The room to scan again. Nil for new rooms.
     var replacing: Room?
-    let onFinish: (Building, ScanStore.Built) -> Void
+    /// - Parameter addsFurniture: false when the user only wants the rooms.
+    let onFinish: (_ home: ScannedHome, _ built: ScanStore.Built, _ addsFurniture: Bool) -> Void
 
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +27,9 @@ struct ScanScreen: View {
     @State private var controller: ScanController?
     @State private var confirmsClose = false
     @State private var confirmsStartOver = false
+    @State private var addsFurniture = true
+
+    private var home: Building { project.building }
 
     var body: some View {
         Group {
@@ -41,8 +46,8 @@ struct ScanScreen: View {
         .task {
             guard controller == nil, let driver = ScanController.makeDriver() else { return }
             let new = ScanController(
-                store: store, driver: driver, home: home, isFurnished: isFurnished,
-                replacing: replacing?.id, splitsAtDoorways: splitsAtDoorways)
+                store: store, driver: driver, project: project, replacing: replacing?.id,
+                splitsAtDoorways: splitsAtDoorways)
             controller = new
             new.begin()
         }
@@ -139,6 +144,21 @@ struct ScanScreen: View {
                 .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }
+            if let text = Self.lossText(controller.flow.loss) {
+                Label(text, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("scan-loss")
+            }
+            if controller.flow.phase == .scanning, let text = Self.seenText(controller.seen) {
+                Text("Found: \(text)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("scan-seen")
+            }
             buttons(controller)
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
@@ -223,15 +243,19 @@ struct ScanScreen: View {
 
     // MARK: Result
 
-    private func summary(_ result: HomeAssembler.Result, _ controller: ScanController) -> some View {
-        NavigationStack {
+    private func summary(_ scanned: ScannedHome, _ controller: ScanController) -> some View {
+        let result = scanned.assembly
+        return NavigationStack {
             if result.building.isEmpty {
                 ContentUnavailableView {
                     Label("No Rooms Found", systemImage: "square.dashed")
                 } description: {
-                    Text(
-                        "The scan didn't show enough walls. Go around each room slowly, keeping the walls in view."
-                    )
+                    VStack(spacing: 12) {
+                        if let text = Self.lossText(controller.flow.loss) { Text(text) }
+                        Text(
+                            "Go around each room slowly, keeping the walls in view. What was scanned is kept and tried again with Continue Scan. Share Diagnostics in Settings shows what went wrong."
+                        )
+                    }
                 } actions: {
                     Button("Close") { dismiss() }.buttonStyle(.borderedProminent)
                 }
@@ -241,10 +265,27 @@ struct ScanScreen: View {
                         PlanThumbnail(building: result.building).frame(height: 220)
                         LabeledContent("Rooms", value: "\(result.building.roomCount)")
                         LabeledContent("Floor Area", value: units.area(result.building.area))
+                        let open = result.building.floors.flatMap(\.walls).count { $0.kind == .open }
+                        if open > 0 { LabeledContent("Open Sides Between Areas", value: "\(open)") }
                     } footer: {
                         Text(
                             "Sizes are estimates. Measure before you order anything."
                         )
+                    }
+                    if !scanned.furniture.isEmpty {
+                        Section {
+                            Toggle("Add Furniture to the Plan", isOn: $addsFurniture)
+                            ForEach(Self.counts(scanned.furniture), id: \.name) { piece in
+                                LabeledContent(piece.name, value: "\(piece.count)")
+                            }
+                            .foregroundStyle(addsFurniture ? .primary : .secondary)
+                        } header: {
+                            Text("Furniture Found")
+                        } footer: {
+                            Text(
+                                "Each piece has the size, height and angle the scan saw. Select one to change what it is, or to remove it."
+                            )
+                        }
                     }
                     let notes = notes(result.issues)
                     if !notes.isEmpty {
@@ -255,13 +296,18 @@ struct ScanScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Open Home") {
-                            if let outcome = controller.outcome { onFinish(result.building, outcome) }
+                            if let outcome = controller.outcome { onFinish(scanned, outcome, addsFurniture) }
                             dismiss()
                         }
                     }
                 }
             }
         }
+    }
+
+    private static func counts(_ items: [PlacedItem]) -> [(name: String, count: Int)] {
+        Dictionary(items.map { ($0.name, 1) }, uniquingKeysWith: +).map { ($0.key, $0.value) }
+            .sorted { $0.name < $1.name }
     }
 
     private func notes(_ issues: [HomeAssembler.Issue]) -> [String] {
@@ -311,6 +357,54 @@ struct ScanScreen: View {
                     String(localized: "Tape measures removed because their wall is gone: \(counts.measures)")
                 ),
             ].filter { $0.0 > 0 }.map(\.1)
+    }
+}
+
+// MARK: What was found and what was lost
+
+extension ScanScreen {
+    fileprivate static func lossText(_ loss: ScanFlow.Loss?) -> String? {
+        switch loss {
+        case .tooShort: String(localized: "The last room was too short to keep. Stay for at least 5 seconds.")
+        case .noWalls: String(localized: "No walls were found in the last room. Scan it again.")
+        case .unreadable(let reason):
+            String(localized: "The last room could not be processed: \(reason)")
+        case nil: nil
+        }
+    }
+
+    fileprivate static func seenText(_ seen: Seen) -> String? {
+        guard seen != Seen() else { return nil }
+        var parts: [String] = []
+        if seen.walls > 0 { parts.append(String(localized: "\(seen.walls) walls")) }
+        if seen.doors > 0 { parts.append(String(localized: "\(seen.doors) doors")) }
+        if seen.windows > 0 { parts.append(String(localized: "\(seen.windows) windows")) }
+        parts += seen.furniture.sorted { $0.key < $1.key }.map { category, count in
+            count > 1 ? "\(count) × \(name(of: category))" : name(of: category)
+        }
+        return parts.formatted(.list(type: .and))
+    }
+
+    private static func name(of category: String) -> String {
+        switch category {
+        case "storage": String(localized: "cabinet")
+        case "refrigerator": String(localized: "fridge")
+        case "stove": String(localized: "stove")
+        case "bed": String(localized: "bed")
+        case "sink": String(localized: "sink")
+        case "washerDryer": String(localized: "washing machine")
+        case "toilet": String(localized: "toilet")
+        case "bathtub": String(localized: "bathtub")
+        case "oven": String(localized: "oven")
+        case "dishwasher": String(localized: "dishwasher")
+        case "table": String(localized: "table")
+        case "sofa": String(localized: "sofa")
+        case "chair": String(localized: "chair")
+        case "fireplace": String(localized: "fireplace")
+        case "television": String(localized: "TV")
+        case "stairs": String(localized: "stairs")
+        default: category
+        }
     }
 }
 

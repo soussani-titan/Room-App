@@ -19,6 +19,7 @@ struct ARScreen: View {
     @State private var parts: ItemCard.Parts?
     @State private var pointingRoom: Room.ID?
     @AppStorage("wallGap") private var wallGap = 0.0
+    @AppStorage("simpleCameraPicture") private var simplePicture = false
     @AppStorage("snapGrid") private var snapGrid = 0.05
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
@@ -48,8 +49,10 @@ struct ARScreen: View {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
                 editor.grid = snapGrid
+                controller.usesSimplePicture = simplePicture
                 controller.start()
             }
+            .onChange(of: simplePicture) { controller.usesSimplePicture = simplePicture }
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = false
                 controller.stop()
@@ -125,6 +128,7 @@ struct ARScreen: View {
             Section {
                 Toggle("Hide Behind Real Things", isOn: $controller.hidesBehindRealThings)
                     .disabled(look == .finished)
+                Toggle("Fix Black Camera Picture", isOn: $simplePicture)
             }
             Section {
                 Button("Place Again With Corners", systemImage: "viewfinder") { point() }
