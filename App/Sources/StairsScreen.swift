@@ -52,9 +52,9 @@ struct StairsScreen: View {
                             }
                         }
                     }
+                    place
                     shape(stairs)
                     steps(stairs)
-                    place
                 } else if !isSearching {
                     ContentUnavailableView(
                         "No Floor Above", systemImage: "stairs",
