@@ -52,6 +52,8 @@ public enum Shape: Sendable, Hashable {
     case planter
     case piano(PianoStyle)
     case fireplace
+    /// Where a wire or a pipe ends, with several inserts in one frame.
+    case connection(Connection, count: Int)
     case box
 
     public struct Sofa: Sendable, Hashable {

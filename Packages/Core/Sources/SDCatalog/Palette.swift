@@ -50,5 +50,8 @@ enum Palette {
     static let paleGreen = Finish(.plant, 0x86A37C)
     static let soil = Finish(.stone, 0x4B3A2E)
     static let warmLight = Finish(.glow, 0xFFE3B5)
+    static let waterBlue = Finish(.lacquer, 0x3F7FBF)
+    static let hotRed = Finish(.lacquer, 0xC2473C)
+    static let mustardPaint = Finish(.lacquer, 0xD9A92E)
     static let paper = Finish(.fabric, 0xF3EBDD)
 }

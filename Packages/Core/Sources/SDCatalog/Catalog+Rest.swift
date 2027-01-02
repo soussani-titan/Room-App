@@ -387,6 +387,10 @@ extension Catalog {
             cm(50, 10, 180), [.body: P.graphite, .legs: P.black], styles: [.modern, .industrial],
             words: "heater vertical", flex: .much, mount: .wall, elevation: 0.12),
         CatalogItem(
+            "boiler", "Wall Boiler", .heating, [.kitchen, .bathroom, .laundry, .storage], .box,
+            cm(44, 34, 72),
+            [.body: P.whiteMetal], words: "gas hot water heater", flex: .some, mount: .wall, elevation: 1.3),
+        CatalogItem(
             "air-conditioner", "Wall Air Conditioner", .heating, [.living, .bedroom, .office, .kids],
             .airConditioner, cm(85, 21, 30),
             [.body: P.whitePlastic, .screen: P.plastic, .light: P.warmLight], words: "ac cooling split",

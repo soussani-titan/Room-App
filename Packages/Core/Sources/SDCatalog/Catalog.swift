@@ -7,6 +7,7 @@ public enum Catalog {
         living + storage + dining + kitchen + fitted + built + bedroom + bathroom + office + lighting + decor
         + outdoor
         + brands
+        + connections
 
     private static let byID = Dictionary(uniqueKeysWithValues: (items + unlisted).map { ($0.id, $0) })
 

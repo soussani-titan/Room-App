@@ -46,7 +46,8 @@ extension CatalogItem {
         guard mount == .floor || isBuiltIn else { return mount == .wall }
         switch shape {
         case .table(let table): return table.drawers > 0 || keywords.contains("console")
-        case .rug, .chair, .officeChair, .stool, .pouf, .ottoman, .parasol, .lounger, .grill: return false
+        case .rug, .chair, .officeChair, .stool, .pouf, .ottoman, .parasol, .lounger, .grill, .connection:
+            return false
         default: return category != .outdoor || size.x > 1
         }
     }
