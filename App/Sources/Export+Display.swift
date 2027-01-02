@@ -6,6 +6,8 @@ extension ExportPlan.Preset {
         switch self {
         case .book: "Design Book"
         case .builder: "For a Builder"
+        case .installers: "For the Electrician and Plumber"
+        case .joiner: "For the Kitchen and Wardrobe Maker"
         case .shopping: "Shopping List"
         case .model: "3D and CAD"
         case .custom: "Something Else"
@@ -16,7 +18,9 @@ extension ExportPlan.Preset {
         switch self {
         case .book: "Plans, walls, rooms and furniture in one PDF"
         case .builder: "Plans, walls, doors, windows, sockets and pipes with all sizes"
-        case .shopping: "All furniture with sizes, as a PDF and a spreadsheet"
+        case .installers: "Sockets, lights and pipes on plans, on walls and as a list"
+        case .joiner: "Every cabinet with exact sizes"
+        case .shopping: "Everything to buy with prices, as a PDF and a spreadsheet"
         case .model: "For AR, Blender, SketchUp and CAD programs"
         case .custom: "Choose every part yourself"
         }
@@ -26,6 +30,8 @@ extension ExportPlan.Preset {
         switch self {
         case .book: "book.closed"
         case .builder: "hammer"
+        case .installers: "powerplug"
+        case .joiner: "cabinet"
         case .shopping: "cart"
         case .model: "cube"
         case .custom: "slider.horizontal.3"
@@ -45,6 +51,7 @@ extension ExportPlan.Part {
         case .connections: "Sockets, Lights and Pipes"
         case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
+        case .shopping: "Shopping List"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
         case .check: "Space Check"
@@ -73,8 +80,7 @@ extension ExportPlan.Part {
         case .csv: "The same lists as plain text"
         case .project: "The whole project, to open on another phone"
         case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
-            .furniture,
-            .kitchens, .builtIns, .check:
+            .furniture, .shopping, .kitchens, .builtIns, .check:
             ""
         }
     }

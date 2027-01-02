@@ -67,6 +67,7 @@ public struct DocumentLayout {
         case .connections: "Electricity, Water and Heating"
         case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
+        case .shopping: "Shopping List"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
         case .check: "Space Check"
@@ -88,6 +89,7 @@ public struct DocumentLayout {
                 + table(Schedules.connectionCounts(project))
         case .finishes: table(Schedules.finishes(project)) + table(Schedules.ceilings(project))
         case .furniture: table(Schedules.furniture(project))
+        case .shopping: table(Schedules.shopping(project, plan.units)) + table(Schedules.costs(project))
         case .kitchens:
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))
         case .builtIns: project.builtIns.compactMap(builtInPage)
@@ -521,7 +523,9 @@ public struct DocumentLayout {
 
     private func table(_ table: Table) -> [Page] {
         guard !table.isEmpty else { return [] }
-        let size = usualPaper
+        // Names, prices, notes and links need the width.
+        let isWide = table.title == Self.title(.shopping) && plan.orientation == .automatic
+        let size = isWide ? Self.paper(plan, isWide: true) : usualPaper
         let width = size.x - 2 * Self.margin
         let shares = table.columns.reduce(0) { $0 + $1.width }
         var columns: [(x: Double, width: Double)] = []
@@ -536,11 +540,14 @@ public struct DocumentLayout {
         func row(_ cells: [Table.Cell], isBold: Bool = false, ink: Drawing.Ink = .label) {
             for (index, cell) in cells.enumerated() {
                 let isText = table.columns[index].kind == .text
+                // Away from the number that ends where this begins.
+                let inset = isText && index > 0 && table.columns[index - 1].kind != .text ? 8.0 : 0
                 let text = Self.cut(
-                    Table.string(cell, plan.units), to: columns[index].width - 6, size: isBold ? 9.5 : 9)
+                    Table.string(cell, plan.units), to: columns[index].width - 6 - inset,
+                    size: isBold ? 9.5 : 9)
                 guard !text.isEmpty else { continue }
                 write(
-                    text, at: [columns[index].x + (isText ? 0 : columns[index].width), y + 8], size: 9,
+                    text, at: [columns[index].x + (isText ? inset : columns[index].width), y + 8], size: 9,
                     ink: ink, isBold: isBold, alignment: isText ? .leading : .trailing,
                     on: &pages[pages.count - 1])
             }

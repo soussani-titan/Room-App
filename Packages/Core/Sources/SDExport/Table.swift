@@ -12,10 +12,16 @@ public struct Table: Sendable, Equatable {
         case exact(Double)
         /// Square metres.
         case area(Double)
+        /// Anything else, with its unit beside it.
+        case number(Double)
+        /// Its currency is in the heading.
+        case money(Double)
+        /// An address, short on paper.
+        case link(String)
         case none
     }
 
-    public enum Kind: Sendable { case text, count, length, area }
+    public enum Kind: Sendable { case text, count, length, area, number, money }
 
     public struct Column: Sendable, Equatable {
         public var title: String
@@ -66,7 +72,7 @@ extension Table {
         let hasSections = sections.contains { $0.title != nil }
         var headings = columns.map { column in
             switch column.kind {
-            case .text, .count: column.title
+            case .text, .count, .number, .money: column.title
             case .length: "\(column.title) (\(units == .metric ? "m" : "ft"))"
             case .area: "\(column.title) (\(units == .metric ? "m²" : "sq ft"))"
             }
@@ -80,6 +86,9 @@ extension Table {
                     case .count(let count): .number(Double(count), digits: 0)
                     case .length(let length), .exact(let length): .number(length * metre, digits: 3)
                     case .area(let area): .number(area * squareMetre, digits: 2)
+                    case .number(let number): .number(number, digits: number == number.rounded() ? 0 : 2)
+                    case .money(let money): .number(money, digits: 2)
+                    case .link(let link): .text(link)
                     case .none: .none
                     }
                 }
@@ -96,6 +105,10 @@ extension Table {
         case .length(let length): units.length(length)
         case .exact(let length): units.smallLength(length)
         case .area(let area): units.area(area)
+        case .number(let number): ShoppingList.number(number)
+        case .money(let money): String(format: "%.2f", money)
+        case .link(let link):
+            (URL(string: link)?.host() ?? link).replacingOccurrences(of: "www.", with: "")
         case .none: ""
         }
     }

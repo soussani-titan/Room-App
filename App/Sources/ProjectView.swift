@@ -66,7 +66,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, export, space, designs, north
+        case rooms, tapeMeasures, versions, catalog, items, shopping, export, space, designs, north
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
@@ -255,6 +255,7 @@ struct ProjectView: View {
                     select(item)
                 }
                 .presentationDetents([.medium, .large])
+            case .shopping: ShoppingScreen(session: session)
             case .versions: VersionsView(session: session).presentationDetents([.medium, .large])
             case .export: ExportScreen(project: session.project)
             case .tapeMeasures:
@@ -643,6 +644,8 @@ extension ProjectView {
                     .disabled(floor.rooms.isEmpty)
             }
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
+            Button("Shopping List", systemImage: "cart") { sheet = .shopping }
+                .disabled(session.project.building.isEmpty)
             Button("Space Check", systemImage: "figure.walk.diamond") { sheet = .space }
                 .disabled(session.project.items.isEmpty)
             if FitController.isSupported {

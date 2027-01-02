@@ -8,7 +8,13 @@ If you have time for only one thing, do the home scan below. Nothing in AR has r
 2. Add them. On the plan, can you tap the one you mean, or do you hit its neighbour? Zoom in and try again.
 3. Drag a socket along its wall. Then type its distance from the corner. Is left really left when you stand in front of it?
 4. Go to AR at the same wall. Is the socket where the plan says, give or take how much? This decides whether you can mark walls with it or only check them.
-5. **Export** > **For a Builder**. Could your electrician work with the plan and the list?
+5. **Export** > **For the Electrician and Plumber**. Could your electrician work with the plan and the list?
+
+## New in 0.6.0: shopping list (5 minutes)
+
+1. **...** > **Shopping List**. Is anything missing that you have to buy, or is something there twice?
+2. Enter a price, a pack and a link for a floor or a paint. Does the sum make sense? Close the app, open it again. Is it still there?
+3. Ask a tiler or look at a shop's calculator: is the number of tiles close to theirs?
 
 ## New in 0.5.8: stairs (5 minutes)
 

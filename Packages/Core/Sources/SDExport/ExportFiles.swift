@@ -59,7 +59,7 @@ public enum ExportFiles {
                 return url
             }
         case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
-            .furniture, .kitchens, .builtIns, .check, .images, .project:
+            .furniture, .shopping, .kitchens, .builtIns, .check, .images, .project:
             return []
         }
     }
@@ -72,7 +72,8 @@ public enum ExportFiles {
             Schedules.rooms(project.building, finished: plan.finished), Schedules.openings(project.building),
             Schedules.finishes(project), Schedules.ceilings(project), Schedules.furniture(project),
             Schedules.cabinets(project), Schedules.connections(project, plan.units),
-            Schedules.connectionCounts(project),
+            Schedules.connectionCounts(project), Schedules.shopping(project, plan.units),
+            Schedules.costs(project),
         ].filter { !$0.isEmpty }
     }
 

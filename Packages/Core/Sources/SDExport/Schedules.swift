@@ -90,6 +90,21 @@ public enum Schedules {
     public static func finishes(
         of room: Room, in floor: Floor, _ surfaces: RoomSurfaces
     ) -> [[Table.Cell]] {
+        coverings(of: room, in: floor, surfaces).map { amount in
+            let pieces = amount.covering.pieces
+            return [
+                .text(amount.place), .text(Coverings.name(of: amount.covering)),
+                pieces.map { .length($0.length) } ?? .none, pieces.map { .length($0.width) } ?? .none,
+                .area(amount.area),
+                amount.covering.waste > 0 ? .area(amount.area * (1 + amount.covering.waste)) : .none,
+            ]
+        }
+    }
+
+    /// Everything that covers one room, without offcuts.
+    static func coverings(
+        of room: Room, in floor: Floor, _ surfaces: RoomSurfaces
+    ) -> [(place: String, covering: Covering, area: Double)] {
         var amounts: [(place: String, covering: Covering, area: Double)] = []
         func add(_ place: String, _ covering: Covering?, _ area: Double) {
             guard let covering, area > 0.005 else { return }
@@ -120,15 +135,7 @@ public enum Schedules {
                     shape.area + shape.edgeLength * (shape.high - shape.low - lowered.slot))
             }
         }
-        return amounts.map { amount in
-            let pieces = amount.covering.pieces
-            return [
-                .text(amount.place), .text(Coverings.name(of: amount.covering)),
-                pieces.map { .length($0.length) } ?? .none, pieces.map { .length($0.width) } ?? .none,
-                .area(amount.area),
-                amount.covering.waste > 0 ? .area(amount.area * (1 + amount.covering.waste)) : .none,
-            ]
-        }
+        return amounts
     }
 
     /// Lowered ceilings, for whoever builds them.

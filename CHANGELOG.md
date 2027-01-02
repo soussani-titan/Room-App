@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-Sockets, switches, lights and pipes.
+Sockets, switches, lights and pipes, and a shopping list with prices.
 
 - **Plan Sockets and Lights**, in the **...** menu: the app looks at your furniture, doors and rooms and suggests what has to come out of the walls. Sockets beside the bed, behind the TV and the desk, above the worktop and for every appliance; a light in every room and a switch at every door, on the side of the handle; water and drains for kitchen, bathroom and washing machine; radiators, thermostat, smoke alarms and fans. Choose the topics and the heights, see it on the plan, add it. Asked again later, it adds only what is missing.
 - 29 new entries in the catalog under **Sockets & Pipes**, to place by hand.
@@ -11,6 +11,9 @@ Sockets, switches, lights and pipes.
 - **Export** has new pages: a numbered plan with a legend for each floor, a list with the height and the distances of each one, and the same numbers on the wall views. The lists are in the spreadsheet and the 3D files too.
 - **Space Check** warns about sockets and switches too close to a tub or shower, on a door or window, hidden behind a wardrobe, or in the same place.
 - Each design has its own.
+- **Shopping List**, in the **...** menu: furniture, kitchens, doors and windows, sockets, paint in liters, tiles and floors with offcuts and the number of tiles, skirting boards. Enter a price, the size of a pack, a link and a note for each. The app rounds up to whole packs and adds up what is still to pay, in total and for each room. Tick what is there already.
+- A price stays with its thing when you move it, change its color or switch to another design.
+- Two new exports: **For the Electrician and Plumber** and **For the Kitchen and Wardrobe Maker**. The shopping list is in the design book, the spreadsheet and the lists.
 - New in the catalog: a wall boiler.
 
 These are suggestions from usual practice, not a code. Go through them with your electrician and plumber.

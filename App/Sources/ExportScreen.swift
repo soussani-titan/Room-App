@@ -236,6 +236,8 @@ private struct AdviceRow: View {
             Text(
                 "All sizes come from the scan or your drawing. Measure important walls by hand before someone builds to them."
             )
+        case .withoutPrice(let count):
+            Text("^[\(count) thing](inflect: true) on the shopping list without a price.")
         case .lostItems(let count):
             Text("^[\(count) item](inflect: true) outside of all rooms.")
         case .hiddenItems(let count):

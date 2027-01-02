@@ -6,7 +6,7 @@ import SDCore
 public struct ExportPlan: Codable, Sendable, Equatable {
     /// Who it is for. Decides what is suggested.
     public enum Preset: String, Codable, Sendable, CaseIterable, Identifiable {
-        case book, builder, shopping, model, custom
+        case book, builder, installers, joiner, shopping, model, custom
         public var id: Self { self }
 
         /// In the order of the document. The rest can be added.
@@ -15,14 +15,16 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             case .book:
                 [
                     .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
-                    .furniture, .kitchens, .builtIns,
+                    .furniture, .kitchens, .builtIns, .shopping,
                 ]
             case .builder:
                 [
                     .cover, .plans, .connections, .elevations, .rooms, .openings, .finishes, .kitchens,
                     .builtIns,
                 ]
-            case .shopping: [.furnishedPlans, .furniture, .finishes, .kitchens, .builtIns, .workbook]
+            case .installers: [.cover, .connections, .elevations, .plans]
+            case .joiner: [.cover, .kitchens, .builtIns, .plans, .elevations]
+            case .shopping: [.shopping, .furnishedPlans, .workbook]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -32,7 +34,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
         case cover, plans, furnishedPlans, rooms, elevations, openings, connections, finishes, furniture,
-            kitchens, builtIns, check
+            shopping, kitchens, builtIns, check
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
@@ -40,7 +42,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         public var isPages: Bool {
             switch self {
             case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
-                .furniture, .kitchens, .builtIns, .check:
+                .furniture, .shopping, .kitchens, .builtIns, .check:
                 true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
@@ -148,6 +150,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             return !Schedules.finishes(project).isEmpty || !Schedules.ceilings(project).isEmpty
         }
         if part == .connections { return project.items.contains { $0.isConnection && !$0.isHidden } }
+        if part == .shopping { return !ShoppingList(project).lines.isEmpty }
         if part == .kitchens { return !project.kitchens.isEmpty }
         if part == .builtIns { return !project.builtIns.isEmpty }
         return !part.needsFurniture || project.items.furniture.contains { !$0.isHidden }
@@ -187,6 +190,8 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         case unknownItems(Int)
         /// A floor that only fits the paper at a smaller scale.
         case scaleTooLarge(floor: String, used: Int)
+        /// Things on the shopping list without a price.
+        case withoutPrice(Int)
     }
 
     public func advice(for project: Project) -> [Advice] {
@@ -202,6 +207,10 @@ public struct ExportPlan: Codable, Sendable, Equatable {
                 let used = DocumentLayout.fit(floor, self).scale
                 if used > scale { advice.append(.scaleTooLarge(floor: floor.name, used: used)) }
             }
+        }
+        if parts.contains(.shopping) {
+            let list = ShoppingList(project)
+            if list.withoutPrice > 0 { advice.append(.withoutPrice(list.withoutPrice)) }
         }
         guard parts.contains(where: { $0.needsFurniture || $0 == .usdz || $0 == .workbook }) else {
             return advice
