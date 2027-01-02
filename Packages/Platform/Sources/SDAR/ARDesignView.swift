@@ -58,6 +58,7 @@ public struct ARDesignView: View {
                 }
             )
             .onChange(of: content, initial: true) {
+                controller.showsFinish = look == .finished
                 controller.overlay.show(
                     floor, editor.shown(items), surfaces, look, selection: editor.selection)
             }

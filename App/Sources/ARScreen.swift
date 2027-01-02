@@ -124,6 +124,7 @@ struct ARScreen: View {
             .pickerStyle(.inline)
             Section {
                 Toggle("Hide Behind Real Things", isOn: $controller.hidesBehindRealThings)
+                    .disabled(look == .finished)
             }
             Section {
                 Button("Place Again With Corners", systemImage: "viewfinder") { point() }

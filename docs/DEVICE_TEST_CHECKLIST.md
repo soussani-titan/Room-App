@@ -95,7 +95,7 @@ You need a home you scanned or drew to size, with some furniture in it. Be in th
 6. **...** > **Place Again With Corners**. Aim at the marked corners. Was it clear which corner was meant?
 7. **Measure** something you can check with a tape, once along a wall and once in height. Write down both numbers.
 8. Close AR and open it again in the same room. Is it faster the second time?
-9. **...** > **Finished Home**: do floor and walls sit on the real ones?
+9. **...** > **Finished Home**: do floor and walls sit on the real ones, without flickering?
 
 Report: steps 1, 2, 3 and 7 above all, plus Settings > Prepare Diagnostics.
 
