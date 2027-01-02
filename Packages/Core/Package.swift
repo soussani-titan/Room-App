@@ -30,7 +30,7 @@ let package = Package(
         .target(
             name: "SDPhoto", dependencies: ["SDCore", "SDCatalog", "SDParametric"],
             swiftSettings: [.unsafeFlags(["-O"])]),
-        .testTarget(name: "SDPhotoTests", dependencies: ["SDPhoto", "SDDesign"]),
+        .testTarget(name: "SDPhotoTests", dependencies: ["SDPhoto", "SDDesign", "SDExport"]),
         .testTarget(name: "SDCoreTests", dependencies: ["SDCore"]),
         .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign", "SDCatalog"]),
         .testTarget(
