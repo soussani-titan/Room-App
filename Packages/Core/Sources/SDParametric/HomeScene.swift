@@ -27,16 +27,49 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
     /// The wall or the room it belongs to.
     public var wall: Wall.ID?
     public var room: Room.ID?
+    /// The room whose light falls on it. Nil outdoors, and where nobody asked for it.
+    public var litIn: Room.ID?
 }
 
 /// The home as it will be, with plaster, tiles and screed on.
 public enum HomeScene {
-    public static func parts(for building: Building, surfaces: [RoomSurfaces] = []) -> [ScenePart] {
+    /// - Parameter isLitByRoom: splits walls, so that every room can have light of its own.
+    public static func parts(
+        for building: Building, surfaces: [RoomSurfaces] = [], isLitByRoom: Bool = false
+    ) -> [ScenePart] {
         let surfaces = Dictionary(surfaces.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
-        return building.floors.flatMap { parts(for: $0, surfaces) }
+        return building.floors.flatMap { floor in
+            let parts = parts(for: floor, surfaces, isSplit: isLitByRoom)
+            return isLitByRoom ? lit(parts, in: floor) : parts
+        }
     }
 
-    private static func parts(for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces]) -> [ScenePart] {
+    /// Finds the room for everything that isn't one side of a wall.
+    private static func lit(_ parts: [ScenePart], in floor: Floor) -> [ScenePart] {
+        var inside: [Wall.ID: Room.ID] = [:]
+        for room in floor.rooms {
+            for edge in room.boundary where !room.type.isOutdoor || inside[edge.wall] == nil {
+                inside[edge.wall] = room.id
+            }
+        }
+        var owners: [String: Room.ID] = [:]
+        for wall in floor.walls {
+            owners["wall-\(wall.id)"] = inside[wall.id]
+            for opening in wall.openings { owners["opening-\(opening.id)"] = inside[wall.id] }
+        }
+        let outdoors = Set(floor.rooms.filter(\.type.isOutdoor).map(\.id))
+        return parts.map { part in
+            var part = part
+            let isSide = part.wall != nil && part.id != part.owner
+            part.litIn = part.litIn ?? part.room ?? (isSide ? nil : owners[part.owner])
+            if let room = part.litIn, outdoors.contains(room) { part.litIn = nil }
+            return part
+        }
+    }
+
+    private static func parts(
+        for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces], isSplit: Bool
+    ) -> [ScenePart] {
         let footprints = WallFootprint.all(in: floor, finished: true)
         let exterior = floor.facades()
         /// The coverings of every side of a wall, and where their patterns start.
@@ -58,17 +91,19 @@ public enum HomeScene {
             guard let footprint = footprints[wall.id] else { continue }
             let outward = exterior[wall.id].map { wall.normal($0) }
             let (id, role) = ("wall-\(wall.id)", outward == nil ? ScenePart.Role.interiorWall : .exteriorWall)
-            var zones: [(zone: WallMesher.Zone, covering: Covering, origin: SIMD3<Double>)] = []
+            var zones: [(zone: WallMesher.Zone, covering: Covering?, origin: SIMD3<Double>)] = []
             for side in [Wall.Side.positive, .negative] {
-                guard let (covering, origin) = sides[.init(wall: wall.id, side: side)] else { continue }
+                let edge = Room.Edge(wall: wall.id, side: side)
+                guard let (covering, origin) = sides[edge] ?? (isSplit ? (WallCovering(), .zero) : nil)
+                else { continue }
                 let split =
                     covering.lower == nil
                     ? 0 : min(max(origin.y - floor.elevation + covering.height, 0), wall.height)
-                if let lower = covering.lower, split > 0 {
-                    zones.append((.init(side: side, heights: 0...split), lower, origin))
+                if split > 0 {
+                    zones.append((.init(side: side, heights: 0...split), covering.lower, origin))
                 }
-                if let upper = covering.upper, split < wall.height {
-                    zones.append((.init(side: side, heights: split...wall.height), upper, origin))
+                if covering.upper != nil || isSplit, split < wall.height {
+                    zones.append((.init(side: side, heights: split...wall.height), covering.upper, origin))
                 }
             }
             let (body, covered) = WallMesher.meshes(
@@ -80,13 +115,15 @@ public enum HomeScene {
                     wall: wall.id))
             for (index, (zone, covering, origin)) in zones.enumerated() where !covered[index].isEmpty {
                 let right = toTheRight(along: wall.normal(zone.side))
+                let edge = Room.Edge(wall: wall.id, side: zone.side)
                 parts.append(
                     ScenePart(
                         id: "\(id)-\(index)", floor: floor.id, role: role,
-                        mesh: covered[index].mapped(
-                            for: covering, from: origin,
-                            uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0]), outward: outward,
-                        covering: covering, owner: id, wall: wall.id))
+                        mesh: covering.map {
+                            covered[index].mapped(
+                                for: $0, from: origin, uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0])
+                        } ?? covered[index], outward: outward, covering: covering, owner: id, wall: wall.id,
+                        litIn: isSplit ? floor.rooms.first { $0.boundary.contains(edge) }?.id : nil))
             }
             for opening in wall.openings {
                 parts += fittings(of: opening, in: wall, of: floor, outside: exterior[wall.id])
