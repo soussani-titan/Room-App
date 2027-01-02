@@ -57,6 +57,12 @@ struct ProjectView: View {
         var room: Room?
     }
 
+    /// A screen in front shows the home in 3D itself.
+    private var hasOther3DView: Bool {
+        if case .surfaces = sheet { return true }
+        return isWalking || augmented != nil || checkedItem != nil || scan != nil
+    }
+
     private enum Sheet: Identifiable {
         case rooms, tapeMeasures, versions, catalog, items, export, space, designs, north
         case wall(Room.ID, Wall.ID?)
@@ -184,6 +190,7 @@ struct ProjectView: View {
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
                     visibleFloor: visibleFloor, editor: $itemEditor,
                     ruler: ruler == nil ? nil : Binding($ruler), findings: findings,
+                    isCovered: hasOther3DView,
                     onEdit: { session.change($0) })
             }
         }
