@@ -1,0 +1,37 @@
+name: Compile probe
+on:
+  push:
+    branches: [claude/probe-compile]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      BUILD_NUMBER: "1"
+      COMMIT_SHA: probe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/install-xcodegen.sh && .tools/xcodegen/bin/xcodegen generate
+      - name: Phone
+        run: |
+          set -o pipefail
+          xcodebuild build -project SpaceDraft.xcodeproj -scheme SpaceDraft -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | xcbeautify --renderer github-actions
+      - name: Simulator
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild test -project SpaceDraft.xcodeproj -scheme SpaceDraft -only-testing:SpaceDraftUITests/PhotoUITests -only-testing:SpaceDraftUITests/FurnishUITests -only-testing:SpaceDraftUITests/ExportUITests/testVideoTour \
+            -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
+            SWIFT_OPTIMIZATION_LEVEL=-O -resultBundlePath build/tests.xcresult 2>&1 | xcbeautify --renderer github-actions
+      - run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path build/screenshots
+        if: always()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: probe
+          path: build/screenshots
+          retention-days: 2
