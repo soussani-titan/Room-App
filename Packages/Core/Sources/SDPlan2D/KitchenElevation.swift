@@ -36,7 +36,7 @@ public struct KitchenElevation: Sendable {
     }
 
     /// Points around the row that sizes need: top-left and bottom-right.
-    public static let margins: (PlanPoint, PlanPoint) = ([44, 50], [16, 84])
+    public static let margins: (PlanPoint, PlanPoint) = ([44, 62], [16, 84])
 
     /// Width and height in metres, without the margins.
     public static func size(_ run: Kitchen.Run, _ style: Kitchen.Style) -> PlanPoint {
@@ -200,7 +200,7 @@ public struct KitchenElevation: Sendable {
         case .wallGlass: box(left + 0.05...right - 0.05, low + 0.05...top - 0.05, .opening, 0.75)
         case .dishwasher(let isBuiltIn):
             if !isBuiltIn { line([left, -(top - 0.12)], [right, -(top - 0.12)]) }
-            mark("Dishwasher", at: [middle, -(low + top) / 2], x)
+            mark("Dishwasher", at: [middle, -(low + top) / 2], x, top - low)
         case .washer:
             let r = min(0.17, (right - left) * 0.3)
             let ring = (0..<24).map { step -> PlanPoint in
@@ -212,7 +212,7 @@ public struct KitchenElevation: Sendable {
             let split = low + (top - low) * 0.37
             line([left, -split], [right, -split])
             if case .fridge = kind {
-                mark("Fridge", at: [middle, -(split + top) / 2], x)
+                mark("Fridge", at: [middle, -(split + top) / 2], x, top - split)
             } else {
                 doors(x, split...top)
                 doors(x, low...split)
@@ -228,13 +228,17 @@ public struct KitchenElevation: Sendable {
             box(middle - 0.13...middle + 0.13, skirt...top, .furniture)
         case .filler, .gap: break
         }
-        if kind == .sink { mark("Sink", at: [middle, -(top + 0.16)], x) }
-        if case .hob = kind { mark("Hob", at: [middle, -(top + 0.16)], x) }
+        if kind == .sink { mark("Sink", at: [middle, -(top + 0.22)], x, 0.4) }
+        if case .hob = kind { mark("Hob", at: [middle, -(top + 0.22)], x, 0.4) }
     }
 
-    private mutating func mark(_ text: String, at point: PlanPoint, _ x: ClosedRange<Double>) {
-        let isUpright =
-            FloorPlan.width(of: text, size: 11) + 4 > (x.upperBound - x.lowerBound) * options.scale
+    /// A name inside a space: turned when that is narrow, left out when it still doesn't fit.
+    private mutating func mark(
+        _ text: String, at point: PlanPoint, _ x: ClosedRange<Double>, _ height: Double
+    ) {
+        let needed = (FloorPlan.width(of: text, size: 11) + 4) / options.scale
+        let isUpright = needed > x.upperBound - x.lowerBound
+        if isUpright && needed > height { return }
         drawing.add(
             .labels,
             .text(.init(text, at: point, size: 11, angle: isUpright ? -.pi / 2 : 0, ink: .secondary)))
@@ -257,7 +261,9 @@ public struct KitchenElevation: Sendable {
                 last - first, at: [(first + last) / 2, row], space: last - first, isBold: true, sizing)
         }
         let upper = stops(boxes.filter { $0.position.isUpper })
-        if upper.count > 1 { _ = drawing.addChain(upper, row: -style.tallHeight - 20 * point, sizing) }
+        if upper.count > 1 {
+            _ = drawing.addChain(upper, row: -style.tallHeight - 20 * point, turnsUp: true, sizing)
+        }
         let x = -24 * point
         let heights =
             [0, style.counterHeight] + (upper.isEmpty ? [] : [style.wallBottom])

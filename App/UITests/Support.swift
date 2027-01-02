@@ -21,6 +21,14 @@ extension XCTestCase {
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
     }
 
+    /// Rows below the edge of the screen don't exist before the list is scrolled.
+    @MainActor func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+        for _ in 0..<4 where !element.waitForExistence(timeout: 3) || !element.isHittable {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(element.exists, "Not in the list")
+    }
+
     @MainActor func openDemo(_ title: String, in app: XCUIApplication) {
         app.navigationBars.buttons["New Project"].tap()
         app.buttons[title].tap()

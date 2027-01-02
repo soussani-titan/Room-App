@@ -40,7 +40,7 @@ final class ExportUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "Two-Bedroom Apartment.dxf").exists)
         XCTAssertTrue(app.buttons["Share"].exists)
         capture("export-files")
-        // The system's own viewer must accept the model.
+        // For looking at: the virtual iPhone may have no viewer for models.
         model.tap()
         sleep(8)
         capture("export-quick-look")
