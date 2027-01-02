@@ -21,7 +21,9 @@ final class FurnishUITests: XCTestCase {
         choose("Industrial", in: app)
         choose("Concrete", in: app)
         scroll(app, to: app.switches["Keep the Furniture I Have"])
-        app.switches["Keep the Furniture I Have"].switches.firstMatch.tap()
+        app.swipeUp(velocity: .slow)  // Away from the very bottom, where it can't be tapped.
+        let keep = app.switches["Keep the Furniture I Have"].switches.firstMatch
+        tap(keep) { keep.value as? String == "0" }
         XCTAssertTrue(wait(until: 60) { app.buttons["Another Idea"].exists }, "Only one idea")
         sleep(5)
         capture("furnish-industrial")
