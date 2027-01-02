@@ -66,6 +66,7 @@ extension PlacedItem {
         switch joinery {
         case .cabinet(let cabinet): .cabinet(cabinet)
         case .worktop(let worktop): .worktop(worktop)
+        case .stairs(let stairs): .stairs(stairs)
         case nil: catalogItem?.shape ?? .box
         }
     }

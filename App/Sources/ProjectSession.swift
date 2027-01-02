@@ -211,6 +211,12 @@ final class ProjectSession {
 
     func items(_ ids: Set<PlacedItem.ID>) -> [PlacedItem] { project.items.filter { ids.contains($0.id) } }
 
+    /// Stairs of a design, and the openings they need. Nil for the design that is shown.
+    func wells(_ design: Design.ID? = nil) -> [StairWell] {
+        StairWell.all(
+            in: project.building, design.flatMap { project.design($0) }?.items ?? project.items)
+    }
+
     func change(_ items: [PlacedItem]) { apply(.changeItems(items, removed: [])) }
 
     func delete(_ items: [PlacedItem]) {
@@ -222,7 +228,7 @@ final class ProjectSession {
     /// Adds an item at a good free spot.
     func add(_ item: CatalogItem, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem? {
         guard let floor = floor(floorID) else { return nil }
-        let spots = ItemSpots(floor, project.items)
+        let spots = ItemSpots(floor, project.items, wells: wells())
         guard let room = floor.rooms.first(where: { $0.id == room }) ?? spots.room(for: item) else {
             return nil
         }

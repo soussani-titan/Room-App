@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.9
+
+Stairs.
+
+- **Stairs**, in the **...** menu of a floor that has another one above it: straight, L-shaped or U-shaped, with open or closed steps and a railing. The app works out how many steps the height needs and how deep they are for a comfortable stride, and finds a place that works on both floors.
+- The floor above is opened where people need space for their heads, with a railing around the opening. Plans of both floors show the stairs, and so do 3D, AR and all exports.
+- In the walkthrough you climb them to the next floor.
+- **Space Check** knows stairs: steps that are too high or too shallow, a wall or furniture over the opening, a door that leads into it, no room to step off at the top, and a floor height they no longer reach.
+
 ## 0.5.8
 
 Light at any time of day, lowered ceilings and a bathroom planner.

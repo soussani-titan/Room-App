@@ -49,6 +49,12 @@ struct WalkwayCheck {
                     Door(middle: face.point(at: $0.center), inward: face.normal, width: $0.opening.width)
                 }
             } + Self.openSides(of: room, survey.floor)
+            + survey.arriving.filter { well in
+                survey.around.room(at: well.exit + well.exitDirection * 0.3)?.id == room.id
+            }.map {
+                // One comes up the stairs here.
+                Door(middle: $0.exit, inward: $0.exitDirection, width: $0.item.stairs?.width ?? 0.9)
+            }
         low = bounds.min + PlanPoint(x: Self.step / 2, y: Self.step / 2)
         columns = max(Int(((bounds.max.x - bounds.min.x) / Self.step).rounded()), 0)
         rows = max(Int(((bounds.max.y - bounds.min.y) / Self.step).rounded()), 0)
@@ -212,7 +218,8 @@ struct WalkwayCheck {
     /// Things people walk up to. Doors come first, because more people use them.
     private func targets(_ cells: [Int]) -> [Goal] {
         survey.bodies(in: room.id).compactMap { body in
-            guard body.item.mount == .floor, !body.item.isLight, Self.isVisited(body.item) else { return nil }
+            guard !body.isOpening, body.item.mount == .floor, !body.item.isLight, Self.isVisited(body.item)
+            else { return nil }
             let near = cells.filter { cell in
                 let point = point(cell)
                 return body.item.contains(point, margin: 0.4)
@@ -224,7 +231,8 @@ struct WalkwayCheck {
 
     private static func isVisited(_ item: PlacedItem) -> Bool {
         switch item.shape {
-        case .sofa, .bed, .bunkBed, .crib, .table, .toilet, .bathtub, .shower, .washer, .fridge, .worktop:
+        case .sofa, .bed, .bunkBed, .crib, .table, .toilet, .bathtub, .shower, .washer, .fridge, .worktop,
+            .stairs:
             true
         case .cabinet: item.size.y > 0.8
         default: false

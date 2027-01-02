@@ -9,13 +9,20 @@ public struct FurnishedPlan: View {
     private let items: [PlacedItem]
     private let marks: Drawing
     private let room: Room.ID?
+    private let wells: [StairWell]
 
-    /// - Parameter room: comes closer. Nil shows the whole floor.
-    public init(_ floor: Floor, _ items: [PlacedItem], marks: Drawing = Drawing(), room: Room.ID? = nil) {
+    /// - Parameters:
+    ///   - room: comes closer. Nil shows the whole floor.
+    ///   - wells: stairs of the whole home.
+    public init(
+        _ floor: Floor, _ items: [PlacedItem], marks: Drawing = Drawing(), room: Room.ID? = nil,
+        wells: [StairWell] = []
+    ) {
         self.floor = floor
         self.items = items
         self.marks = marks
         self.room = room
+        self.wells = wells
     }
 
     public var body: some View {
@@ -34,6 +41,7 @@ public struct FurnishedPlan: View {
     private func plan(_ scale: Double) -> Drawing {
         var options = FloorPlan.Options(scale: scale, finished: true, showsDimensions: false)
         options.items = items
+        options.wells = wells
         return FloorPlan.drawing(of: floor, options)
     }
 

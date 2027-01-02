@@ -22,7 +22,11 @@ struct WalkScreen: View {
         WalkView(
             building: building, items: session.project.items, surfaces: session.project.surfaces,
             floor: current?.id, eyeHeight: eyeHeight, light: light
-        ) { room = $0 }
+        ) {
+            // Stairs lead to another floor.
+            floor = $0 ?? floor
+            room = $1
+        }
         .overlay(alignment: .top) {
             VStack(alignment: .trailing, spacing: 12) {
                 bar

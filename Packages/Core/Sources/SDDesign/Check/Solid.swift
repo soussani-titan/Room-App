@@ -106,6 +106,12 @@ extension PlacedItem {
         case .parasol: return [round(0.48, 0.48, whole), round(w, d, max(h - 0.6, 0)...max(h, 0))]
         case .lamp(.arc):
             return [round(0.3, 0.3, 0...min(h, 0.1)), part(wide, deep, max(h - 0.5, 0)...max(h, 0))]
+        case .stairs(let stairs):
+            return stairs.steps.map { step in
+                part(
+                    step.area.x, step.area.z,
+                    (stairs.isOpen ? step.top - Stairs.boardThickness : 0)...step.top)
+            }
         default: return [part(wide, deep, whole)]
         }
     }

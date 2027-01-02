@@ -8,7 +8,8 @@ enum CeilingMesher {
     private static let reach = 0.6
 
     static func parts(
-        _ lowered: LoweredCeiling, _ shape: LoweredShape, of room: Room, in floor: Floor, covering: Covering?
+        _ lowered: LoweredCeiling, _ shape: LoweredShape, of room: Room, in floor: Floor, covering: Covering?,
+        without holes: [[PlanPoint]] = []
     ) -> [ScenePart] {
         let ground = floor.elevation + room.floorBuildUp
         let (low, high) = (ground + shape.low, ground + shape.high)
@@ -20,12 +21,9 @@ enum CeilingMesher {
                 id: "\(owner)-\(name)", floor: floor.id, role: role, mesh: mesh, outward: nil,
                 covering: covering, owner: owner, room: room.id)
         }
-        let down = SIMD3<Double>(0, -1, 0)
         var boards = MeshData()
         func addLevel(_ corners: [PlanPoint], _ triangles: [Int]) {
-            boards.addTriangles(
-                corners.map { [$0.x, low, $0.y] }, triangles, normal: down, uAxis: [1, 0, 0],
-                vAxis: [0, 0, 1])
+            boards.addLevel(corners, triangles, height: low, isCeiling: true, without: holes)
         }
         switch shape.form {
         case .panel: addLevel(shape.inner, PlanGeometry.triangulate(shape.inner))

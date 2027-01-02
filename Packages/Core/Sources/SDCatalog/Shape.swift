@@ -36,6 +36,7 @@ public enum Shape: Sendable, Hashable {
     /// Bowl and tap only, for a hole in a worktop.
     case insetSink(bowls: Int)
     case worktop(Worktop)
+    case stairs(Stairs)
     case toilet(isWallHung: Bool)
     case bidet
     case washbasin(hasTap: Bool)

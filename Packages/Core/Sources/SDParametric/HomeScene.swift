@@ -45,13 +45,16 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
 
 /// The home as it will be, with plaster, tiles and screed on.
 public enum HomeScene {
-    /// - Parameter isLitByRoom: splits walls, so that every room can have light of its own.
+    /// - Parameters:
+    ///   - wells: stairs, which need openings in the floors above them.
+    ///   - isLitByRoom: splits walls, so that every room can have light of its own.
     public static func parts(
-        for building: Building, surfaces: [RoomSurfaces] = [], isLitByRoom: Bool = false
+        for building: Building, surfaces: [RoomSurfaces] = [], wells: [StairWell] = [],
+        isLitByRoom: Bool = false
     ) -> [ScenePart] {
         let surfaces = Dictionary(surfaces.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         return building.floors.flatMap { floor in
-            let parts = parts(for: floor, surfaces, isSplit: isLitByRoom)
+            let parts = parts(for: floor, surfaces, wells, isSplit: isLitByRoom)
             return isLitByRoom ? lit(parts, in: floor) : parts
         }
     }
@@ -80,7 +83,7 @@ public enum HomeScene {
     }
 
     private static func parts(
-        for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces], isSplit: Bool
+        for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces], _ wells: [StairWell], isSplit: Bool
     ) -> [ScenePart] {
         let footprints = WallFootprint.all(in: floor, finished: true)
         let exterior = floor.facades()
@@ -141,23 +144,29 @@ public enum HomeScene {
                 parts += fittings(of: opening, in: wall, of: floor, outside: exterior[wall.id])
             }
         }
+        let holes = (
+            below: wells.filter { $0.above == floor.id }.flatMap(\.holes),
+            above: wells.filter { $0.below == floor.id }.flatMap(\.holes)
+        )
         for room in floor.rooms {
             let ground = floor.elevation + room.floorBuildUp
             let chosen = surfaces[room.id]
             parts.append(
                 level(
                     "floor-\(room.id)", room, floor, role: .floor(room.type), height: ground,
-                    covering: chosen?.floor))
+                    covering: chosen?.floor, without: holes.below))
             guard !room.type.isOutdoor else { continue }
             parts.append(
                 level(
                     "ceiling-\(room.id)", room, floor, role: .ceiling, height: ground + room.finishedHeight,
-                    covering: chosen?.ceiling))
+                    covering: chosen?.ceiling, without: holes.above))
             if let lowered = chosen?.lowered, let shape = floor.shape(of: lowered, in: room) {
                 parts += CeilingMesher.parts(
-                    lowered, shape, of: room, in: floor, covering: lowered.covering ?? chosen?.ceiling)
+                    lowered, shape, of: room, in: floor, covering: lowered.covering ?? chosen?.ceiling,
+                    without: holes.above)
             }
         }
+        for well in wells where well.above == floor.id { parts += WellMesher.parts(well, in: floor) }
         return parts
     }
 
@@ -181,14 +190,15 @@ public enum HomeScene {
 
     /// A floor or a ceiling.
     private static func level(
-        _ id: String, _ room: Room, _ floor: Floor, role: ScenePart.Role, height: Double, covering: Covering?
+        _ id: String, _ room: Room, _ floor: Floor, role: ScenePart.Role, height: Double,
+        covering: Covering?, without holes: [[PlanPoint]]
     ) -> ScenePart {
         // Centre lines, so floors meet under the doors without gaps.
         let outline = floor.outline(of: room, .centerline)
         var mesh = MeshData()
-        mesh.addTriangles(
-            outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
-            normal: [0, role == .ceiling ? -1 : 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+        mesh.addLevel(
+            outline, PlanGeometry.triangulate(outline), height: height, isCeiling: role == .ceiling,
+            without: holes)
         if let covering { mesh = laid(mesh, covering, in: room, of: floor, at: height) }
         return ScenePart(
             id: id, floor: floor.id, role: role, mesh: mesh, outward: nil, covering: covering, owner: id,
@@ -253,6 +263,26 @@ public enum HomeScene {
 }
 
 extension MeshData {
+    /// A level shape with holes in it.
+    mutating func addLevel(
+        _ corners: [PlanPoint], _ triangles: [Int], height: Double, isCeiling: Bool,
+        without holes: [[PlanPoint]]
+    ) {
+        let normal: SIMD3<Double> = [0, isCeiling ? -1 : 1, 0]
+        let (u, v) = (SIMD3<Double>(1, 0, 0), SIMD3<Double>(0, 0, 1))
+        let whole = stride(from: 0, to: triangles.count, by: 3).map { start in
+            triangles[start..<start + 3].map { corners[$0] }
+        }
+        let pieces = holes.reduce(whole) { PlanGeometry.subtract($1, from: $0) }
+        guard pieces != whole else {
+            return addTriangles(
+                corners.map { [$0.x, height, $0.y] }, triangles, normal: normal, uAxis: u, vAxis: v)
+        }
+        for piece in pieces {
+            addPolygon(piece.map { [$0.x, height, $0.y] }, normal: normal, uAxis: u, vAxis: v)
+        }
+    }
+
     fileprivate func mapped(
         for covering: Covering, from origin: SIMD3<Double>, uAxis: SIMD3<Double>, vAxis: SIMD3<Double>
     ) -> MeshData {

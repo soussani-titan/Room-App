@@ -83,7 +83,7 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.5.6 M4g** | Fit check in the real room with LiDAR, without a scan | Off by less than 3 cm against a tape, on device |
 | **v0.5.7** | Scans that are always kept, furniture and open areas from scans, camera picture in AR | On device: every scanned room is there afterwards |
 | **v0.5.8 M4h** | Light by day, time and north; lamps that shine; lowered ceilings; bathroom planner | Sun within 1° of the almanac; each room's daylight within the range of the handbook formula |
-| **v0.5.x M4** | Stairs | Each builder in a UI test |
+| **v0.5.9 M4i** | Stairs: straight, L and U, with the opening in the floor above | One can walk up and down every kind in a test |
 | **v0.6.x M5** | Construction points, quantities, auto-furnish, renders, video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 

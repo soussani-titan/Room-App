@@ -93,7 +93,8 @@ struct CompareScreen: View {
             .labelsHidden()
             FurnishedPlan(
                 floor, session.project.design(design.wrappedValue)?.items ?? [],
-                marks: side?.drawing(on: floor.id) ?? .init(), room: room
+                marks: side?.drawing(on: floor.id) ?? .init(), room: room,
+                wells: session.wells(design.wrappedValue)
             )
             .accessibilityIdentifier("compared-plan")
         }

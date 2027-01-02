@@ -61,9 +61,10 @@ public struct ExportModel: Sendable {
         let base = floors.map(\.elevation).min() ?? 0
         let shift = SIMD3<Double>(-middle.x, -base, -middle.y)
 
+        let wells = StairWell.all(in: project.building, project.items)
         var nodes: [Node] = []
         for floor in floors {
-            nodes += Self.shell(of: floor, project.surfaces, shift, selection)
+            nodes += Self.shell(of: floor, project.surfaces, wells, shift, selection)
             guard selection.includesFurniture else { continue }
             let own = project.items.filter { $0.floor == floor.id }
             let outlines = floor.rooms.map { floor.outline(of: $0, .centerline) }
@@ -95,12 +96,13 @@ public struct ExportModel: Sendable {
     }
 
     private static func shell(
-        of floor: Floor, _ surfaces: [RoomSurfaces], _ shift: SIMD3<Double>, _ selection: Selection
+        of floor: Floor, _ surfaces: [RoomSurfaces], _ wells: [StairWell], _ shift: SIMD3<Double>,
+        _ selection: Selection
     ) -> [Node] {
         let rooms = Dictionary(floor.rooms.map { ("\($0.id)", $0.name) }, uniquingKeysWith: { $1 })
         var counts: [String: Int] = [:]
         // Light on a ceiling is for screens, not a thing.
-        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces).filter {
+        let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: surfaces, wells: wells).filter {
             if case .shine = $0.role { false } else { true }
         }
         let owned = Dictionary(grouping: parts.filter { !$0.mesh.isEmpty }, by: \.owner)
@@ -111,6 +113,7 @@ public struct ExportModel: Sendable {
             case .exteriorWall: kind = ("Outside Wall", "Walls")
             case .interiorWall: kind = ("Inside Wall", "Walls")
             case .leaf: kind = ("Door", "Doors and Windows")
+            case .fitting where part.id.hasPrefix(WellMesher.prefix): kind = ("Stair Opening", "Floors")
             case .fitting: kind = ("Doorway", "Doors and Windows")
             case .glass: kind = ("Window", "Doors and Windows")
             case .floor: kind = ("\(room ?? "Room") Floor", "Floors")

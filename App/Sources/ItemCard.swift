@@ -21,10 +21,11 @@ struct ItemCard: View {
     enum Parts: Identifiable {
         case kitchen(Kitchen)
         case cabinet(PlacedItem)
+        case stairs(PlacedItem)
         var id: UUID {
             switch self {
             case .kitchen(let kitchen): kitchen.id
-            case .cabinet(let item): item.id
+            case .cabinet(let item), .stairs(let item): item.id
             }
         }
     }
@@ -49,6 +50,8 @@ struct ItemCard: View {
                     editButton("Edit Kitchen", .kitchen(kitchen))
                 } else if items.count == 1, !item.isLocked, BuiltInDraft.canChange(item) {
                     editButton("Customize", .cabinet(item))
+                } else if items.count == 1, !item.isLocked, item.stairs != nil {
+                    editButton("Customize", .stairs(item))
                 }
                 buttons(items)
                 if editor.selectsMore {
@@ -119,7 +122,7 @@ struct ItemCard: View {
         }
         .padding(.vertical, 6)
         HStack(spacing: 8) {
-            field("Above Floor", item.elevation, isEnabled: true) {
+            field("Above Floor", item.elevation, isEnabled: item.stairs == nil) {
                 request = .init(
                     title: "Height Above Floor",
                     message: "From the finished floor to the lowest point of the item.",
@@ -257,10 +260,10 @@ struct ItemCard: View {
         }
         if items.count == 1 {
             Section {
-                if let onCheckFit, items[0].mount != .ceiling {
+                if let onCheckFit, items[0].mount != .ceiling, items[0].stairs == nil {
                     Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) }
                 }
-                if !items[0].isLocked, kitchen(of: items) == nil {
+                if !items[0].isLocked, items[0].stairs == nil, kitchen(of: items) == nil {
                     Button("Change to Something Else", systemImage: "arrow.triangle.2.circlepath") {
                         replaced = items[0]
                     }

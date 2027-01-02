@@ -26,6 +26,7 @@ public struct PlanCanvas: View {
     private let onEditItems: ([PlacedItem]) -> Void
     private let findings: [Finding]
     private let surfaces: [RoomSurfaces]
+    private let wells: [StairWell]
 
     @Environment(\.units) private var units
     @State private var viewport = PlanViewport()
@@ -51,7 +52,7 @@ public struct PlanCanvas: View {
         floor: Floor, editor: Binding<PlanEditor>, options: Options, underlay: Floor? = nil,
         margins: EdgeInsets, onEdit: @escaping (Floor) -> Void, items: [PlacedItem],
         itemEditor: Binding<ItemEditor>, findings: [Finding] = [], surfaces: [RoomSurfaces] = [],
-        onEditItems: @escaping ([PlacedItem]) -> Void
+        wells: [StairWell] = [], onEditItems: @escaping ([PlacedItem]) -> Void
     ) {
         self.floor = floor
         _editor = editor
@@ -64,6 +65,7 @@ public struct PlanCanvas: View {
         self.onEditItems = onEditItems
         self.findings = findings
         self.surfaces = surfaces
+        self.wells = wells
     }
 
     private func planOptions(_ shown: Floor) -> FloorPlan.Options {
@@ -73,7 +75,10 @@ public struct PlanCanvas: View {
         result.underlay = underlay
         result.items = itemEditor.shown(items)
         // Where there is furniture, there is a design, with its ceilings.
-        if options.showsFurniture { result.lowered = shown.loweredShapes(surfaces) }
+        if options.showsFurniture {
+            result.lowered = shown.loweredShapes(surfaces)
+            result.wells = wells
+        }
         return result
     }
 

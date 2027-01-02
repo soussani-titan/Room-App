@@ -16,6 +16,7 @@ package final class HomeRenderer {
     private let ground = ModelEntity()
     private var building: Building?
     private var surfaces: [RoomSurfaces] = []
+    private var wells: [StairWell] = []
     /// Around a surface that is chosen.
     private let frame = Entity()
     private var framed: RoomSurface?
@@ -113,11 +114,13 @@ package final class HomeRenderer {
             frame.children.removeAll()
             if let model = Self.frame(framed, in: building) { frame.addChild(model) }
         }
-        guard building != self.building || surfaces != self.surfaces else { return }
+        let wells = StairWell.all(in: building, items)
+        guard building != self.building || surfaces != self.surfaces || wells != self.wells else { return }
         self.building = building
         self.surfaces = surfaces
+        self.wells = wells
         ground.position.y = Float(min(building.floors.map(\.elevation).min() ?? 0, 0)) - 0.03
-        let parts = HomeScene.parts(for: building, surfaces: surfaces, isLitByRoom: rig != nil)
+        let parts = HomeScene.parts(for: building, surfaces: surfaces, wells: wells, isLitByRoom: rig != nil)
         let current = Set(parts.map(\.id))
         for (id, item) in shown where !current.contains(id) {
             item.entity.removeFromParent()

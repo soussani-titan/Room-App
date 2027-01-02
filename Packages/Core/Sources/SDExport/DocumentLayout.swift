@@ -249,6 +249,7 @@ public struct DocumentLayout {
             showsDimensions: showsDimensions)
         options.items = items
         options.lowered = floor.loweredShapes(project.surfaces)
+        options.wells = StairWell.all(in: project.building, project.items)
         page.drawing.add(
             FloorPlan.drawing(of: floor, options), at: origin, scale: points, weight: Self.weight)
     }

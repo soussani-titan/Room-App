@@ -9,13 +9,15 @@ public enum FurnitureMesher {
     }
 
     /// The item around the middle of its base: x to the right, y up, front towards z.
-    /// Nothing reaches outside of `size`.
+    /// Nothing but the railing of stairs reaches outside of `size`.
     public static func parts(_ shape: Shape, size: SIMD3<Double>) -> [Part] {
         // Soft and slanted parts can reach a few millimetres too far. Real products must not.
         let half = SIMD3<Float>(size) / 2
+        // The railing goes on above the last step.
+        let top = if case .stairs = shape { size.y + Stairs.railHeight + 0.1 } else { size.y }
         return rough(shape, size: size).map { part in
             var mesh = part.mesh
-            mesh.clamp([-half.x, 0, -half.z], [half.x, Float(size.y), half.z])
+            mesh.clamp([-half.x, 0, -half.z], [half.x, Float(top), half.z])
             return Part(slot: part.slot, mesh: mesh)
         }
     }
@@ -69,6 +71,7 @@ extension Shaper {
         case .kitchenSink(let bowls): kitchenSink(bowls, w, h, d)
         case .insetSink(let bowls): insetSink(bowls, w, h, d)
         case .worktop(let worktop): self.worktop(worktop, w, h, d)
+        case .stairs(let stairs): self.stairs(stairs)
         case .toilet(let isWallHung): toilet(isWallHung, w, h, d)
         case .bidet: bidet(w, h, d)
         case .washbasin(let hasTap): washbasin(hasTap, w, h, d)

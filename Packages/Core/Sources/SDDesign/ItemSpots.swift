@@ -9,18 +9,11 @@ public struct ItemSpots: Sendable {
     private let passages: [PlacedItem]
     private static let step = 0.1
 
-    public init(_ floor: Floor, _ items: [PlacedItem]) {
+    /// - Parameter wells: stairs of the home. Nothing can stand over their openings.
+    public init(_ floor: Floor, _ items: [PlacedItem], wells: [StairWell] = []) {
         let around = Surroundings(floor, items)
         self.around = around
-        passages = around.faces.flatMap { face in
-            face.holes.filter { $0.opening.kind != .window }.map { hole in
-                let depth = hole.opening.kind == .door ? max(hole.opening.width, 0.8) : 0.8
-                return PlacedItem(
-                    catalogID: "", floor: floor.id,
-                    position: face.point(at: hole.center) + face.normal * (depth / 2), angle: face.angle,
-                    size: [hole.opening.width, 2, depth])
-            }
-        }
+        passages = around.passages + wells.filter { $0.above == floor.id }.flatMap(\.openings)
     }
 
     /// The room an item suits best: the largest of the right kind.

@@ -124,6 +124,19 @@ public struct Surroundings: Sendable {
         }
     }
 
+    /// Floor that doors need to open and people to pass.
+    var passages: [PlacedItem] {
+        faces.flatMap { face in
+            face.holes.filter { $0.opening.kind != .window }.map { hole in
+                let depth = hole.opening.kind == .door ? max(hole.opening.width, 0.8) : 0.8
+                return PlacedItem(
+                    catalogID: "", floor: floor.id,
+                    position: face.point(at: hole.center) + face.normal * (depth / 2), angle: face.angle,
+                    size: [hole.opening.width, 2, depth])
+            }
+        }
+    }
+
     // MARK: Heights
 
     /// The highest surface below a point that something can stand on.

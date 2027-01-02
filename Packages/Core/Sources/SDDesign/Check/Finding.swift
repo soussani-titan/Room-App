@@ -6,7 +6,7 @@ import SDPlan2D
 public struct Finding: Sendable, Equatable, Identifiable {
     public enum Kind: String, Sendable, CaseIterable {
         case overlap, wall, height, door, doorway, window, walkway, front, seat, bedside, toiletSide
-        case triangle, screen
+        case triangle, screen, stairs, steps
     }
 
     public enum Severity: Int, Sendable, Comparable, CaseIterable {
@@ -42,6 +42,9 @@ public struct Finding: Sendable, Equatable, Identifiable {
         case opens(degrees: Int, String)
         case tooFar(Double, Guidance)
         case screen(Double, near: Double, far: Double)
+        /// Stairs that end above or below the next floor.
+        case misses(Double)
+        case steps(Stairs)
     }
 
     public var id: String {
@@ -86,6 +89,10 @@ public struct Finding: Sendable, Equatable, Identifiable {
             (title, units.length(distance), "up to \(units.length(guidance.wanted))")
         case .screen(let distance, let near, let far):
             (title, units.length(distance), "\(units.length(near)) to \(units.length(far))")
+        case .misses(let distance):
+            ("\(title) miss the floor above", Self.rounded(abs(distance), units), "")
+        case .steps(let stairs):
+            ("\(title): " + stairs.concerns.map { $0.text(units) }.joined(separator: ", "), "", "")
         }
     }
 
@@ -104,6 +111,9 @@ public struct Finding: Sendable, Equatable, Identifiable {
             "\(units.length(distance)). Up to \(units.length(guidance.wanted)) is comfortable."
         case .screen(let distance, let near, let far):
             "You sit \(units.length(distance)) away. \(units.length(near)) to \(units.length(far)) suits this size."
+        case .misses(let distance):
+            "They end \(Self.rounded(abs(distance), units)) \(distance > 0 ? "above" : "below") the next floor. Change them to fit them again."
+        case .steps(let stairs): stairs.concerns.map { $0.text(units) + "." }.joined(separator: " ")
         }
     }
 }

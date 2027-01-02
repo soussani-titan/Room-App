@@ -2,12 +2,13 @@ import SDCore
 
 /// Everything that can be placed.
 public enum Catalog {
+    /// What people can choose from.
     public static let items: [CatalogItem] =
         living + storage + dining + kitchen + fitted + built + bedroom + bathroom + office + lighting + decor
         + outdoor
         + brands
 
-    private static let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+    private static let byID = Dictionary(uniqueKeysWithValues: (items + unlisted).map { ($0.id, $0) })
 
     public static func item(_ id: String) -> CatalogItem? { byID[id] }
 }

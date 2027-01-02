@@ -91,6 +91,44 @@ struct ItemSymbol {
 
     // MARK: Shapes
 
+    /// Solid up to where the plan is cut and dashed above, with an arrow that points up.
+    private mutating func stairs(_ stairs: Stairs) {
+        let above = Drawing.Stroke(.furnitureLine, 0.75, dash: [3, 3])
+        for step in stairs.steps {
+            let (x, z) = (step.area.x, step.area.z)
+            let corners: [PlanPoint] = [
+                [x.lowerBound, z.lowerBound], [x.upperBound, z.lowerBound], [x.upperBound, z.upperBound],
+                [x.lowerBound, z.upperBound],
+            ]
+            let isCut = step.top > Self.cut
+            shapes.append(.polygon(corners, fill: isCut ? nil : fill, stroke: isCut ? above : line))
+        }
+        arrow(Self.way(up: stairs))
+    }
+
+    /// Up the middle of the flights, around the landing.
+    static func way(up stairs: Stairs) -> [PlanPoint] {
+        let flights = stairs.flights
+        let end = stairs.exit.middle - stairs.exit.direction * (stairs.tread * 0.4)
+        guard let landing = stairs.landing, flights.count > 1 else { return [flights[0].start, end] }
+        let middle = (landing.area.z.lowerBound + landing.area.z.upperBound) / 2
+        let turn = PlanPoint(x: flights[0].start.x, y: middle)
+        return stairs.form == .half
+            ? [flights[0].start, turn, [flights[1].start.x, middle], end] : [flights[0].start, turn, end]
+    }
+
+    private mutating func arrow(_ path: [PlanPoint]) {
+        for (a, b) in zip(path, path.dropFirst()) { shapes.append(.line(a, b, line)) }
+        for (a, b) in Self.head(path) { shapes.append(.line(a, b, line)) }
+    }
+
+    /// The two short lines of an arrow's point.
+    static func head(_ path: [PlanPoint]) -> [(PlanPoint, PlanPoint)] {
+        guard let tip = path.last, path.count > 1 else { return [] }
+        let back = (path[path.count - 2] - tip).normalized * 0.14
+        return [0.6, -0.6].map { (tip, tip + back + back.perpendicular * $0) }
+    }
+
     private mutating func draw(_ shape: Shape, isAbove: Bool) {
         switch shape {
         case .sofa(let sofa): self.sofa(sofa)
@@ -153,6 +191,7 @@ struct ItemSymbol {
             }
             ellipse(0.5, 0.08, width: 0.04, depth: 0.04, filled: false)
         case .worktop: box(0...1, 0...1)
+        case .stairs(let stairs): self.stairs(stairs)
         case .hood:
             box(0...1, 0...1)
             cross()

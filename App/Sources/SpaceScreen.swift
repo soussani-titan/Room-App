@@ -46,10 +46,13 @@ struct SpaceScreen: View {
             }
             .listSectionSpacing(.compact)
             .safeAreaInset(edge: .top, spacing: 0) {
-                SpacePlan(shownFloor, session.project.items, findings ?? [], chosen: chosen)
-                    .frame(height: 260)
-                    .background(.bar)
-                    .onTapGesture { chosen = nil }
+                SpacePlan(
+                    shownFloor, session.project.items, findings ?? [], chosen: chosen,
+                    wells: session.wells()
+                )
+                .frame(height: 260)
+                .background(.bar)
+                .onTapGesture { chosen = nil }
             }
             .navigationTitle("Space Check")
             .navigationBarTitleDisplayMode(.inline)
@@ -161,6 +164,7 @@ extension Finding.Kind {
         case .toiletSide: "toilet"
         case .triangle: "triangle"
         case .screen: "tv"
+        case .stairs, .steps: "stairs"
         }
     }
 }

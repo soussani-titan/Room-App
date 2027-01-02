@@ -64,6 +64,7 @@ struct ProjectView: View {
         case builtIn(BuiltIn, Room.ID)
         case bathroom(Room.ID)
         case cabinet(PlacedItem.ID)
+        case stairs(Room.ID, PlacedItem.ID?)
         case surfaces(Room.ID)
         var id: String { "\(self)" }
     }
@@ -176,7 +177,7 @@ struct ProjectView: View {
                     underlay: floorBelow(floor, in: building),
                     margins: EdgeInsets(top: 120, leading: 16, bottom: cardHeight + 130, trailing: 16),
                     onEdit: { session.commit($0) }, items: session.project.items, itemEditor: $itemEditor,
-                    findings: findings, surfaces: session.project.surfaces,
+                    findings: findings, surfaces: session.project.surfaces, wells: session.wells(),
                     onEditItems: { session.change($0) })
             } else {
                 DollhouseView(
@@ -293,6 +294,12 @@ struct ProjectView: View {
                 BuiltInScreen(
                     session: session, floor: floor, start: .change(item), room: room.id, onDone: select)
             }
+        case .stairs(let room, let id):
+            if let floor = session.floor(with: room) {
+                StairsScreen(
+                    session: session, floor: floor, old: id.flatMap { session.items([$0]).first },
+                    room: room, onDone: select)
+            }
         case .surfaces(let room):
             if let floor = session.floor(with: room) {
                 SurfacesScreen(session: session, floor: floor, room: room)
@@ -356,6 +363,7 @@ struct ProjectView: View {
                             switch parts {
                             case .kitchen(let kitchen): sheet = .kitchen(kitchen.room, kitchen.id)
                             case .cabinet(let item): sheet = .cabinet(item.id)
+                            case .stairs(let item): changeStairs(session, item)
                             }
                         }, onCheckFit: FitController.isSupported ? { checkedItem = $0 } : nil
                     )
@@ -599,6 +607,12 @@ extension ProjectView {
                 }
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            if let floor = planFloor(session.project.building),
+                session.project.building.floor(above: floor.id) != nil
+            {
+                Button("Stairs", systemImage: "stairs") { planStairs(session, in: chosenRoom(session)) }
+                    .disabled(floor.rooms.isEmpty)
+            }
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
             Button("Space Check", systemImage: "figure.walk.diamond") { sheet = .space }
                 .disabled(session.project.items.isEmpty)
@@ -633,6 +647,21 @@ extension ProjectView {
         }
         guard let room = chosen ?? BathroomPlanner.room(in: floor) ?? floor.rooms.first else { return }
         sheet = .bathroom(room.id)
+    }
+
+    private func planStairs(_ session: ProjectSession, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building),
+            let room = floor.rooms.first(where: { $0.id == room })
+                ?? floor.rooms.first(where: { $0.type == .hallway }) ?? floor.rooms.first
+        else { return }
+        sheet = .stairs(room.id, nil)
+    }
+
+    private func changeStairs(_ session: ProjectSession, _ item: PlacedItem) {
+        guard let floor = session.floor(item.floor),
+            let room = floor.room(at: item.position) ?? floor.rooms.first
+        else { return }
+        sheet = .stairs(room.id, item.id)
     }
 
     private func build(_ session: ProjectSession, _ kind: BuiltIn, in room: Room.ID?) {

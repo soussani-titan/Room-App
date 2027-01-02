@@ -92,7 +92,7 @@ struct DesignsScreen: View {
                 session.show(design.id)
             } label: {
                 HStack(spacing: 12) {
-                    FurnishedPlan(floor, design.items)
+                    FurnishedPlan(floor, design.items, wells: session.wells(design.id))
                         .frame(width: 104, height: 78)
                         .background(.fill.quaternary, in: .rect(cornerRadius: 10))
                         .accessibilityHidden(true)

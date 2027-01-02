@@ -35,6 +35,7 @@ public enum ExportFiles {
                     showsDimensions: plan.showsDimensions)
                 options.items = project.items
                 options.lowered = floor.loweredShapes(project.surfaces)
+                options.wells = StairWell.all(in: project.building, project.items)
                 let drawing = FloorPlan.drawing(of: floor, options)
                 let isCAD = part == .dxf
                 let text =

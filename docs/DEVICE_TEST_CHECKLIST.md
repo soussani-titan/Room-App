@@ -1,6 +1,13 @@
-# Device checklist: 0.5.8
+# Device checklist: 0.5.9
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.9: stairs (5 minutes)
+
+A home on one floor can't have any. Use the demo **Two-Floor House**.
+
+1. **...** > **Stairs**. Try all three shapes and change the steps. Is the picture there quickly enough?
+2. Add them and walk through. Walk up to the next floor and down again. Is it smooth, or does it make you dizzy? Do you get stuck anywhere?
 
 ## New in 0.5.8: light, ceilings and bathroom (10 minutes)
 

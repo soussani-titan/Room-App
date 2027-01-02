@@ -16,6 +16,8 @@ public struct FloorPlan: Sendable {
         public var items: [PlacedItem] = []
         /// Where ceilings will hang lower.
         public var lowered: [LoweredShape] = []
+        /// Stairs of the whole home. This floor shows its own and those that come up to it.
+        public var wells: [StairWell] = []
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -32,6 +34,7 @@ public struct FloorPlan: Sendable {
         if let below = options.underlay { plan.drawUnderlay(below) }
         plan.drawRooms()
         plan.drawWalls()
+        plan.drawWells()
         plan.drawItems()
         plan.drawCeilings()
         for room in floor.rooms { plan.label(room) }
@@ -140,6 +143,43 @@ public struct FloorPlan: Sendable {
     private mutating func drawItems() {
         for item in Self.order(options.items.filter { $0.floor == floor.id && !$0.isHidden }) {
             for shape in ItemSymbol.shapes(of: item) { drawing.add(.furniture, shape) }
+        }
+    }
+
+    /// The way down as far as one sees it through the opening.
+    private static func visible(_ path: [PlanPoint], in well: StairWell) -> [PlanPoint] {
+        guard let first = path.first, well.isOpen(at: first) else { return [] }
+        var shown = [first]
+        for (a, b) in zip(path, path.dropFirst()) {
+            let count = max(Int(((b - a).length / 0.05).rounded(.up)), 1)
+            let points = (1...count).map { a + (b - a) * (Double($0) / Double(count)) }
+            guard let last = points.prefix(while: well.isOpen).last else { break }
+            shown.append(last)
+            if last != points.last { break }
+        }
+        return shown
+    }
+
+    /// Openings in this floor, with the steps one sees in them and the way down.
+    private mutating func drawWells() {
+        for well in options.wells where well.above == floor.id {
+            for hole in well.holes {
+                drawing.add(.furniture, .polygon(hole, fill: .opening, stroke: nil))
+            }
+            let thin = Drawing.Stroke(.furnitureLine, 0.75)
+            for step in well.steps {
+                let middle = step.corners.reduce(.zero, +) / Double(step.corners.count)
+                guard well.isOpen(at: middle) else { continue }
+                drawing.add(.furniture, .polygon(step.corners, fill: nil, stroke: thin))
+            }
+            for edge in well.edges {
+                drawing.add(.furniture, .line(edge.from, edge.to, .init(.line, edge.isExit ? 0.75 : 1.5)))
+            }
+            guard let stairs = well.item.stairs else { continue }
+            let path = Self.visible(ItemSymbol.way(up: stairs).map(well.item.place).reversed(), in: well)
+            for (a, b) in zip(path, path.dropFirst()) + ItemSymbol.head(path) {
+                drawing.add(.furniture, .line(a, b, thin))
+            }
         }
     }
 

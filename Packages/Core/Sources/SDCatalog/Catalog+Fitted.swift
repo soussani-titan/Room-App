@@ -93,3 +93,14 @@ extension Catalog {
             elevation: 0.9),
     ]
 }
+
+/// What only the planners place, because it means nothing without a plan.
+extension Catalog {
+    static let unlisted: [CatalogItem] = [
+        CatalogItem(
+            stairs, "Stairs", .decor, [.hallway], .stairs(.init(rise: 2.8)), Stairs(rise: 2.8).size,
+            [.top: Palette.oak, .body: Palette.white, .metal: Palette.graphite], words: "steps staircase",
+            flex: .fixed)
+    ]
+    public static let stairs = "fitted-stairs"
+}

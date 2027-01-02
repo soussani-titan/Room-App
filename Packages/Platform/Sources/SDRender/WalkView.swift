@@ -12,14 +12,14 @@ public struct WalkView: View {
     private let floor: Floor.ID?
     private let eyeHeight: Double
     private let light: LightSetting
-    private let onRoomChange: (Room.ID?) -> Void
+    private let onRoomChange: (Floor.ID?, Room.ID?) -> Void
     @State private var walk = Walk()
 
-    /// - Parameter onRoomChange: called with the room someone just walked into.
+    /// - Parameter onRoomChange: called with the floor and the room someone just walked into.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], floor: Floor.ID?,
         eyeHeight: Double, light: LightSetting,
-        onRoomChange: @escaping (Room.ID?) -> Void
+        onRoomChange: @escaping (Floor.ID?, Room.ID?) -> Void
     ) {
         self.building = building
         self.items = items
@@ -96,9 +96,13 @@ private final class Walk {
     var subscription: EventSubscription?
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero
-    var onRoomChange: (Room.ID?) -> Void = { _ in }
+    var onRoomChange: (Floor.ID?, Room.ID?) -> Void = { _, _ in }
     private var walker = Walker()
-    private var floor: Floor?
+    private var building = Building()
+    private var items: [PlacedItem] = []
+    private var surfaces: [RoomSurfaces] = []
+    private var floor: Floor? { building.floors.first { $0.id == walker.floor } }
+    private var shownFloor: Floor.ID?
     private var room: Room.ID?
     private var checked: PlanPoint?
     private var setting: LightSetting?
@@ -112,11 +116,16 @@ private final class Walk {
         guard let floor = building.floors.first(where: { $0.id == id }) ?? building.floors.first else {
             return
         }
-        self.floor = floor
+        // Whoever climbs the stairs sees no sudden change of light.
+        let hasOnlyClimbed =
+            walker.floor == floor.id && building == self.building && items == self.items
+            && surfaces == self.surfaces
+        (self.building, self.items, self.surfaces) = (building, items, surfaces)
         walker.eyeHeight = eyeHeight
-        walker.enter(floor, among: items)
+        walker.enter(floor, of: building, among: items)
         renderer.show(building, items, surfaces: surfaces)
-        (checked, isNew) = (nil, true)
+        checked = nil
+        isNew = isNew || !hasOnlyClimbed
         update()
     }
 
@@ -141,7 +150,10 @@ private final class Walk {
 
     func step(_ seconds: Double) {
         renderer.step(seconds)
-        guard direction != .zero else { return }
+        guard direction != .zero else {
+            if walker.settle(seconds: seconds) { renderer.look(from: walker) }
+            return
+        }
         walker.walk(direction, seconds: seconds)
         update()
     }
@@ -153,14 +165,15 @@ private final class Walk {
 
     private func update() {
         renderer.look(from: walker)
-        if let checked, (checked - walker.position).length < 0.1 { return }
+        let isSameFloor = shownFloor == walker.floor
+        if let checked, isSameFloor, (checked - walker.position).length < 0.1 { return }
         checked = walker.position
         let now = floor?.rooms.first { room in
             floor.map { PlanGeometry.contains($0.outline(of: room, .centerline), walker.position) } ?? false
         }?.id
-        let isChanged = now != room
-        room = now
-        if isChanged { onRoomChange(now) }
+        let isChanged = now != room || !isSameFloor
+        (room, shownFloor) = (now, walker.floor)
+        if isChanged { onRoomChange(walker.floor, now) }
         if isChanged || isNew { light(isSudden: false) }
     }
 }
