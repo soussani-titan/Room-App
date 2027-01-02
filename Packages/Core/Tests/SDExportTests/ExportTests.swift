@@ -86,7 +86,8 @@ private func temporary(_ name: String) -> URL {
     for picture in beside { #expect(materials.contains("map_Kd \(picture)\n")) }
     // A covered wall is still one thing to pick up.
     #expect(
-        model.nodes.count { $0.group.last == "Walls" } == home.building.floors.reduce(0) { $0 + $1.walls.count })
+        model.nodes.count { $0.group.last == "Walls" }
+            == home.building.floors.reduce(0) { $0 + $1.walls.count { $0.kind == .solid } })
 }
 
 @Test func usdNamesAreValid() {

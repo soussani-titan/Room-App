@@ -32,12 +32,16 @@ public enum HomeScene {
     private static func parts(for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces]) -> [ScenePart] {
         let footprints = WallFootprint.all(in: floor, finished: true)
         let exterior = floor.facades()
-        /// The coverings of every side of a wall, and how high the finished floor is there.
-        var sides: [Room.Edge: (covering: WallCovering, ground: Double)] = [:]
+        /// The coverings of every side of a wall, and where their patterns start.
+        var sides: [Room.Edge: (covering: WallCovering, origin: SIMD3<Double>)] = [:]
         for room in floor.rooms {
             guard let chosen = surfaces[room.id] else { continue }
+            let corners = patternCorners(of: room, floor, footprints)
             for edge in room.boundary where !chosen.covering(of: edge).isPlain {
-                sides[edge] = (chosen.covering(of: edge), room.floorBuildUp)
+                guard let corner = corners[edge] else { continue }
+                sides[edge] = (
+                    chosen.covering(of: edge), [corner.x, floor.elevation + room.floorBuildUp, corner.y]
+                )
             }
         }
         var parts: [ScenePart] = []
@@ -45,16 +49,17 @@ public enum HomeScene {
             guard let footprint = footprints[wall.id] else { continue }
             let outward = exterior[wall.id].map { wall.normal($0) }
             let (id, role) = ("wall-\(wall.id)", outward == nil ? ScenePart.Role.interiorWall : .exteriorWall)
-            var zones: [(zone: WallMesher.Zone, covering: Covering, ground: Double)] = []
+            var zones: [(zone: WallMesher.Zone, covering: Covering, origin: SIMD3<Double>)] = []
             for side in [Wall.Side.positive, .negative] {
-                guard let (covering, ground) = sides[.init(wall: wall.id, side: side)] else { continue }
+                guard let (covering, origin) = sides[.init(wall: wall.id, side: side)] else { continue }
                 let split =
-                    covering.lower == nil ? 0 : min(max(ground + covering.height, 0), wall.height)
+                    covering.lower == nil
+                    ? 0 : min(max(origin.y - floor.elevation + covering.height, 0), wall.height)
                 if let lower = covering.lower, split > 0 {
-                    zones.append((.init(side: side, heights: 0...split), lower, ground))
+                    zones.append((.init(side: side, heights: 0...split), lower, origin))
                 }
                 if let upper = covering.upper, split < wall.height {
-                    zones.append((.init(side: side, heights: split...wall.height), upper, ground))
+                    zones.append((.init(side: side, heights: split...wall.height), upper, origin))
                 }
             }
             let (body, covered) = WallMesher.meshes(
@@ -62,20 +67,13 @@ public enum HomeScene {
                 zones: zones.map(\.zone))
             parts.append(
                 ScenePart(id: id, floor: floor.id, role: role, mesh: body, outward: outward, owner: id))
-            for (index, (zone, covering, ground)) in zones.enumerated() where !covered[index].isEmpty {
-                // From the left corner at the floor, for whoever looks at the wall.
-                let normal = wall.normal(zone.side)
-                let right: PlanPoint = [normal.y, -normal.x]
-                let ends =
-                    zone.side == .positive
-                    ? [footprint.start.positive, footprint.end.positive]
-                    : [footprint.start.negative, footprint.end.negative]
-                let corner = ends[0].dot(right) < ends[1].dot(right) ? ends[0] : ends[1]
+            for (index, (zone, covering, origin)) in zones.enumerated() where !covered[index].isEmpty {
+                let right = toTheRight(along: wall.normal(zone.side))
                 parts.append(
                     ScenePart(
                         id: "\(id)-\(index)", floor: floor.id, role: role,
                         mesh: covered[index].mapped(
-                            for: covering, from: [corner.x, floor.elevation + ground, corner.y],
+                            for: covering, from: origin,
                             uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0]), outward: outward,
                         covering: covering, owner: id))
             }
@@ -104,6 +102,57 @@ public enum HomeScene {
                     covering: chosen?.ceiling))
         }
         return parts
+    }
+
+    /// For whoever looks at a wall that faces them.
+    private static func toTheRight(along normal: PlanPoint) -> PlanPoint { [normal.y, -normal.x] }
+
+    /// The left end of every wall face. Where another wall joins from behind, a straight wall is made of
+    /// two, but tiles run on across both.
+    private static func patternCorners(
+        of room: Room, _ floor: Floor, _ footprints: [Wall.ID: WallFootprint]
+    ) -> [Room.Edge: PlanPoint] {
+        struct Face {
+            let edges: [Room.Edge]
+            let normal: PlanPoint
+            let left: PlanPoint
+
+            func continues(_ other: Face) -> Bool {
+                normal.dot(other.normal) > 0.99999 && abs((left - other.left).dot(normal)) < 0.002
+            }
+            func joined(_ other: Face) -> Face {
+                let right = HomeScene.toTheRight(along: normal)
+                return Face(
+                    edges: edges + other.edges, normal: normal,
+                    left: left.dot(right) < other.left.dot(right) ? left : other.left)
+            }
+        }
+        var faces: [Face] = []
+        for edge in room.boundary {
+            guard let wall = floor.wall(edge.wall), let footprint = footprints[edge.wall] else { continue }
+            let normal = wall.normal(edge.side)
+            let right = toTheRight(along: normal)
+            let ends =
+                edge.side == .positive
+                ? [footprint.start.positive, footprint.end.positive]
+                : [footprint.start.negative, footprint.end.negative]
+            let face = Face(
+                edges: [edge], normal: normal,
+                left: ends[0].dot(right) < ends[1].dot(right) ? ends[0] : ends[1])
+            if let last = faces.last, last.continues(face) {
+                faces[faces.count - 1] = last.joined(face)
+            } else {
+                faces.append(face)
+            }
+        }
+        // The boundary is a circle.
+        if faces.count > 1, let last = faces.last, last.continues(faces[0]) {
+            faces[0] = faces[0].joined(last)
+            faces.removeLast()
+        }
+        return faces.reduce(into: [:]) { corners, face in
+            for edge in face.edges { corners[edge] = face.left }
+        }
     }
 
     /// A floor or a ceiling.

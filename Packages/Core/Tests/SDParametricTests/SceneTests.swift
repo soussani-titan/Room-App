@@ -104,6 +104,31 @@ private func volume(of floor: Floor) -> Double {
     #expect(close(Double(low.x), 0, 1e-5) && close(Double(low.y) * size.y, -0.05, 1e-5))
 }
 
+@Test func tilesRunOnWhereAnotherWallJoinsFromBehind() throws {
+    let floor = try FloorBuilder().build(
+        name: "F",
+        rooms: [
+            .init("A", .bathroom, x: 0...4, y: 0...3), .init("B", .living, x: 0...1.5, y: 3...6),
+            .init("C", .living, x: 1.5...4, y: 3...6),
+        ])
+    let tiles = Covering(.tiles, 0xffffff, pieces: .init(0.37, 0.1, joint: 0.002))
+    let surfaces = RoomSurfaces(id: floor.rooms[0].id, walls: WallCovering(tiles))
+    let parts = HomeScene.parts(for: Building(floors: [floor]), surfaces: [surfaces])
+        .filter { $0.covering != nil }
+    #expect(parts.count == 5)
+    // Corners two walls share have the same place in the pattern, or a new pattern starts there.
+    var places: [SIMD3<Int>: [SIMD2<Float>]] = [:]
+    for part in parts {
+        for (position, place) in zip(part.mesh.positions, part.mesh.textureCoordinates) {
+            let millimetres = (position * 1000).rounded(.toNearestOrEven)
+            places[SIMD3<Int>(millimetres), default: []].append(place)
+        }
+    }
+    let joint = places.filter { abs($0.key.x - 1500) < 100 }
+    #expect(joint.count == 2)
+    for (_, both) in joint { #expect(both.count == 2 && abs(both[0].x - both[1].x) < 1e-5) }
+}
+
 @Test func floorPatternsFollowTheLongestWall() throws {
     let turn = 0.3
     let corners = [[0, 0], [5, 0], [5, 3], [0, 3]].map { (p: [Double]) -> PlanPoint in
