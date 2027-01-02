@@ -312,6 +312,12 @@ struct ARScreen: View {
                     editor.select([$0.id])
                 }
             }
+        case .stairs(let item):
+            if let room = floor.room(at: item.position) ?? floor.rooms.first {
+                StairsScreen(session: session, floor: floor, old: item, room: room.id) {
+                    editor.select([$0.id])
+                }
+            }
         }
     }
 

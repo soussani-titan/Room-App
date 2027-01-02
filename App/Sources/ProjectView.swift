@@ -257,7 +257,8 @@ struct ProjectView: View {
                     WallSheet(
                         floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
-            case .designs, .space, .north, .kitchen, .bathroom, .builtIn, .cabinet, .surfaces:
+            case .designs, .space, .north, .kitchen, .bathroom, .builtIn, .cabinet, .stairs,
+                .surfaces:
                 planner(sheet, session)
             }
         }
