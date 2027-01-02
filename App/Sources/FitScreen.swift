@@ -77,7 +77,7 @@ struct FitScreen: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                .background(.overCamera, in: .rect(cornerRadius: 20))
                 .accessibilityIdentifier("fit-status")
             Spacer()
             Color.clear.frame(width: 44, height: 44)  // Keeps the text centred.
@@ -143,7 +143,7 @@ struct FitScreen: View {
             buttons
         }
         .padding(16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 26))
+        .background(.overCamera, in: .rect(cornerRadius: 26))
         .padding(.horizontal, 12)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("fit-card")
