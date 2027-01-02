@@ -47,6 +47,8 @@ public struct ExportModel: Sendable {
 
     public let name: String
     public let nodes: [Node]
+    /// Pixels along the longer side of each pattern. Nil for as many as it needs.
+    var pictureDetail: Int?
 
     public init(_ project: Project, _ selection: Selection = Selection()) {
         name = project.name
@@ -155,8 +157,8 @@ extension ExportModel.Look {
     }
 
     /// The picture as a file.
-    var texture: Data? {
-        covering.flatMap { CoveringTexture($0) }.map {
+    func picture(_ detail: Int?) -> Data? {
+        covering.flatMap { CoveringTexture($0, detail: detail) }.map {
             PNGWriter.write(width: $0.picture.width, height: $0.picture.height, pixels: $0.picture.pixels)
         }
     }

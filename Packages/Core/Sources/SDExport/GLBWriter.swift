@@ -74,7 +74,7 @@ public enum GLBWriter {
             var surface: [String: Any] = [
                 "metallicFactor": look.metallic, "roughnessFactor": look.roughness,
             ]
-            if let texture = look.texture {
+            if let texture = look.picture(model.pictureDetail) {
                 color = [1, 1, 1]
                 surface["baseColorTexture"] = ["index": images.count]
                 images.append(["bufferView": views.count, "mimeType": "image/png"])

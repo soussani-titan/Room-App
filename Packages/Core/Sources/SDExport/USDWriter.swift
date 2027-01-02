@@ -9,7 +9,7 @@ public enum USDWriter {
         // The first file in the package is the one that opens.
         try zip.add("model.usda", data: Data(text(model).utf8))
         for (index, look) in model.looks.enumerated() {
-            if let texture = look.texture { try zip.add("textures/\(name(index)).png", data: texture) }
+            if let texture = look.picture(model.pictureDetail) { try zip.add("textures/\(name(index)).png", data: texture) }
         }
         try zip.finish()
     }

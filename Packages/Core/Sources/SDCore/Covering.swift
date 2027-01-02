@@ -92,6 +92,21 @@ public struct WallCovering: Codable, Sendable, Hashable {
     public var isPlain: Bool { upper == nil && lower == nil }
 }
 
+/// Something in a room that can be covered.
+public struct RoomSurface: Sendable, Hashable {
+    public enum Place: Sendable, Hashable {
+        case wall(Room.Edge)
+        case floor, ceiling
+    }
+    public var room: Room.ID
+    public var place: Place
+
+    public init(room: Room.ID, place: Place) {
+        self.room = room
+        self.place = place
+    }
+}
+
 /// The surfaces of one room in a design.
 public struct RoomSurfaces: Codable, Sendable, Equatable, Identifiable {
     /// A wall that differs from the others.

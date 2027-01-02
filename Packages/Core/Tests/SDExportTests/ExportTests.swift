@@ -15,6 +15,13 @@ private func keep(_ data: Data, _ name: String) throws {
     try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name))
 }
 
+/// With small pictures, unless somebody wants to look at the files.
+private func makeModel() -> ExportModel {
+    var model = ExportModel(home)
+    if ProcessInfo.processInfo.environment["EXPORT_SAMPLES"] == nil { model.pictureDetail = 64 }
+    return model
+}
+
 private func temporary(_ name: String) -> URL {
     FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-\(name)")
 }
@@ -56,7 +63,7 @@ private func temporary(_ name: String) -> URL {
 @Test func usdzHoldsOneAlignedModel() throws {
     let url = temporary("home.usdz")
     defer { try? FileManager.default.removeItem(at: url) }
-    try USDWriter.write(ExportModel(home), to: url)
+    try USDWriter.write(makeModel(), to: url)
     let data = try Data(contentsOf: url)
     try keep(data, "home.usdz")
     // The first local header is at zero: 30 bytes, the name and the padding come before the data.
@@ -68,7 +75,7 @@ private func temporary(_ name: String) -> URL {
 }
 
 @Test func patternsComeWithTheirPictures() throws {
-    let model = ExportModel(home)
+    let model = makeModel()
     let count = model.looks.count { $0.covering != nil }
     #expect(count > 3)
     let url = temporary("home.zip")
@@ -116,7 +123,7 @@ private func temporary(_ name: String) -> URL {
 }
 
 @Test func glbIsWellFormed() throws {
-    let data = try GLBWriter.data(ExportModel(home))
+    let data = try GLBWriter.data(makeModel())
     try keep(data, "home.glb")
     #expect(data.prefix(4) == Data("glTF".utf8))
     let length = (0..<4).reduce(0) { $0 | Int(data[8 + $1]) << (8 * $1) }

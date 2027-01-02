@@ -54,9 +54,8 @@ public enum ExportFiles {
                 try Data(CSVWriter.csv(table, units: plan.units).utf8).write(to: url)
                 return url
             }
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
-            .builtIns,
-            .images, .project:
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
+            .kitchens, .builtIns, .images, .project:
             return []
         }
     }
@@ -67,7 +66,7 @@ public enum ExportFiles {
     private static func tables(_ project: Project, _ plan: ExportPlan) -> [Table] {
         [
             Schedules.rooms(project.building, finished: plan.finished), Schedules.openings(project.building),
-            Schedules.furniture(project), Schedules.cabinets(project),
+            Schedules.finishes(project), Schedules.furniture(project), Schedules.cabinets(project),
         ].filter { !$0.isEmpty }
     }
 

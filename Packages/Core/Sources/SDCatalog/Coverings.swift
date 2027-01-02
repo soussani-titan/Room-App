@@ -35,6 +35,30 @@ public enum Coverings {
         kinds(for: place).lazy.flatMap { items($0, for: place) }.first { $0.id == id }
     }
 
+    /// "White Metro", or what it is and its colour when it was mixed by hand.
+    public static func name(of covering: Covering) -> String {
+        for place in Place.allCases where kinds(for: place).contains(covering.kind) {
+            if let item = items(covering.kind, for: place).first(where: { $0.covering == covering }) {
+                return item.name
+            }
+        }
+        func part(_ value: Double) -> String {
+            let text = String(Int((min(max(value, 0), 1) * 255).rounded()), radix: 16, uppercase: true)
+            return text.count < 2 ? "0" + text : text
+        }
+        let kind =
+            switch covering.kind {
+            case .paint: "Paint"
+            case .wallpaper: "Wallpaper"
+            case .tiles: "Tiles"
+            case .wood: "Wood"
+            case .slats: "Slats"
+            case .concrete: "Concrete"
+            case .carpet: "Carpet"
+            }
+        return "\(kind) #\(part(covering.tint.red))\(part(covering.tint.green))\(part(covering.tint.blue))"
+    }
+
     private static func item(_ kind: Covering.Kind, _ name: String, _ covering: Covering) -> Item {
         Item(id: "\(kind.rawValue)-\(name)", name: name, covering: covering)
     }
@@ -154,4 +178,17 @@ public enum Coverings {
         carpet("Charcoal Carpet", 0x515254), carpet("Sand Carpet", 0xC4B196),
         carpet("Blue Carpet", 0x5F7488), carpet("Green Carpet", 0x6F7D69),
     ]
+}
+
+extension Covering {
+    /// The share of what is bought that ends up as offcuts, as tilers and floor layers usually plan it.
+    public var waste: Double {
+        switch kind {
+        case .paint, .concrete: 0
+        case .wallpaper: 0.15
+        case .carpet, .slats: 0.1
+        case .tiles, .wood:
+            pieces?.layout == .herringbone || angle.truncatingRemainder(dividingBy: 90) != 0 ? 0.15 : 0.1
+        }
+    }
 }

@@ -14,11 +14,11 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             switch self {
             case .book:
                 [
-                    .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
-                    .builtIns,
+                    .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
+                    .kitchens, .builtIns,
                 ]
-            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens, .builtIns]
-            case .shopping: [.furnishedPlans, .furniture, .kitchens, .builtIns, .workbook]
+            case .builder: [.cover, .plans, .elevations, .rooms, .openings, .finishes, .kitchens, .builtIns]
+            case .shopping: [.furnishedPlans, .furniture, .finishes, .kitchens, .builtIns, .workbook]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -27,15 +27,16 @@ public struct ExportPlan: Codable, Sendable, Equatable {
 
     public enum Part: String, Codable, Sendable, CaseIterable, Identifiable {
         // Pages of one document.
-        case cover, plans, furnishedPlans, rooms, elevations, openings, furniture, kitchens, builtIns
+        case cover, plans, furnishedPlans, rooms, elevations, openings, finishes, furniture, kitchens,
+            builtIns
         // Files of their own.
         case images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
             switch self {
-            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens,
-                .builtIns:
+            case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
+                .kitchens, .builtIns:
                 true
             case .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
@@ -139,6 +140,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         if part == .openings {
             return project.building.floors.contains { $0.walls.contains { !$0.openings.isEmpty } }
         }
+        if part == .finishes { return !Schedules.finishes(project).isEmpty }
         if part == .kitchens { return !project.kitchens.isEmpty }
         if part == .builtIns { return !project.builtIns.isEmpty }
         return !part.needsFurniture || project.items.contains { !$0.isHidden }

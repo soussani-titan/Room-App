@@ -111,6 +111,19 @@ public enum PointSnapper {
         return point
     }
 
+    /// Where a line of sight meets a mesh first, and which way the mesh faces there.
+    static func surface(_ ray: Ray, _ mesh: MeshData) -> (distance: Double, normal: SIMD3<Double>)? {
+        var best: (distance: Double, normal: SIMD3<Double>)?
+        for index in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
+            let corners = (0..<3).map { SIMD3<Double>(mesh.positions[Int(mesh.indices[index + $0])]) }
+            guard let distance = distance(ray, corners), distance < best?.distance ?? .infinity else {
+                continue
+            }
+            best = (distance, SIMD3<Double>(mesh.normals[Int(mesh.indices[index])]))
+        }
+        return best
+    }
+
     /// True when another triangle of the same flat surface goes on behind this side.
     private static func isInside(
         _ a: SIMD3<Double>, _ b: SIMD3<Double>, _ normal: SIMD3<Double>, _ meshes: [MeshData]

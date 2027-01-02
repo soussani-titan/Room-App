@@ -58,6 +58,35 @@ public enum HomeOverlay {
         return mesh
     }
 
+    /// A frame around a surface of a room, to show that it is chosen.
+    public static func frame(
+        _ place: RoomSurface.Place, of room: Room, in floor: Floor, thickness: Double = 0.025
+    ) -> MeshData {
+        var mesh = MeshData()
+        let sides = floor.sides(of: room, .finished)
+        let low = floor.elevation + room.floorBuildUp + thickness / 2
+        let high = floor.elevation + room.ceilingHeight - room.ceilingBuildUp - thickness / 2
+        func line(_ a: PlanPoint, _ from: Double, _ b: PlanPoint, _ to: Double) {
+            mesh.addBar(from: [a.x, from, a.y], to: [b.x, to, b.y], thickness: thickness)
+        }
+        func wall(_ side: RoomSide, _ heights: [Double]) {
+            let inward = side.inward * (thickness / 2)
+            let along = side.direction * (thickness / 2)
+            let (a, b) = (side.start + inward + along, side.end + inward - along)
+            for height in heights { line(a, height, b, height) }
+            guard heights.count > 1 else { return }
+            line(a, low, a, high)
+            line(b, low, b, high)
+        }
+        switch place {
+        case .wall(let edge):
+            if let side = sides.first(where: { $0.edges.contains(edge) }) { wall(side, [low, high]) }
+        case .floor: for side in sides { wall(side, [low]) }
+        case .ceiling: for side in sides { wall(side, [high]) }
+        }
+        return mesh
+    }
+
     /// A measured line with a dot at each end.
     public static func ruler(from start: SIMD3<Double>, to end: SIMD3<Double>) -> MeshData {
         var mesh = MeshData()

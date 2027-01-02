@@ -63,6 +63,7 @@ public struct DocumentLayout {
         case .elevations: "Walls, Room by Room"
         case .rooms: "Rooms"
         case .openings: "Doors and Windows"
+        case .finishes: "Paint, Tiles and Floors"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
@@ -79,6 +80,7 @@ public struct DocumentLayout {
             building.floors.flatMap { floor in floor.rooms.flatMap { elevations(of: $0, in: floor) } }
         case .rooms: table(Schedules.rooms(building, finished: plan.finished))
         case .openings: table(Schedules.openings(building))
+        case .finishes: table(Schedules.finishes(project))
         case .furniture: table(Schedules.furniture(project))
         case .kitchens:
             project.kitchens.flatMap(fronts) + table(Schedules.cabinets(project))

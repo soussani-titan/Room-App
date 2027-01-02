@@ -39,13 +39,24 @@ public enum Schedules {
         let isFinished = surface == .finished
         let low = isFinished ? room.floorBuildUp : 0
         let high = room.ceilingHeight - (isFinished ? room.ceilingBuildUp : 0)
+        return wallArea(of: room, in: floor, surface, low...max(low, high)) { _ in true }
+    }
+
+    /// - Parameter heights: above the floor slab.
+    private static func wallArea(
+        of room: Room, in floor: Floor, _ surface: SurfaceState, _ heights: ClosedRange<Double>,
+        of isIncluded: (Room.Edge) -> Bool
+    ) -> Double {
+        let (low, high) = (heights.lowerBound, heights.upperBound)
         return floor.sides(of: room, surface).reduce(0) { total, side in
             let walls = side.edges.compactMap { floor.wall($0.wall) }
             let lengths = walls.reduce(0) { $0 + $1.length }
             guard lengths > 0 else { return total }
             return total
-                + walls.reduce(0) { sum, wall in
-                    guard wall.kind == .solid else { return sum }
+                + side.edges.reduce(0) { sum, edge in
+                    guard isIncluded(edge), let wall = floor.wall(edge.wall), wall.kind == .solid else {
+                        return sum
+                    }
                     // Together the walls are as long as the side, whatever their own lines do.
                     let share = wall.length / lengths * side.length
                     let holes = wall.openings.reduce(0) {
@@ -55,6 +66,62 @@ public enum Schedules {
                     return sum + max(share * (min(wall.height, high) - low) - holes, 0)
                 }
         }
+    }
+
+    /// What to paint, tile and lay in each room, and how much to order.
+    public static func finishes(_ project: Project) -> Table {
+        var table = Table(
+            title: "Paint, Tiles and Floors",
+            columns: [
+                .init("Surface", width: 1.1), .init("Material", width: 2.2), .init("Piece length", .length),
+                .init("Piece width", .length), .init("Area", .area), .init("With waste", .area),
+            ], sections: [])
+        for floor in project.building.floors {
+            for room in floor.rooms {
+                let surfaces = project.surfaces(of: room.id)
+                guard !surfaces.isPlain else { continue }
+                var amounts: [(place: String, covering: Covering, area: Double)] = []
+                func add(_ place: String, _ covering: Covering?, _ area: Double) {
+                    guard let covering, area > 0.005 else { return }
+                    if let index = amounts.firstIndex(where: { $0.place == place && $0.covering == covering })
+                    {
+                        amounts[index].area += area
+                    } else {
+                        amounts.append((place, covering, area))
+                    }
+                }
+                let low = room.floorBuildUp
+                let high = max(room.ceilingHeight - room.ceilingBuildUp, low)
+                for edge in room.boundary {
+                    let wall = surfaces.covering(of: edge)
+                    let split = wall.lower == nil ? low : min(max(low + wall.height, low), high)
+                    add(
+                        "Walls", wall.lower,
+                        wallArea(of: room, in: floor, .finished, low...split) { $0 == edge })
+                    add(
+                        "Walls", wall.upper,
+                        wallArea(of: room, in: floor, .finished, split...high) { $0 == edge })
+                }
+                let area = floor.area(of: room, .finished)
+                add("Floor", surfaces.floor, area)
+                if !room.type.isOutdoor { add("Ceiling", surfaces.ceiling, area) }
+                guard !amounts.isEmpty else { continue }
+                table.sections.append(
+                    .init(
+                        title: room.name,
+                        rows: amounts.map { amount in
+                            let pieces = amount.covering.pieces
+                            return [
+                                .text(amount.place), .text(Coverings.name(of: amount.covering)),
+                                pieces.map { .length($0.length) } ?? .none,
+                                pieces.map { .length($0.width) } ?? .none, .area(amount.area),
+                                amount.covering.waste > 0
+                                    ? .area(amount.area * (1 + amount.covering.waste)) : .none,
+                            ]
+                        }))
+            }
+        }
+        return table
     }
 
     public static func openings(_ building: Building) -> Table {

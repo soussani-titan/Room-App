@@ -20,6 +20,9 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
     public var covering: Covering?
     /// Parts of the same wall share this.
     public var owner: String
+    /// The wall or the room it belongs to.
+    public var wall: Wall.ID?
+    public var room: Room.ID?
 }
 
 /// The home as it will be, with plaster, tiles and screed on.
@@ -36,12 +39,14 @@ public enum HomeScene {
         var sides: [Room.Edge: (covering: WallCovering, origin: SIMD3<Double>)] = [:]
         for room in floor.rooms {
             guard let chosen = surfaces[room.id] else { continue }
-            let corners = patternCorners(of: room, floor, footprints)
-            for edge in room.boundary where !chosen.covering(of: edge).isPlain {
-                guard let corner = corners[edge] else { continue }
-                sides[edge] = (
-                    chosen.covering(of: edge), [corner.x, floor.elevation + room.floorBuildUp, corner.y]
-                )
+            // Where another wall joins from behind, a straight side has two walls, but tiles run on.
+            for side in floor.sides(of: room, .finished) {
+                for edge in side.edges where !chosen.covering(of: edge).isPlain {
+                    sides[edge] = (
+                        chosen.covering(of: edge),
+                        [side.start.x, floor.elevation + room.floorBuildUp, side.start.y]
+                    )
+                }
             }
         }
         var parts: [ScenePart] = []
@@ -66,7 +71,9 @@ public enum HomeScene {
                 wall, footprint: footprint, elevation: floor.elevation, finished: true,
                 zones: zones.map(\.zone))
             parts.append(
-                ScenePart(id: id, floor: floor.id, role: role, mesh: body, outward: outward, owner: id))
+                ScenePart(
+                    id: id, floor: floor.id, role: role, mesh: body, outward: outward, owner: id,
+                    wall: wall.id))
             for (index, (zone, covering, origin)) in zones.enumerated() where !covered[index].isEmpty {
                 let right = toTheRight(along: wall.normal(zone.side))
                 parts.append(
@@ -75,7 +82,7 @@ public enum HomeScene {
                         mesh: covered[index].mapped(
                             for: covering, from: origin,
                             uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0]), outward: outward,
-                        covering: covering, owner: id))
+                        covering: covering, owner: id, wall: wall.id))
             }
             for opening in wall.openings where opening.kind != .passage {
                 let isDoor = opening.kind == .door
@@ -107,54 +114,6 @@ public enum HomeScene {
     /// For whoever looks at a wall that faces them.
     private static func toTheRight(along normal: PlanPoint) -> PlanPoint { [normal.y, -normal.x] }
 
-    /// The left end of every wall face. Where another wall joins from behind, a straight wall is made of
-    /// two, but tiles run on across both.
-    private static func patternCorners(
-        of room: Room, _ floor: Floor, _ footprints: [Wall.ID: WallFootprint]
-    ) -> [Room.Edge: PlanPoint] {
-        struct Face {
-            let edges: [Room.Edge]
-            let normal: PlanPoint
-            let left: PlanPoint
-
-            func continues(_ other: Face) -> Bool {
-                normal.dot(other.normal) > 0.99999 && abs((left - other.left).dot(normal)) < 0.002
-            }
-            func joined(_ other: Face) -> Face {
-                let right = HomeScene.toTheRight(along: normal)
-                return Face(
-                    edges: edges + other.edges, normal: normal,
-                    left: left.dot(right) < other.left.dot(right) ? left : other.left)
-            }
-        }
-        var faces: [Face] = []
-        for edge in room.boundary {
-            guard let wall = floor.wall(edge.wall), let footprint = footprints[edge.wall] else { continue }
-            let normal = wall.normal(edge.side)
-            let right = toTheRight(along: normal)
-            let ends =
-                edge.side == .positive
-                ? [footprint.start.positive, footprint.end.positive]
-                : [footprint.start.negative, footprint.end.negative]
-            let face = Face(
-                edges: [edge], normal: normal,
-                left: ends[0].dot(right) < ends[1].dot(right) ? ends[0] : ends[1])
-            if let last = faces.last, last.continues(face) {
-                faces[faces.count - 1] = last.joined(face)
-            } else {
-                faces.append(face)
-            }
-        }
-        // The boundary is a circle.
-        if faces.count > 1, let last = faces.last, last.continues(faces[0]) {
-            faces[0] = faces[0].joined(last)
-            faces.removeLast()
-        }
-        return faces.reduce(into: [:]) { corners, face in
-            for edge in face.edges { corners[edge] = face.left }
-        }
-    }
-
     /// A floor or a ceiling.
     private static func level(
         _ id: String, _ room: Room, _ floor: Floor, role: ScenePart.Role, height: Double, covering: Covering?
@@ -180,15 +139,46 @@ public enum HomeScene {
                 vAxis: [across.x, 0, across.y])
         }
         return ScenePart(
-            id: id, floor: floor.id, role: role, mesh: mesh, outward: nil, covering: covering, owner: id)
+            id: id, floor: floor.id, role: role, mesh: mesh, outward: nil, covering: covering, owner: id,
+            room: room.id)
     }
 
     /// Hides ceilings, and exterior walls that stand between the camera and the rooms.
     /// - Parameter towardCamera: plan direction from the home to the camera.
     public static func isCutAway(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
         if part.role == .ceiling { return true }
+        return isInFront(part, towardCamera: towardCamera)
+    }
+
+    private static func isInFront(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
         guard let outward = part.outward else { return false }
         return outward.dot(towardCamera.normalized) > 0.1
+    }
+
+    /// The same for a camera below the home that looks up at the ceilings.
+    public static func isCutAwayFromBelow(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
+        if case .floor = part.role { return true }
+        return isInFront(part, towardCamera: towardCamera)
+    }
+
+    /// The surface of a room along a line of sight.
+    /// - Parameter parts: what is visible.
+    public static func surface(along ray: Ray, _ parts: [ScenePart], in building: Building) -> RoomSurface? {
+        var best: (distance: Double, part: ScenePart, normal: SIMD3<Double>)?
+        for part in parts where part.role != .glass {
+            guard let hit = PointSnapper.surface(ray, part.mesh), hit.distance < best?.distance ?? .infinity
+            else { continue }
+            best = (hit.distance, part, hit.normal)
+        }
+        guard let (_, part, normal) = best, let floor = building.floors.first(where: { $0.id == part.floor })
+        else { return nil }
+        if let room = part.room { return .init(room: room, place: part.role == .ceiling ? .ceiling : .floor) }
+        guard let wall = part.wall.flatMap(floor.wall) else { return nil }
+        let facing = wall.normal(.positive).dot([normal.x, normal.z])
+        // Not its top, nor the sides of a window.
+        guard abs(facing) > 0.7 else { return nil }
+        let edge = Room.Edge(wall: wall.id, side: facing > 0 ? .positive : .negative)
+        return floor.rooms.first { $0.boundary.contains(edge) }.map { .init(room: $0.id, place: .wall(edge)) }
     }
 }
 

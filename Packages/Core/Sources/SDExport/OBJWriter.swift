@@ -11,7 +11,7 @@ public enum OBJWriter {
         try zip.add("home.obj", data: Data(obj.utf8))
         try zip.add("home.mtl", data: Data(materials.utf8))
         for (index, look) in model.looks.enumerated() {
-            if let texture = look.texture { try zip.add("\(name(index)).png", data: texture) }
+            if let texture = look.picture(model.pictureDetail) { try zip.add("\(name(index)).png", data: texture) }
         }
         try zip.finish()
     }
