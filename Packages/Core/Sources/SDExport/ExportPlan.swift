@@ -42,6 +42,11 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         public var part: Part
         public var isIncluded: Bool
         public var id: Part { part }
+
+        public init(part: Part, isIncluded: Bool) {
+            self.part = part
+            self.isIncluded = isIncluded
+        }
     }
 
     public enum Paper: String, Codable, Sendable, CaseIterable {
