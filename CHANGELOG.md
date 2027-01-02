@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0
+
+Speed you can measure.
+
+- Turning the home in 3D does less work for every picture. Before, each movement of the finger checked all furniture again.
+- **Share Diagnostics** now contains the speed of every visit to the 3D view, the walkthrough and AR: pictures a second, stutters and memory. Also how long the app and a project take to open. Nothing about your home.
+- **Show Speed and Memory** in the developer menu (tap the version in **Settings** three times) shows the same while you use the app.
+
 ## 0.6.6
 
 Your home as a web page.

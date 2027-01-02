@@ -90,6 +90,7 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.6.4 M5e** | Paint and floors on the real walls in AR, before and after | On device: real furniture stays in front of the paint, and the line has no jump |
 | **v0.6.5 M5f** | 389 catalog items, App Intents | On device: whether shortcuts appear in LiveContainer |
 | **v0.6.6 M5g** | The home as one offline web page | CI opens the page in Chrome. On device: what an iPhone shows of it |
+| **v0.7.0 M6a** | Speed: less work per picture, measurements in the log and on screen | On device: 60 pictures a second in the demo house, in the walkthrough and in AR |
 | **v0.6.x M5** | AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 

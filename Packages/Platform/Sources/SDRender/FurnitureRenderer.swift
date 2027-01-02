@@ -59,6 +59,7 @@ final class FurnitureRenderer {
         let resource: MeshResource
         /// What each of its materials is for.
         let slots: [Slot]
+        let triangles: Int
     }
 
     func show(
@@ -140,14 +141,21 @@ final class FurnitureRenderer {
     /// What hangs on a wall disappears with it.
     func look(from orbit: OrbitCamera, visibleFloor: Floor.ID?) {
         for item in shown.values {
-            item.entity.isEnabled =
+            let isVisible =
                 (visibleFloor == nil || item.place.item.floor == visibleFloor)
                 && !ItemScene.isCutAway(item.place, towardCamera: orbit.towardCamera)
+            // This runs for every picture while a finger turns the home.
+            if item.entity.isEnabled != isVisible { item.entity.isEnabled = isVisible }
         }
     }
 
     func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? {
         ItemScene.hit(ray, shown.values.filter { $0.entity.isEnabled }.map(\.place))
+    }
+
+    /// Entities and triangles.
+    var size: (Int, Int) {
+        (shown.count, shown.values.reduce(0) { $0 + (meshes[MeshKey($1.place.item)]?.triangles ?? 0) })
     }
 
     var boxes: [MeshData] { shown.values.filter { $0.entity.isEnabled }.map { ItemScene.box($0.place) } }
@@ -164,7 +172,9 @@ final class FurnitureRenderer {
             let used = Set(shown.values.map { MeshKey($0.place.item) })
             meshes = meshes.filter { used.contains($0.key) }
         }
-        let mesh = Mesh(resource: resource, slots: parts.map(\.slot))
+        let mesh = Mesh(
+            resource: resource, slots: parts.map(\.slot),
+            triangles: parts.reduce(0) { $0 + $1.mesh.triangleCount })
         meshes[key] = mesh
         return mesh
     }

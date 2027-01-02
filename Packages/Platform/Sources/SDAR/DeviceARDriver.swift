@@ -30,6 +30,7 @@
         private var blackPictures = 0
         private var frames = FrameWatch(levels: 2)
         private var stretches = 0
+        private let meter = FrameMeter("AR")
         private var frameEvents: (any Cancellable)?
 
         override init() {
@@ -57,6 +58,7 @@
         // MARK: Speed
 
         private func count(_ seconds: TimeInterval) {
+            meter.add(seconds)
             let before = frames.level
             guard frames.add(seconds) else { return }
             if ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue,
@@ -208,6 +210,7 @@
                 case .limited(.insufficientFeatures): .tooDark
                 case .limited: .lost
                 }
+            Readings.shared.setTracking("\(tracking), \(Self.map(frame.worldMappingStatus))")
             let camera = SIMD3<Double>(Transform(matrix: frame.camera.transform).translation)
             let planes = frame.anchors.compactMap { $0 as? ARPlaneAnchor }
             return ARReading(
@@ -216,6 +219,16 @@
                     time: frame.timestamp, isTracking: tracking == .good,
                     isOnMap: usesMap && tracking == .good, camera: camera,
                     walls: planes.compactMap(Self.wall), ground: Self.ground(planes, below: camera)))
+        }
+
+        private static func map(_ status: ARFrame.WorldMappingStatus) -> String {
+            switch status {
+            case .notAvailable: "no map"
+            case .limited: "map too small"
+            case .extending: "map growing"
+            case .mapped: "mapped"
+            @unknown default: "map unknown"
+            }
         }
 
         private static func wall(_ plane: ARPlaneAnchor) -> SeenWall? {
@@ -338,6 +351,8 @@
         // MARK: Stopping
 
         func stop(saving design: ScanStore.DesignMap?, to store: ScanStore) {
+            meter.finish()
+            Readings.shared.setTracking(nil)
             guard let design, let frame = arView.session.currentFrame, frame.worldMappingStatus.isGood else {
                 arView.session.pause()
                 return

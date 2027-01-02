@@ -1,5 +1,6 @@
 import RealityKit
 import SDCore
+import SDDiagnostics
 import SDParametric
 import SwiftUI
 
@@ -70,6 +71,7 @@ public struct WalkView: View {
             .accessibilityAction(named: "Turn Right") { walk.turn(right: .pi / 4, up: 0) }
         }
         .ignoresSafeArea()
+        .onDisappear { walk.meter.finish() }
         .overlay(alignment: .bottomLeading) {
             WalkingStick { walk.direction = $0 }.padding(28)
         }
@@ -106,6 +108,7 @@ public struct WalkView: View {
 @MainActor
 private final class Walk {
     let renderer = HomeRenderer(.walkingThrough)
+    let meter = FrameMeter("Walkthrough")
     var subscription: EventSubscription?
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero
@@ -162,6 +165,7 @@ private final class Walk {
     }
 
     func step(_ seconds: Double) {
+        meter.add(seconds)
         renderer.step(seconds)
         guard direction != .zero else {
             if walker.settle(seconds: seconds) { renderer.look(from: walker) }

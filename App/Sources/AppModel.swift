@@ -106,7 +106,8 @@ final class AppModel {
     func session(for id: Project.ID) -> ProjectSession? {
         guard let store else { return nil }
         do {
-            return ProjectSession(project: try store.load(id), store: store)
+            return ProjectSession(
+                project: try Log.measure(.storage, "Opening a project") { try store.load(id) }, store: store)
         } catch {
             report(error, "The project could not be opened.")
             return nil

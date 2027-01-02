@@ -1,6 +1,7 @@
 import RealityKit
 import SDCore
 import SDDesign
+import SDDiagnostics
 import SDParametric
 import SwiftUI
 
@@ -23,6 +24,13 @@ public struct DollhouseView: View {
     @State private var camera = OrbitCamera()
     @State private var renderer = HomeRenderer(.fromOutside)
     @State private var touches = ItemTouches()
+    @State private var watch = Watch()
+
+    /// Measures the speed.
+    @MainActor private final class Watch {
+        let meter = FrameMeter("3D view")
+        var subscription: EventSubscription?
+    }
 
     /// - Parameters:
     ///   - visibleFloor: shows one floor; nil shows the whole home.
@@ -60,6 +68,10 @@ public struct DollhouseView: View {
                         content.camera = .virtual
                         content.add(renderer.root)
                         content.add(rulerOverlay.root)
+                        let meter = watch.meter
+                        watch.subscription = content.subscribe(to: SceneEvents.Update.self) { event in
+                            MainActor.assumeIsolated { meter.add(event.deltaTime) }
+                        }
                     }
                 }
             }
@@ -96,6 +108,7 @@ public struct DollhouseView: View {
                 renderer.mark(findings, in: building)
                 renderer.look(from: camera, visibleFloor: visibleFloor)
             }
+            .onChange(of: camera) { renderer.look(from: camera, visibleFloor: visibleFloor) }
             .onChange(of: ruler?.wrappedValue) {
                 let ruler = ruler?.wrappedValue
                 // One end alone is a dot.
@@ -106,6 +119,8 @@ public struct DollhouseView: View {
             .sensoryFeedback(.alignment, trigger: editor.snaps)
             .sensoryFeedback(.selection, trigger: editor.selection)
         }
+        .onDisappear { watch.meter.finish() }
+        .onChange(of: isCovered) { if isCovered { watch.meter.finish() } }
         .background {
             LinearGradient(
                 colors: [Color(.systemBackground), Color(.secondarySystemBackground)], startPoint: .top,
@@ -121,7 +136,6 @@ public struct DollhouseView: View {
         let items: [PlacedItem]
         let surfaces: [RoomSurfaces]
         let selection: Set<PlacedItem.ID>
-        let camera: OrbitCamera
         let visibleFloor: Floor.ID?
         let findings: [Finding]
     }
@@ -129,8 +143,7 @@ public struct DollhouseView: View {
     private var content: Content {
         Content(
             building: building, items: editor.shown(items), surfaces: surfaces,
-            selection: editor.selection, camera: camera, visibleFloor: visibleFloor,
-            findings: findings)
+            selection: editor.selection, visibleFloor: visibleFloor, findings: findings)
     }
 
     private func frame(_ size: CGSize) {

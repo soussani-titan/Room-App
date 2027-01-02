@@ -2,6 +2,7 @@ import RealityKit
 import SDCatalog
 import SDCore
 import SDDesign
+import SDDiagnostics
 import SDParametric
 import UIKit
 
@@ -123,6 +124,19 @@ package final class HomeRenderer {
         _ building: Building, _ items: [PlacedItem], surfaces: [RoomSurfaces],
         selection: Set<PlacedItem.ID> = [], wrong: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
     ) {
+        Log.measure(.render, "Showing the home") {
+            update(building, items, surfaces, selection: selection, wrong: wrong, framed: framed)
+        }
+        let (count, triangles) = furniture.size
+        Readings.shared.setScene(
+            entities: count + shown.count,
+            triangles: shown.values.reduce(triangles) { $0 + $1.part.mesh.triangleCount })
+    }
+
+    private func update(
+        _ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces],
+        selection: Set<PlacedItem.ID>, wrong: Set<PlacedItem.ID>, framed: RoomSurface?
+    ) {
         rig?.show(building, items, surfaces)
         furniture.show(items, in: building, selection: selection, wrong: wrong)
         if framed != self.framed || building != self.building {
@@ -210,11 +224,12 @@ package final class HomeRenderer {
             at: SIMD3<Float>(orbit.target), from: SIMD3<Float>(orbit.position), relativeTo: nil)
         furniture.look(from: orbit, visibleFloor: visibleFloor)
         for (part, entity) in shown.values {
-            entity.isEnabled =
+            let isVisible =
                 (visibleFloor == nil || part.floor == visibleFloor)
                 && !(orbit.looksUp
                     ? HomeScene.isCutAwayFromBelow(part, towardCamera: orbit.towardCamera)
                     : HomeScene.isCutAway(part, towardCamera: orbit.towardCamera))
+            if entity.isEnabled != isVisible { entity.isEnabled = isVisible }
         }
     }
 

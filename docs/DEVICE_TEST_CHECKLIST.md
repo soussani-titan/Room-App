@@ -1,6 +1,13 @@
-# Device checklist: 0.6.6
+# Device checklist: 0.7.0
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.7.0: speed (5 minutes)
+
+1. **Settings**, tap **Version** three times, turn on **Show Speed and Memory**.
+2. Open the demo **House**. Turn it in 3D for 10 seconds, then walk through it for 20 seconds. Which numbers do you see?
+3. Open your design in AR, add three pieces and move them for 20 seconds.
+4. **Settings** > **Share Diagnostics** and send the file. The numbers of all three are in it.
 
 ## New in 0.6.6: web page (3 minutes)
 
