@@ -134,7 +134,9 @@ public struct KitchenEditor {
         }
         let isChanged = units != kitchen.runs[index].lower
         kitchen.runs[index].lower = units
-        if isChanged { WallUnits(site, line, kitchen.style).fill(&kitchen.runs[index], wishes: kitchen.wishes) }
+        if isChanged {
+            WallUnits(site, line, kitchen.style).fill(&kitchen.runs[index], wishes: kitchen.wishes)
+        }
         return kitchen
     }
 }

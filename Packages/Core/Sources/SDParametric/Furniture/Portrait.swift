@@ -7,6 +7,22 @@ public struct Picture: Sendable, Equatable {
     public let width: Int
     public let height: Int
     public internal(set) var pixels: [UInt8]
+
+    /// Without the empty rows and columns around it.
+    public var trimmed: Picture {
+        let used = pixels.indices.lazy.filter { $0 % 4 == 3 && pixels[$0] > 8 }.map { $0 / 4 }
+        var (left, right, top, bottom) = (width, -1, height, -1)
+        for index in used {
+            let (x, y) = (index % width, index / width)
+            (left, right) = (min(left, x), max(right, x))
+            (top, bottom) = (min(top, y), max(bottom, y))
+        }
+        guard right >= left, bottom >= top else { return self }
+        let rows = (top...bottom).flatMap { y in
+            pixels[((y * width + left) * 4)..<((y * width + right + 1) * 4)]
+        }
+        return Picture(width: right - left + 1, height: bottom - top + 1, pixels: rows)
+    }
 }
 
 /// Draws an item for the catalog, without a graphics processor. The result is the same everywhere,
@@ -49,14 +65,44 @@ public struct Portrait: Sendable {
     public func draw(_ parts: [FurnitureMesher.Part], size: SIMD3<Double>, finishes: [Slot: Finish])
         -> Picture
     {
+        draw(parts.map { Piece(mesh: $0.mesh, finish: finishes[$0.slot]) }, size: size)
+    }
+
+    private struct Piece {
+        let mesh: MeshData
+        let finish: Finish?
+        var isClear: Bool { finish?.material == .glass }
+    }
+
+    /// Draws several items together, such as a kitchen.
+    /// - Parameter angle: the plan angle of an item that should face the camera's side.
+    public func draw(_ items: [PlacedItem], facing angle: Double) -> Picture {
+        func local(_ point: PlanPoint) -> PlanPoint { PlanFrame.turn(point, by: -angle) }
+        guard let bounds = PlanGeometry.bounds(items.flatMap(\.footprint).map(local)) else {
+            return Picture(width: side, height: side, pixels: .init(repeating: 0, count: side * side * 4))
+        }
+        let middle = (bounds.min + bounds.max) / 2
+        let pieces = items.flatMap { item -> [Piece] in
+            let place = local(item.position) - middle
+            return FurnitureMesher.parts(item).map { part in
+                let mesh = part.mesh.turned(
+                    by: item.angle - angle, movedBy: [place.x, item.elevation, place.y])
+                return Piece(mesh: mesh, finish: item.finish(part.slot))
+            }
+        }
+        let tall = items.map(\.heights.upperBound).max() ?? 1
+        return draw(pieces, size: [bounds.max.x - bounds.min.x, tall, bounds.max.y - bounds.min.y])
+    }
+
+    private func draw(_ parts: [Piece], size: SIMD3<Double>) -> Picture {
         let fine = side * 2
         let eye = Eye(camera: camera, size: size, pixels: fine)
-        let light = ShadowMap(parts: parts.filter { !Self.isClear(finishes[$0.slot]) }, size: size)
+        let light = ShadowMap(meshes: parts.filter { !$0.isClear }.map(\.mesh), size: size)
         var image = [SIMD4<Float>](repeating: .zero, count: fine * fine)
         var depths = [Float](repeating: .infinity, count: fine * fine)
         if hasShadow { shadow(&image, eye, light, size) }
-        for part in parts where !Self.isClear(finishes[part.slot]) {
-            let paint = Paint(finishes[part.slot])
+        for part in parts where !part.isClear {
+            let paint = Paint(part.finish)
             raster(part.mesh, eye, fine) { index, depth, point, normal in
                 guard depth < depths[index] else { return }
                 depths[index] = depth
@@ -65,8 +111,8 @@ public struct Portrait: Sendable {
                     paint.color(normal, toEye: direction(eye.position - point), lit: lit, at: point), 1)
             }
         }
-        for part in parts where Self.isClear(finishes[part.slot]) {
-            let paint = Paint(finishes[part.slot])
+        for part in parts where part.isClear {
+            let paint = Paint(part.finish)
             var nearest = [Float](repeating: .infinity, count: fine * fine)
             var layer = [SIMD4<Float>](repeating: .zero, count: fine * fine)
             raster(part.mesh, eye, fine) { index, depth, point, normal in
@@ -83,8 +129,6 @@ public struct Portrait: Sendable {
         }
         return shrink(image, fine)
     }
-
-    static func isClear(_ finish: Finish?) -> Bool { finish?.material == .glass }
 
     private func shrink(_ image: [SIMD4<Float>], _ fine: Int) -> Picture {
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -238,7 +282,7 @@ private struct ShadowMap {
     private var lowest = [Float](repeating: .infinity, count: side * side)
     private let tall: Float
 
-    init(parts: [FurnitureMesher.Part], size: SIMD3<Double>) {
+    init(meshes: [MeshData], size: SIMD3<Double>) {
         right = direction(SIMD3<Float>(Self.way.z, 0, -Self.way.x))
         up = product(Self.way, right)
         let half = SIMD3<Float>(size) / 2
@@ -247,14 +291,14 @@ private struct ShadowMap {
         scale = Float(Self.side) / 2 / (reach * 1.05)
         bias = max(reach * 0.014, 0.004)
         tall = max(Float(size.y), 0.01)
-        for part in parts {
-            fill(part.mesh) {
+        for mesh in meshes {
+            fill(mesh) {
                 heights[$0] = max(heights[$0], $1)
             } place: { point in
                 let to = point - center
                 return [(to * right).sum(), (to * up).sum(), (to * Self.way).sum()]
             }
-            fill(part.mesh) {
+            fill(mesh) {
                 lowest[$0] = min(lowest[$0], $1)
             } place: {
                 [$0.x, $0.z, $0.y]

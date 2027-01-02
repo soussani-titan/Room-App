@@ -324,3 +324,20 @@ public struct KitchenBuilder {
         }
     }
 }
+
+extension Kitchen {
+    /// Which way its longest row faces, and from which side nothing stands in front of it.
+    public func view(in floor: Floor) -> (angle: Double, isFromLeft: Bool)? {
+        guard let room = floor.rooms.first(where: { $0.id == self.room }),
+            let main = runs.filter({ !$0.isFree }).max(by: { $0.length < $1.length }) ?? runs.first
+        else { return nil }
+        let site = KitchenSite(floor, room, style)
+        guard let line = site.line(main.place) else { return nil }
+        // Rows at a right angle to it stand on its right or on its left.
+        let right = runs.reduce(0) { sum, run in
+            guard run.place != main.place, let other = site.line(run.place) else { return sum }
+            return sum - other.normal.dot(line.direction) * run.length
+        }
+        return (atan2(-line.normal.x, line.normal.y), right >= 0)
+    }
+}

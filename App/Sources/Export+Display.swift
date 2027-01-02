@@ -69,7 +69,8 @@ extension ExportPlan.Part {
         case .csv: "The same lists as plain text"
         case .project: "The whole project, to open on another phone"
         case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture,
-            .kitchens: ""
+            .kitchens:
+            ""
         }
     }
 }

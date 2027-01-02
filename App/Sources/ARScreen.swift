@@ -15,6 +15,8 @@ struct ARScreen: View {
     @State private var editor = ItemEditor()
     @State private var look = RealityLook.furniture
     @State private var showsCatalog = false
+    /// The one being changed.
+    @State private var kitchen: Kitchen?
     @State private var pointingRoom: Room.ID?
     @AppStorage("wallGap") private var wallGap = 0.0
     @AppStorage("snapGrid") private var snapGrid = 0.05
@@ -40,6 +42,12 @@ struct ARScreen: View {
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottom) { bottom(floor).padding(.bottom, 8) }
             .sheet(isPresented: $showsCatalog) { catalog(floor) }
+            .sheet(item: $kitchen) { kitchen in
+                KitchenScreen(session: session, floor: floor, room: kitchen.room, kitchen: kitchen) {
+                    pieces in
+                    editor.select(Set(pieces.map(\.id)))
+                }
+            }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
@@ -172,7 +180,7 @@ struct ARScreen: View {
             if controller.isMeasuring {
                 measuring
             } else if !editor.selection.isEmpty {
-                if !editor.isDragging { ItemCard(session: session, editor: $editor) }
+                if !editor.isDragging { ItemCard(session: session, editor: $editor) { kitchen = $0 } }
             } else {
                 tools
             }

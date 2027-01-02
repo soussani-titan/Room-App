@@ -9,11 +9,20 @@ import SwiftUI
 struct ItemCard: View {
     let session: ProjectSession
     @Binding var editor: ItemEditor
+    let onEditKitchen: (Kitchen) -> Void
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
 
     private var items: [PlacedItem] { session.items(editor.selection) }
+
+    /// The one that all of these belong to.
+    private func kitchen(of items: [PlacedItem]) -> Kitchen? {
+        guard let group = items.first?.group, items.allSatisfy({ $0.group == group }) else { return nil }
+        return session.project.kitchens.first { kitchen in
+            kitchen.id == group && floor(of: items[0])?.rooms.contains { $0.id == kitchen.room } == true
+        }
+    }
 
     var body: some View {
         let items = items
@@ -21,6 +30,15 @@ struct ItemCard: View {
             if let item = items.first {
                 header(items)
                 if items.count == 1 { details(item) }
+                if let kitchen = kitchen(of: items) {
+                    Button {
+                        onEditKitchen(kitchen)
+                    } label: {
+                        Label("Edit Kitchen", systemImage: "slider.horizontal.3").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 8)
+                }
                 buttons(items)
                 if editor.selectsMore {
                     Text("Tap more furniture to select it too.").font(.footnote).foregroundStyle(.secondary)

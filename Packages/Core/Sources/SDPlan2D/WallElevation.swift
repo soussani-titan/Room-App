@@ -162,10 +162,13 @@ public struct WallElevation: Sendable {
         }
         // Its own height, and for windows how far it is above the floor.
         let middle = (placed.x.lowerBound + placed.x.upperBound) / 2
-        drawing.addLength(high - low, at: [middle, -(low + high) / 2], space: high - low, isVertical: true, sizing)
+        drawing.addLength(
+            high - low, at: [middle, -(low + high) / 2], space: high - low, isVertical: true, sizing)
         if opening.sill > bottom {
             drawing.add(.dimensions, .line([middle, -bottom], [middle, -low], .init(.faint, 1)))
-            drawing.addLength(low - bottom, at: [middle, -(low + bottom) / 2], space: low - bottom, isVertical: true, sizing)
+            drawing.addLength(
+                low - bottom, at: [middle, -(low + bottom) / 2], space: low - bottom, isVertical: true, sizing
+            )
         }
     }
 
@@ -187,11 +190,13 @@ public struct WallElevation: Sendable {
         let isMeasured = floor.measurement(ofSide: side) != nil && !options.finished
         let row = -bottom + points(rows)
         drawing.addLine([0, row], [length, row], tick: [0, 4], isMeasured ? .measured : .estimate, sizing)
-        drawing.addLength(length, at: [length / 2, row], space: length, isMeasured: isMeasured, isBold: true, sizing)
+        drawing.addLength(
+            length, at: [length / 2, row], space: length, isMeasured: isMeasured, isBold: true, sizing)
 
         let x = -points(24)
         let isHeightMeasured = room.ceilingProvenance == .measured
-        drawing.addLine([x, -bottom], [x, -top], tick: [4, 0], isHeightMeasured ? .measured : .estimate, sizing)
+        drawing.addLine(
+            [x, -bottom], [x, -top], tick: [4, 0], isHeightMeasured ? .measured : .estimate, sizing)
         drawing.addLength(
             top - bottom, at: [x, -(top + bottom) / 2], space: top - bottom, isVertical: true,
             isMeasured: isHeightMeasured, isBold: true, sizing)

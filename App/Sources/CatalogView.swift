@@ -10,6 +10,7 @@ struct CatalogView: View {
     /// Where new things go. Nil lets the item decide.
     @State var room: Room.ID?
     let onAdd: (CatalogItem, Room.ID?) -> Void
+    var onPlanKitchen: ((Room.ID?) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.units) private var units
@@ -35,6 +36,17 @@ struct CatalogView: View {
         NavigationStack {
             let items = items
             ScrollView {
+                if let onPlanKitchen, filter.category == .kitchen, !rooms.isEmpty {
+                    Button {
+                        onPlanKitchen(room)
+                    } label: {
+                        Label("Plan a Fitted Kitchen", systemImage: "cooktop").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .padding(.horizontal)
+                    .padding(.bottom, 4)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     ForEach(items) { item in
                         NavigationLink(value: item.id) { cell(item) }.buttonStyle(.plain)

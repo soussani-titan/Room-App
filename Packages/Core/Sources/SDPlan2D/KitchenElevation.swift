@@ -75,7 +75,8 @@ public struct KitchenElevation: Sendable {
     }
 
     /// The unit at a point of the drawing.
-    public static func position(at point: PlanPoint, _ run: Kitchen.Run, _ style: Kitchen.Style) -> Position? {
+    public static func position(at point: PlanPoint, _ run: Kitchen.Run, _ style: Kitchen.Style) -> Position?
+    {
         boxes(run, style).filter { $0.x.contains(point.x) && $0.heights.contains(-point.y) }.min {
             $0.unit.width < $1.unit.width
         }?.position
@@ -124,7 +125,9 @@ public struct KitchenElevation: Sendable {
         let point = 1 / options.scale
         drawing.add(.walls, .line([-10 * point, 0], [right + 10 * point, 0], .init(.wall, 3)))
         for box in boxes { draw(box) }
-        for top in joined(boxes.filter { $0.heights.upperBound < style.counterHeight && !$0.position.isUpper }) {
+        for top in joined(
+            boxes.filter { $0.heights.upperBound < style.counterHeight && !$0.position.isUpper })
+        {
             box(top, style.counterHeight - style.worktopThickness...style.counterHeight, .wall, 0.5)
         }
         if let selected = boxes.first(where: { $0.position == options.selected }) {
@@ -230,7 +233,8 @@ public struct KitchenElevation: Sendable {
     }
 
     private mutating func mark(_ text: String, at point: PlanPoint, _ x: ClosedRange<Double>) {
-        let isUpright = FloorPlan.width(of: text, size: 11) + 4 > (x.upperBound - x.lowerBound) * options.scale
+        let isUpright =
+            FloorPlan.width(of: text, size: 11) + 4 > (x.upperBound - x.lowerBound) * options.scale
         drawing.add(
             .labels,
             .text(.init(text, at: point, size: 11, angle: isUpright ? -.pi / 2 : 0, ink: .secondary)))
@@ -255,7 +259,8 @@ public struct KitchenElevation: Sendable {
         let upper = stops(boxes.filter { $0.position.isUpper })
         if upper.count > 1 { _ = drawing.addChain(upper, row: -style.tallHeight - 20 * point, sizing) }
         let x = -24 * point
-        let heights = [0, style.counterHeight] + (upper.isEmpty ? [] : [style.wallBottom])
+        let heights =
+            [0, style.counterHeight] + (upper.isEmpty ? [] : [style.wallBottom])
             + (upper.isEmpty && !boxes.contains { $0.unit.kind.isTall } ? [] : [style.tallHeight])
         for (low, high) in zip(heights, heights.dropFirst()) {
             drawing.addLine([x, -low], [x, -high], tick: [4, 0], .estimate, sizing)

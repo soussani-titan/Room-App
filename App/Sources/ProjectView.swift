@@ -51,6 +51,7 @@ struct ProjectView: View {
     private enum Sheet: Identifiable {
         case rooms, tapeMeasures, versions, catalog, items, export
         case wall(Room.ID, Wall.ID?)
+        case kitchen(Room.ID, Kitchen.ID?)
         var id: String { "\(self)" }
     }
 
@@ -227,6 +228,7 @@ struct ProjectView: View {
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
+            case .kitchen(let room, let id): kitchenScreen(session, room, id)
             }
         }
     }
@@ -263,6 +265,8 @@ struct ProjectView: View {
                 return
             }
             select(placed)
+        } onPlanKitchen: {
+            planKitchen(session, in: $0)
         }
     }
 
@@ -321,7 +325,7 @@ struct ProjectView: View {
                 }
             } else if !itemEditor.selection.isEmpty, !isDrawing {
                 if !itemEditor.isDragging {
-                    ItemCard(session: session, editor: $itemEditor)
+                    ItemCard(session: session, editor: $itemEditor) { sheet = .kitchen($0.room, $0.id) }
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.height
                         } action: {
@@ -417,7 +421,7 @@ extension ProjectView {
                                 augmented = planFloor(session.project.building)
                             }
                         }
-                        modelMenu
+                        modelMenu(session)
                     } else {
                         Button("Measure", systemImage: "ruler") {
                             itemEditor.select([])
@@ -459,12 +463,12 @@ extension ProjectView {
                 Toggle("Show Furniture", isOn: $planOptions.showsFurniture)
                 if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
             }
-            furnitureMenu
+            furnitureMenu(session)
             shareSection
         }
     }
 
-    private var modelMenu: some View {
+    private func modelMenu(_ session: ProjectSession) -> some View {
         Menu("More", systemImage: "ellipsis") {
             Toggle(
                 "Measure", systemImage: "ruler",
@@ -474,13 +478,17 @@ extension ProjectView {
                         itemEditor.select([])
                         ruler = $0 ? SpaceRuler() : nil
                     }))
-            furnitureMenu
+            furnitureMenu(session)
             shareSection
         }
     }
 
-    private var furnitureMenu: some View {
+    private func furnitureMenu(_ session: ProjectSession) -> some View {
         Section {
+            Button("Plan Kitchen", systemImage: "cooktop") {
+                planKitchen(session, in: chosenRoom(session))
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Furniture List", systemImage: "list.bullet.rectangle") { sheet = .items }
             Picker("Space to Walls", selection: $wallGap) {
                 Text("None").tag(0.0)
@@ -491,6 +499,28 @@ extension ProjectView {
                 ForEach([0.01, 0.05, 0.1], id: \.self) { Text(units.smallLength($0)).tag($0) }
             }
             .pickerStyle(.menu)
+        }
+    }
+
+    /// Opens the kitchen that is in a room already, or starts a new one.
+    private func planKitchen(_ session: ProjectSession, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building),
+            let room = floor.rooms.first(where: { $0.id == room }) ?? KitchenPlanner.room(in: floor)
+        else { return }
+        sheet = .kitchen(room.id, session.project.kitchens.first { $0.room == room.id }?.id)
+    }
+
+    @ViewBuilder private func kitchenScreen(
+        _ session: ProjectSession, _ room: Room.ID, _ id: Kitchen.ID?
+    ) -> some View {
+        if let floor = session.project.building.floors.first(where: { $0.rooms.contains { $0.id == room } }) {
+            KitchenScreen(
+                session: session, floor: floor, room: room,
+                kitchen: session.project.kitchens.first { $0.id == id }
+            ) { pieces in
+                editor.use(.select)
+                itemEditor.select(Set(pieces.map(\.id)))
+            }
         }
     }
 

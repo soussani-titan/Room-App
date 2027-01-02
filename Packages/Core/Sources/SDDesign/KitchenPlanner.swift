@@ -26,6 +26,16 @@ public struct KitchenPlanner {
         public var missing: [Missing]
         /// Lower is better. Only for comparing plans of one room.
         public var cost: Int
+        /// Which of the plans for these wishes it is.
+        public var variant = 0
+    }
+
+    /// Where one would look for the kitchen: a room for it, or the largest one indoors.
+    public static func room(in floor: Floor) -> Room? {
+        floor.rooms.first { $0.type == .kitchen }
+            ?? floor.rooms.max {
+                ($0.type.isOutdoor ? 0 : floor.area(of: $0)) < ($1.type.isOutdoor ? 0 : floor.area(of: $1))
+            }
     }
 
     /// Walls of the room with space for cabinets.
@@ -44,7 +54,7 @@ public struct KitchenPlanner {
         let site = KitchenSite(floor, room, base.style)
         if let walls {
             let lines = walls.compactMap { site.line(.wall($0)) }
-            return solve(base, site, sorted(lines), variant)
+            return solve(base, site, sorted(lines), variant, usesAll: true)
         }
         let lines = site.walls()
         // One wall, or two that meet. More than that is for the user to choose.
@@ -75,10 +85,12 @@ public struct KitchenPlanner {
         than shown: [Plan], _ kitchen: Kitchen? = nil, walls: [Room.Edge]? = nil
     ) -> Plan? {
         let least = shown.map(\.missing.count).min() ?? .max
-        for variant in 1...16 {
-            guard let plan = plan(kitchen, walls: walls, variant: variant),
+        // Those before the last one shown were tried already.
+        for variant in ((shown.last?.variant ?? 0) + 1)..<17 {
+            guard var plan = plan(kitchen, walls: walls, variant: variant),
                 plan.missing.count <= least, !shown.contains(where: { $0.kitchen.runs == plan.kitchen.runs })
             else { continue }
+            plan.variant = variant
             return plan
         }
         return nil
@@ -108,8 +120,10 @@ public struct KitchenPlanner {
         return Array(lines[first...] + lines[..<first])
     }
 
+    /// - Parameter usesAll: the user chose the walls, so none should be left empty.
     private func solve(
-        _ base: Kitchen, _ site: KitchenSite, _ lines: [KitchenSite.Line], _ variant: Int
+        _ base: Kitchen, _ site: KitchenSite, _ lines: [KitchenSite.Line], _ variant: Int,
+        usesAll: Bool = false
     ) -> Plan? {
         var lines = lines.filter { !$0.stretches.isEmpty }
         if base.wishes.extra == .peninsula, let peninsula = peninsula(for: lines, site) {
@@ -129,6 +143,9 @@ public struct KitchenPlanner {
             var filler = KitchenFiller(
                 stretches, base.wishes, windows: lines.contains { !$0.windows.isEmpty }, seed: variant)
             guard var result = filler.solve(), isJoined(result.rows, stretches) else { return }
+            let used = Set(
+                zip(stretches, result.rows).filter { $1.contains { $0.kind != .gap } }.map(\.0.line))
+            if usesAll { result.cost += (lines.count - used.count) * 300 }
             // Every row that stands apart takes more steps and more side panels.
             result.cost += result.rows.count { $0.contains { $0.kind != .gap } } * 15
             guard best.map({ result.cost < $0.cost }) ?? true else { return }

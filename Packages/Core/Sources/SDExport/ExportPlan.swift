@@ -12,7 +12,8 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         /// In the order of the document. The rest can be added.
         var parts: [Part] {
             switch self {
-            case .book: [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens]
+            case .book:
+                [.cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .furniture, .kitchens]
             case .builder: [.cover, .plans, .elevations, .rooms, .openings, .kitchens]
             case .shopping: [.furnishedPlans, .furniture, .kitchens, .workbook]
             case .model: [.usdz, .obj, .dxf]

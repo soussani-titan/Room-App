@@ -30,7 +30,9 @@ let package = Package(
         .testTarget(name: "SDExportTests", dependencies: ["SDExport", "SDDesign"]),
         .testTarget(name: "SDParametricTests", dependencies: ["SDParametric", "SDCatalog", "SDDesign"]),
         .testTarget(name: "SDCatalogTests", dependencies: ["SDCatalog", "SDParametric", "SDExport"]),
-        .testTarget(name: "SDDesignTests", dependencies: ["SDDesign", "SDSolve", "SDCatalog", "SDExport"]),
+        .testTarget(
+            name: "SDDesignTests",
+            dependencies: ["SDDesign", "SDSolve", "SDCatalog", "SDExport", "SDParametric"]),
         .testTarget(
             name: "SDPlan2DTests", dependencies: ["SDPlan2D", "SDDesign"], exclude: ["Snapshots"]),
         .testTarget(name: "SDScanTests", dependencies: ["SDScan"]),

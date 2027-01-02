@@ -377,7 +377,8 @@ public struct DocumentLayout {
                 y = Self.top
             }
             write(
-                run.isFree ? "Row \(index + 1), standing free" : "Row \(index + 1)", at: [Self.margin, y + 6],
+                run.isFree ? "Row \(index + 1), standing free" : "Row \(index + 1)",
+                at: [Self.margin, y + 6],
                 size: 10, isBold: true, on: &pages[pages.count - 1])
             let drawing = KitchenElevation.drawing(
                 run, kitchen.style, .init(scale: points / Self.weight, units: plan.units))

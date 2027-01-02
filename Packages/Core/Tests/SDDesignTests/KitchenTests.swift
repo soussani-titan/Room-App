@@ -1,6 +1,7 @@
 import Foundation
 import SDCore
 import SDExport
+import SDParametric
 import SDSolve
 import Testing
 
@@ -43,6 +44,12 @@ struct KitchenTests {
             project.items = KitchenBuilder.pieces(of: plan.kitchen, in: floor)
             let name = "\(home)\(variant)"
             try GLBWriter.data(ExportModel(project)).write(to: folder.appending(path: name + ".glb"))
+            let view = try #require(plan.kitchen.view(in: floor))
+            let picture = Portrait(
+                camera: .init(turn: view.isFromLeft ? -0.5 : 0.5, lift: 0.42), side: 700, hasShadow: false
+            ).draw(project.items, facing: view.angle).trimmed
+            try PNGWriter.write(width: picture.width, height: picture.height, pixels: picture.pixels)
+                .write(to: folder.appending(path: name + ".png"))
             let middle = PlanGeometry.labelPoint(in: floor.outline(of: room, .finished))
             let bounds = try #require(PlanGeometry.bounds(floor.walls.flatMap { [$0.start, $0.end] }))
             let center = (bounds.min + bounds.max) / 2
