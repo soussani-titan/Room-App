@@ -55,6 +55,28 @@ extension RoomStyle {
     }
 }
 
+extension Finish.Material {
+    public var title: LocalizedStringKey {
+        switch self {
+        case .wood: "Wood"
+        case .fabric: "Fabric"
+        case .leather: "Leather"
+        case .lacquer: "Lacquer"
+        case .metal: "Metal"
+        case .chrome: "Chrome"
+        case .glass: "Glass"
+        case .mirror: "Mirror"
+        case .ceramic: "Ceramic"
+        case .plastic: "Plastic"
+        case .stone: "Stone"
+        case .plaster: "Plaster"
+        case .plant: "Plant"
+        case .screen: "Screen"
+        case .glow: "Light"
+        }
+    }
+}
+
 extension CatalogItem.Style {
     public var title: LocalizedStringKey {
         switch self {

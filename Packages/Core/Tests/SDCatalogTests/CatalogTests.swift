@@ -1,3 +1,4 @@
+import Foundation
 import SDCore
 import Testing
 
@@ -8,6 +9,29 @@ struct CatalogTests {
         var filter = CatalogFilter()
         change(&filter)
         return filter.apply(to: Catalog.items)
+    }
+
+    @Test func everyProductHasItsSourceInTheDocumentation() throws {
+        let root = (0..<5).reduce(URL(fileURLWithPath: #filePath)) { url, _ in url.deletingLastPathComponent()
+        }
+        let page = try String(contentsOf: root.appendingPathComponent("docs/CATALOG.md"), encoding: .utf8)
+        #expect(page.contains("\(Catalog.items.count) pieces"))
+        for item in Catalog.items {
+            guard let source = item.product?.source else { continue }
+            #expect(page.contains("| \(item.name) |") && page.contains(source), "\(item.name)")
+        }
+    }
+
+    @Test func findsWhatSomethingIsMadeOf() {
+        for material in CatalogFilter.materials {
+            let found = find { $0.material = material }
+            #expect(found.count > 5 && found.count < Catalog.items.count / 2, "\(material)")
+        }
+        let leather = find {
+            $0.material = .leather
+            $0.category = .seating
+        }
+        #expect(leather.contains { $0.name == "Leather Armchair" })
     }
 
     @Test func hasEnoughForEveryRoom() {

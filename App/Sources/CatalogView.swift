@@ -286,6 +286,12 @@ private struct CatalogFilters: View {
                             Text($0.title).tag(CatalogItem.Style?.some($0))
                         }
                     }
+                    Picker("Material", selection: $filter.material) {
+                        Text("Any").tag(Finish.Material?.none)
+                        ForEach(CatalogFilter.materials, id: \.self) {
+                            Text($0.title).tag(Finish.Material?.some($0))
+                        }
+                    }
                     Picker("Maker", selection: $filter.maker) {
                         Text("Any").tag(String?.none)
                         ForEach(Catalog.makers, id: \.self) { Text($0).tag(String?.some($0)) }
@@ -309,6 +315,7 @@ private struct CatalogFilters: View {
                         filter.room = nil
                         filter.style = nil
                         filter.maker = nil
+                        filter.material = nil
                         filter.space = nil
                     }
                     .disabled(filter.count == 0)

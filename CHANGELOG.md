@@ -6,6 +6,7 @@ See behind your plaster.
 
 - **Photos of Walls** in the menu of AR: photograph pipes and cables before they are covered. Later the camera shows them in their place on the finished wall, floor or ceiling.
 - The same photos are in the menu of your project under **Photos of Walls**, by room, with a note and the place they were taken from. They are part of every backup and copy.
+- The catalog can show only what is made of wood, fabric, leather, metal, glass, ceramic or stone.
 - The library suggests a backup once a month, if something has changed since the last one. **Not Now** hides it for another month.
 
 ## 0.7.0
