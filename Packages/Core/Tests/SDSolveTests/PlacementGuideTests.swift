@@ -119,3 +119,20 @@ private func isRight(_ placement: HomePlacement?, _ frame: PlanFrame = truth) ->
     #expect(abs(plan.y - home.floors[0].elevation) < 0.02)
     #expect(DemoHome.studio.makeProject().building.floors[0].placement(onScanMap: scans) == nil)
 }
+
+/// The screen redraws for every difference, so a phone that is held still must not cause many.
+@Test func holdingStillLooksTheSame() {
+    var guide = PlacementGuide(floor, saved: nil)
+    for step in 0..<20 { guide.update(sight(Double(step) * 0.5, rooms: ["Living Room", "Hallway"])) }
+    #expect(guide.phase == .placed)
+    #expect(!guide.looksLike(PlacementGuide(floor, saved: nil)))
+    var (shown, changes) = (guide, 0)
+    for step in 20..<60 {
+        guide.update(sight(Double(step) * 0.5, rooms: ["Living Room", "Hallway"]))
+        if !guide.looksLike(shown) { (shown, changes) = (guide, changes + 1) }
+    }
+    // The walls seen here are off by a different amount every time.
+    #expect(changes < 12, "\(changes)")
+    guide.startPointing()
+    #expect(!guide.looksLike(shown))
+}

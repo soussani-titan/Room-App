@@ -54,6 +54,15 @@ public struct PlacementGuide: Sendable {
     /// Seconds spent looking so far.
     public private(set) var lookedFor = 0.0
 
+    /// True when someone who reads its state would notice no difference.
+    public func looksLike(_ other: PlacementGuide) -> Bool {
+        /// Half centimetres, as it is shown.
+        func steps(_ misfit: Double?) -> Int? { misfit.map { Int(($0 * 200).rounded()) } }
+        return phase == other.phase && marks == other.marks && steps(misfit) == steps(other.misfit)
+            && hasOtherSuggestions == other.hasOtherSuggestions
+            && (placement == nil) == (other.placement == nil)
+    }
+
     private let floor: Floor
     private let aligner: HomeAligner
     /// The position on the saved map.
