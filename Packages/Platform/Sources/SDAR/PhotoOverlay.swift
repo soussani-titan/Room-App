@@ -13,7 +13,7 @@ final class PhotoOverlay {
 
     /// Each takes about 9 MB. More than these hardly add anything in one room.
     private static let limit = 8
-    private static let side = 1536
+    private nonisolated static let side = 1536
 
     init() {
         // The real wall shows through a little, so that one sees whether the photo fits.
