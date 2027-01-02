@@ -15,7 +15,8 @@ extension Drawing {
     }
 
     /// Returns how far its text reaches below it, in points.
-    mutating func addChain(_ stops: [Double], row: Double, _ sizing: Sizing) -> Double {
+    mutating func addChain(_ stops: [Double], row: Double, turnsUp: Bool = false, _ sizing: Sizing) -> Double
+    {
         var (depth, lastTurned) = (0.0, -Double.infinity)
         addLine([stops[0], row], [stops[stops.count - 1], row], tick: [0, 4], .estimate, sizing)
         for stop in stops.dropFirst().dropLast() { tick(at: [stop, row], [0, 4], .estimate, sizing) }
@@ -26,7 +27,7 @@ extension Drawing {
             if FloorPlan.width(of: text, size: 11) + 6 <= space {
                 addLength(to - from, at: at, space: to - from, sizing)
             } else if (at.x - lastTurned) * sizing.scale >= 12 {
-                // Too narrow: turned, and below the line.
+                // Too narrow: turned, and on the outer side of the line.
                 lastTurned = at.x
                 depth = max(depth, FloorPlan.width(of: text, size: 10) + 6)
                 add(
@@ -34,7 +35,8 @@ extension Drawing {
                     .text(
                         .init(
                             text, at: at,
-                            offset: [0, FloorPlan.width(of: text, size: 10) / 2 + 6], size: 10,
+                            offset: [0, (FloorPlan.width(of: text, size: 10) / 2 + 6) * (turnsUp ? -1 : 1)],
+                            size: 10,
                             angle: -.pi / 2, ink: .estimate)))
             }
         }
