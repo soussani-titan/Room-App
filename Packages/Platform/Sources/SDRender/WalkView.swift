@@ -34,8 +34,10 @@ public struct WalkView: View {
                 content.camera = .virtual
                 content.add(walk.renderer.root)
                 let walk = walk
+                let kept = UserDefaults.standard.bool(forKey: "oldWay") ? walk : nil
                 // Not held by its own subscription, or the home would stay in memory for good.
                 walk.subscription = content.subscribe(to: SceneEvents.Update.self) { [weak walk] event in
+                    if UserDefaults.standard.bool(forKey: "oldWay") { _ = kept }
                     MainActor.assumeIsolated { walk?.step(event.deltaTime) }
                 }
             }

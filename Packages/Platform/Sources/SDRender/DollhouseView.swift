@@ -44,7 +44,7 @@ public struct DollhouseView: View {
         _editor = editor
         self.ruler = ruler
         self.findings = findings.filter { visibleFloor == nil || $0.floor == visibleFloor }
-        self.isCovered = isCovered
+        self.isCovered = isCovered && !UserDefaults.standard.bool(forKey: "oldWay")
         self.onEdit = onEdit
     }
 
