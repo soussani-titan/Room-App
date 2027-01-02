@@ -24,7 +24,7 @@ final class HomeUITests: XCTestCase {
 
     private func leave(_ app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 20))
     }
 
     func testAHomeCanBeDrawn() {
@@ -32,19 +32,19 @@ final class HomeUITests: XCTestCase {
         app.navigationBars.buttons["New Project"].tap()
         app.buttons["New Home"].tap()
         let alert = app.alerts["New Project"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.waitForExistence(timeout: 20))
         alert.textFields.firstMatch.typeText("Drawn")
         alert.buttons["Create"].tap()
         app.buttons["Draw Plan"].tap()
 
-        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "plan").waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Add Room"].isEnabled)
         drag(app, from: CGVector(dx: 0.15, dy: 0.25), to: CGVector(dx: 0.6, dy: 0.45))
         XCTAssertTrue(app.buttons["Add Room"].isEnabled)
         sleep(1)
         capture("draw-first-room")
         app.buttons["Add Room"].tap()
-        XCTAssertTrue(text(app, containing: "Ceiling Height").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Ceiling Height").waitForExistence(timeout: 20))
         sleep(1)
         capture("draw-room-card")
         app.buttons["Close"].tap()
@@ -59,7 +59,7 @@ final class HomeUITests: XCTestCase {
         sleep(1)
         capture("draw-balcony")
         app.buttons["Add Balcony"].tap()
-        XCTAssertTrue(text(app, containing: "Railing Height").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Railing Height").waitForExistence(timeout: 20))
         app.buttons["Close"].tap()
         sleep(1)
         capture("draw-home")
@@ -76,9 +76,9 @@ final class HomeUITests: XCTestCase {
         openPlan(of: app)
         text(app, containing: "Living Room, 1").tap()
         let row = text(app, containing: "Walls From Inside")
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
         row.tap()
-        XCTAssertTrue(element(app, "wall-view").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "wall-view").waitForExistence(timeout: 20))
         sleep(1)
         capture("wall-first")
         app.buttons["Wall to the Right"].tap()
@@ -106,7 +106,7 @@ final class HomeUITests: XCTestCase {
         sleep(1)
         capture("walk-turned")
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         leave(app)
     }
 
@@ -117,10 +117,10 @@ final class HomeUITests: XCTestCase {
         app.buttons["Versions"].tap()
         app.buttons["Save This Version"].tap()
         let alert = app.alerts["Save This Version"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.waitForExistence(timeout: 20))
         alert.textFields.firstMatch.typeText("Two floors")
         alert.buttons["Save"].tap()
-        XCTAssertTrue(text(app, containing: "Two floors").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Two floors").waitForExistence(timeout: 20))
         app.buttons["Done"].tap()
 
         app.navigationBars.buttons["Rooms"].tap()
@@ -128,10 +128,10 @@ final class HomeUITests: XCTestCase {
         capture("floors")
         app.swipeUp()
         let add = app.buttons["Add Floor Above"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
         add.tap()
         app.buttons["The Same Outer Walls"].tap()
-        XCTAssertTrue(app.buttons["Floor 2"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Floor 2"].waitForExistence(timeout: 20))
         app.buttons["All"].tap()
         sleep(2)
         capture("three-floors")

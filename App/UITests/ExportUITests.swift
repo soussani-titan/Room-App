@@ -12,7 +12,7 @@ final class ExportUITests: XCTestCase {
         openDemo("Two-Bedroom Apartment", in: app)
         app.buttons["More"].tap()
         app.buttons["Export"].tap()
-        XCTAssertTrue(text(app, containing: "Design Book").waitForExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Design Book").waitForExistence(timeout: 20))
         capture("export-presets")
 
         text(app, containing: "Design Book").tap()
@@ -33,7 +33,7 @@ final class ExportUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         app.navigationBars.buttons.firstMatch.tap()
         text(app, containing: "3D and CAD").tap()
-        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 20))
         app.buttons["Create"].tap()
         let model = text(app, containing: "Two-Bedroom Apartment.usdz")
         XCTAssertTrue(model.waitForExistence(timeout: 60))

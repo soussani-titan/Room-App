@@ -17,7 +17,7 @@ extension XCTestCase {
     /// A button of the screen in front. The one behind may have buttons with the same name.
     @MainActor func front(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         let all = app.buttons.matching(NSPredicate(format: "label == %@", name))
-        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 20))
         return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
     }
 

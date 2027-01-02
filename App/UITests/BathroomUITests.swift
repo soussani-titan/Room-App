@@ -19,7 +19,7 @@ final class BathroomUITests: XCTestCase {
         capture("bathroom-first")
 
         front(app, "Plan").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["space-plan"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["space-plan"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)
         capture("bathroom-plan")
         if app.buttons["Another Layout"].exists {

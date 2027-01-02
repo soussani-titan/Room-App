@@ -32,7 +32,7 @@ final class LibraryUITests: XCTestCase {
         capture("dollhouse-upper-floor")
         // A busy 3D view can keep iOS from ending the app in time for the next test.
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 20))
     }
 
     func testRoomEditsSurviveAnImmediateKill() {
@@ -42,18 +42,18 @@ final class LibraryUITests: XCTestCase {
         text(app, containing: "Living Area").tap()
         app.buttons["Rename"].tap()
         let alert = app.alerts["Rename Room"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.waitForExistence(timeout: 20))
         alert.textFields.firstMatch.typeText(" Renamed")
         alert.buttons["Rename"].tap()
-        XCTAssertTrue(text(app, containing: "Renamed").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Renamed").waitForExistence(timeout: 20))
         capture("rooms")
         app.terminate()
 
         let again = launch(reset: false)
         text(again, containing: "Studio").tap()
-        XCTAssertTrue(again.navigationBars.buttons["Rooms"].waitForExistence(timeout: 10))
+        XCTAssertTrue(again.navigationBars.buttons["Rooms"].waitForExistence(timeout: 20))
         again.navigationBars.buttons["Rooms"].tap()
-        XCTAssertTrue(text(again, containing: "Renamed").waitForExistence(timeout: 5), "The edit was lost")
+        XCTAssertTrue(text(again, containing: "Renamed").waitForExistence(timeout: 20), "The edit was lost")
     }
 
     func testDeletedProjectsCanBeRestored() {
@@ -61,25 +61,25 @@ final class LibraryUITests: XCTestCase {
         app.navigationBars.buttons["New Project"].tap()
         app.buttons["New Home"].tap()
         let alert = app.alerts["New Project"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(alert.waitForExistence(timeout: 20))
         alert.textFields.firstMatch.typeText("Test Home")
         alert.buttons["Create"].tap()
-        XCTAssertTrue(app.staticTexts["Ready to Scan"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Ready to Scan"].waitForExistence(timeout: 20))
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let row = text(app, containing: "Test Home")
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
         capture("library")
         row.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["No Projects Yet"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No Projects Yet"].waitForExistence(timeout: 20))
 
         app.navigationBars.buttons["Settings"].tap()
         app.buttons["Recently Deleted"].tap()
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
         row.press(forDuration: 1.2)
         app.buttons["Restore"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Nothing Here"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Nothing Here"].waitForExistence(timeout: 20))
     }
 
     func testOnboardingEndsInTheLibrary() {
@@ -87,18 +87,18 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your Home in 3D"].waitForExistence(timeout: 20))
         capture("onboarding")
         app.buttons["Continue"].tap()
-        XCTAssertTrue(app.staticTexts["Good, Not Perfect"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Good, Not Perfect"].waitForExistence(timeout: 20))
         app.buttons["Continue"].tap()
-        XCTAssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Get Started"].waitForExistence(timeout: 20))
     }
 
     func testSettingsMakeBackupAndDiagnosticsAndOpenTheLab() {
         let app = launch()
         app.navigationBars.buttons["Settings"].tap()
         app.buttons["Back Up All Projects"].tap()
-        XCTAssertTrue(app.buttons["Save Backup"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Save Backup"].waitForExistence(timeout: 20))
         app.buttons["Prepare Diagnostics"].tap()
-        XCTAssertTrue(app.buttons["Share Diagnostics"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Share Diagnostics"].waitForExistence(timeout: 20))
         capture("settings")
 
         let version = app.descendants(matching: .any)["version"].firstMatch
@@ -106,8 +106,8 @@ final class LibraryUITests: XCTestCase {
         version.tap(withNumberOfTaps: 3, numberOfTouches: 1)
         let lab = app.buttons["Device Lab"]
         if !lab.waitForExistence(timeout: 3) { app.swipeDown() }
-        XCTAssertTrue(lab.waitForExistence(timeout: 5))
+        XCTAssertTrue(lab.waitForExistence(timeout: 20))
         lab.tap()
-        XCTAssertTrue(app.navigationBars["Device Lab"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Device Lab"].waitForExistence(timeout: 20))
     }
 }

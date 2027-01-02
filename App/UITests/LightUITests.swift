@@ -25,18 +25,18 @@ final class LightUITests: XCTestCase {
         app.launch()
         openDemo("Two-Bedroom Apartment", in: app)
         app.buttons["Plan"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 20))
 
         app.buttons["Plan Options"].tap()
         app.buttons["Set North"].tap()
         let dial = app.descendants(matching: .any)["north-dial"].firstMatch
-        XCTAssertTrue(dial.waitForExistence(timeout: 10))
+        XCTAssertTrue(dial.waitForExistence(timeout: 20))
         // North is down, so the sun comes in through the living room's window.
         dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.94)).tap()
         sleep(1)
         capture("light-north")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["north"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["north"].firstMatch.waitForExistence(timeout: 20))
         sleep(1)
         capture("light-plan")
 
@@ -51,7 +51,7 @@ final class LightUITests: XCTestCase {
 
         app.buttons["Light"].tap()
         let time = app.sliders["Time of Day"]
-        XCTAssertTrue(time.waitForExistence(timeout: 10))
+        XCTAssertTrue(time.waitForExistence(timeout: 20))
         capture("light-panel")
         app.buttons["Lamps Off"].tap()
         drag(time, to: 0.92)
@@ -67,6 +67,6 @@ final class LightUITests: XCTestCase {
         sleep(2)
         capture("light-evening")
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
     }
 }

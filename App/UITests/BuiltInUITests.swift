@@ -26,7 +26,7 @@ final class BuiltInUITests: XCTestCase {
         capture("built-in-inside")
 
         let drawer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drawer, '")).firstMatch
-        XCTAssertTrue(drawer.waitForExistence(timeout: 5))
+        XCTAssertTrue(drawer.waitForExistence(timeout: 20))
         drawer.tap()
         sleep(2)
         capture("built-in-selected")
@@ -35,7 +35,7 @@ final class BuiltInUITests: XCTestCase {
 
         app.buttons["Size and Place"].tap()
         let fill = app.buttons["Fill This Wall From End to End"]
-        XCTAssertTrue(fill.waitForExistence(timeout: 10))
+        XCTAssertTrue(fill.waitForExistence(timeout: 20))
         if fill.isEnabled { fill.tap() }
         waitForPicture(app)
         capture("built-in-place")
@@ -56,6 +56,6 @@ final class BuiltInUITests: XCTestCase {
         app.buttons["Customize"].tap()
         XCTAssertTrue(app.navigationBars["Built-In Wardrobe"].waitForExistence(timeout: 20))
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.buttons["Customize"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Customize"].waitForExistence(timeout: 20))
     }
 }

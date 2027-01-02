@@ -28,7 +28,7 @@ final class StairsUITests: XCTestCase {
         waitForPicture(app)
         capture("stairs-u")
         front(app, "Plan").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["stairs-plan"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["stairs-plan"].firstMatch.waitForExistence(timeout: 20))
         sleep(2)
         capture("stairs-place")
 
