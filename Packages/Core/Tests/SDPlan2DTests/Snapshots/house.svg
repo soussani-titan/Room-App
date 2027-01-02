@@ -39,6 +39,8 @@
 <line x1="119.00" y1="38.00" x2="299.00" y2="38.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="119.00" y1="29.00" x2="299.00" y2="29.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="119.00" y1="20.00" x2="299.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="179.00" y1="33.50" x2="179.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="239.00" y1="33.50" x2="239.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="385.40,137.00 385.40,221.00 392.60,221.00 392.60,137.00" fill="#ffffff"/>
 <line x1="385.40" y1="137.00" x2="392.60" y2="137.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="385.40" y1="221.00" x2="392.60" y2="221.00" stroke="#2b2f33" stroke-width="1.00"/>
@@ -55,12 +57,14 @@
 <line x1="38.00" y1="233.00" x2="38.00" y2="125.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="29.00" y1="233.00" x2="29.00" y2="125.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="20.00" y1="233.00" x2="20.00" y2="125.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="33.50" y1="179.00" x2="24.50" y2="179.00" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="461.00,38.00 557.00,38.00 557.00,20.00 461.00,20.00" fill="#ffffff"/>
 <line x1="461.00" y1="38.00" x2="461.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="557.00" y1="38.00" x2="557.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="461.00" y1="38.00" x2="557.00" y2="38.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="461.00" y1="29.00" x2="557.00" y2="29.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="461.00" y1="20.00" x2="557.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="509.00" y1="33.50" x2="509.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="593.00,325.40 545.00,325.40 545.00,332.60 593.00,332.60" fill="#ffffff"/>
 <line x1="593.00" y1="325.40" x2="593.00" y2="332.60" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="545.00" y1="325.40" x2="545.00" y2="332.60" stroke="#2b2f33" stroke-width="1.00"/>

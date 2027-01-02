@@ -114,7 +114,7 @@ package final class HomeRenderer {
             guard let mesh = try? Self.resource(part.mesh, name: part.id) else { continue }
             let entity = ModelEntity(mesh: mesh, materials: [material(for: part)])
             // Whoever walks through finds every door open.
-            entity.isEnabled = style == .fromOutside || part.role != .door
+            if style != .fromOutside, case .leaf = part.role { entity.isEnabled = false }
             home.addChild(entity)
             shown[part.id] = (part, entity)
         }

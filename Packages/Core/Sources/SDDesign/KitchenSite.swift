@@ -77,6 +77,7 @@ struct KitchenSite {
                 let range = hole.range.lowerBound - frame...hole.range.upperBound + frame
                 if isOwn {
                     blocked.append(range)
+                    if let slide = slide(of: hole, in: face) { blocked.append(slide) }
                 } else if let shadow = shadow(of: face, range, hole, line) {
                     blocked.append(shadow)
                 }
@@ -99,13 +100,21 @@ struct KitchenSite {
         of face: Surroundings.Face, _ range: ClosedRange<Double>, _ hole: Surroundings.Hole, _ line: Line
     ) -> ClosedRange<Double>? {
         var depth = 0.6
-        if hole.opening.kind == .door, let wall = floor.wall(hole.wall) {
-            let swing = hole.opening.swing ?? FloorPlan.guessedSwing(of: hole.opening, in: wall, floor)
-            let side = room.boundary.first { $0.wall == wall.id }?.side
-            if swing.opensTo == side { depth = max(depth, hole.opening.width) }
-        }
+        if opensHere(hole) { depth = max(depth, hole.opening.swingDepth) }
         let (a, b) = (face.point(at: range.lowerBound), face.point(at: range.upperBound))
         return clip([a, b, b + face.normal * depth, a + face.normal * depth], to: line)
+    }
+
+    private func opensHere(_ hole: Surroundings.Hole) -> Bool {
+        guard hole.opening.kind == .door, let wall = floor.wall(hole.wall) else { return false }
+        return room.boundary.contains(
+            .init(wall: wall.id, side: floor.swing(of: hole.opening, in: wall).opensTo))
+    }
+
+    /// Where along its own wall a sliding door goes when it is open.
+    private func slide(of hole: Surroundings.Hole, in face: Surroundings.Face) -> ClosedRange<Double>? {
+        guard hole.opening.slides, opensHere(hole), let wall = floor.wall(hole.wall) else { return nil }
+        return face.slide(of: hole, in: wall, floor.swing(of: hole.opening, in: wall))
     }
 
     /// Where along the line a shape reaches into the space for cabinets.

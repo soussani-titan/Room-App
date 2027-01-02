@@ -1,6 +1,13 @@
-# Device checklist: 0.5.4
+# Device checklist: 0.5.5
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.5: doors and windows (5 minutes)
+
+1. Plan > tap a door > **Style**. Choose a leaf, **Sliding** and a color. Does the picture follow without delay?
+2. Turn on **Use for All Inside Doors** and tap **Done**. Look at the 3D view and walk through: do the doors look right, and is the front door unchanged?
+3. Tap a window > **Curtains and Blinds** > **Venetian Blind**. Does it fit the window in 3D?
+4. Compare one real door and window with their picture. What is missing to make them look like yours?
 
 ## New in 0.5.4: designs (5 minutes)
 

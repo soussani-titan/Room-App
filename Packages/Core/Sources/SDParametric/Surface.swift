@@ -34,7 +34,7 @@ extension ScenePart.Role {
         switch self {
         case .exteriorWall: Finish(.plaster, 0xe6e6e6)
         case .interiorWall: Finish(.plaster, 0xf2f2f2)
-        case .door: Finish(.wood, 0x9e7552)
+        case .leaf(let finish), .fitting(let finish): finish
         case .glass: Finish(.glass, 0x99c7d9)
         case .ceiling: Finish(.plaster, 0xf7f7f7)
         case .floor(let type):

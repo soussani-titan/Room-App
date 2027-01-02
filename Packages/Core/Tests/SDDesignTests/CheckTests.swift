@@ -105,6 +105,55 @@ private struct Scene {
     #expect(scene.all(.door).isEmpty)
 }
 
+@Test func slidingDoorsNeedFreeWall() throws {
+    var scene = try Scene()
+    let wall = try #require(
+        scene.floor.walls.firstIndex { abs($0.start.y) < 0.01 && abs($0.end.y) < 0.01 })
+    func slide(at center: Double, toStart: Bool? = nil) {
+        scene.floor.walls[wall].openings = []
+        scene.door(at: center, onWall: wall)
+        var style = scene.floor.walls[wall].openings[0].standardStyle
+        style.motion = .sliding
+        scene.floor.walls[wall].openings[0].style = style
+        if let toStart {
+            scene.floor.walls[wall].openings[0].swing = .init(hingeAtStart: toStart, opensTo: .positive)
+        }
+    }
+    slide(at: 1)
+    try scene.put("nightstand", scene.floor.walls[wall].start.x < 1 ? 1 : 4, 0.8)
+    #expect(scene.all(.door).isEmpty, "It needs no space in front, and picks the free side")
+    slide(at: 1, toStart: true)
+    #expect(try #require(scene.all(.door).first).detail(.metric).contains("corner"))
+    slide(at: 2.5)
+    let isFromLeft = scene.floor.walls[wall].start.x < 1
+    let swing = scene.floor.swing(
+        of: scene.floor.walls[wall].openings[0], in: scene.floor.walls[wall])
+    scene.items = []
+    let depth = try #require(Catalog.item("bookcase")).size.z
+    try scene.put("bookcase", isFromLeft == swing.hingeAtStart ? 1.5 : 3.5, 0.05 + depth / 2)
+    #expect(try #require(scene.all(.door).first).detail(.metric).contains("Bookcase"))
+    scene.items[0].position.x = 5 - scene.items[0].position.x
+    #expect(scene.all(.door).isEmpty)
+    scene.items = []
+    scene.door(at: swing.hingeAtStart ? 1.5 : 3.5, onWall: wall, .passage)
+    #expect(try #require(scene.all(.door).first).detail(.metric).contains("another door"))
+}
+
+@Test func doubleDoorsNeedHalfTheSpace() throws {
+    var scene = try Scene()
+    let wall = try #require(
+        scene.floor.walls.firstIndex { abs($0.start.y) < 0.01 && abs($0.end.y) < 0.01 })
+    scene.door(at: 2.5, onWall: wall)
+    try scene.put("nightstand", 2.9, 0.9)
+    try scene.put("nightstand", 2.1, 0.9)
+    #expect(!scene.all(.door).isEmpty)
+    scene.floor.walls[wall].openings[0].style = scene.floor.walls[wall].openings[0].standardStyle
+    scene.floor.walls[wall].openings[0].style?.motion = .double
+    #expect(scene.all(.door).isEmpty)
+    for index in scene.items.indices { scene.items[index].position.y = 0.4 }
+    #expect(scene.all(.door).count == 1)
+}
+
 @Test func narrowGapsAreMeasured() throws {
     // The only way from the door to the sofa leads between two bookcases.
     var scene = try Scene()

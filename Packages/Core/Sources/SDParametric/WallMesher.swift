@@ -152,21 +152,4 @@ enum WallMesher {
         if bottom < height { gaps.append(bottom...height) }
         return gaps
     }
-
-    /// A thin panel in the middle of an opening: a door leaf or a pane of glass.
-    static func panel(_ opening: Opening, in wall: Wall, thickness: Double, elevation: Double) -> MeshData {
-        var leaf = wall
-        let middle = wall.start + wall.normal(.positive) * wall.shift
-        leaf.start = middle + wall.direction * (opening.center - opening.width / 2)
-        leaf.end = middle + wall.direction * (opening.center + opening.width / 2)
-        leaf.shift = 0
-        leaf.thickness = thickness
-        leaf.height = opening.height
-        leaf.openings = []
-        let offset = leaf.normal(.positive) * thickness / 2
-        let footprint = WallFootprint(
-            start: .init(positive: leaf.start + offset, negative: leaf.start - offset, node: leaf.start),
-            end: .init(positive: leaf.end + offset, negative: leaf.end - offset, node: leaf.end))
-        return mesh(leaf, footprint: footprint, elevation: elevation + opening.sill)
-    }
 }

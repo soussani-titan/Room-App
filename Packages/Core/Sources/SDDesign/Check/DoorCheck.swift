@@ -9,12 +9,65 @@ struct DoorCheck {
 
     var findings: [Finding] {
         survey.floor.walls.flatMap { wall in
-            wall.openings.filter { $0.kind == .door }.compactMap { swing(of: $0, in: wall) }
+            wall.openings.filter { $0.kind == .door }.compactMap { door in
+                switch door.shownStyle.motion {
+                case .hinged: swing(of: door, in: wall)
+                case .double: double(door, in: wall)
+                case .sliding: slide(of: door, in: wall)
+                }
+            }
         } + windows
     }
 
+    /// The leaf that stops first.
+    private func double(_ door: Opening, in wall: Wall) -> Finding? {
+        let opensTo = survey.floor.swing(of: door, in: wall).opensTo
+        return [true, false].compactMap { isAtStart -> Finding? in
+            var leaf = door
+            leaf.width /= 2
+            leaf.center += isAtStart ? -leaf.width / 2 : leaf.width / 2
+            leaf.swing = .init(hingeAtStart: isAtStart, opensTo: opensTo)
+            return swing(of: leaf, in: wall)
+        }.min { ($0.value ?? 0) < ($1.value ?? 0) }
+    }
+
+    /// A sliding door needs the wall next to it, as wide as itself.
+    private func slide(of door: Opening, in wall: Wall) -> Finding? {
+        let swing = survey.floor.swing(of: door, in: wall)
+        let edge = Room.Edge(wall: wall.id, side: swing.opensTo)
+        guard let room = survey.floor.rooms.first(where: { $0.boundary.contains(edge) }),
+            let face = survey.around.faces.first(where: { face in
+                face.room == room.id && face.holes.contains { $0.opening.id == door.id }
+            }), let own = face.holes.first(where: { $0.opening.id == door.id })
+        else { return nil }
+        let way = face.slide(of: own, in: wall, swing)
+        let (low, high) = (way.lowerBound, way.upperBound)
+        let (a, b) = (face.point(at: low), face.point(at: high))
+        let leaf = [a, b, b + face.normal * 0.06, a + face.normal * 0.06]
+        func finding(_ items: [PlacedItem], _ reason: String) -> Finding {
+            Finding(
+                .door, .problem, in: room, on: survey.floor, items, name(of: wall),
+                .plain("It can't slide open all the way, because \(reason)."), marks: [leaf])
+        }
+        if low < face.range.lowerBound - 0.05 || high > face.range.upperBound + 0.05 {
+            return finding([], "it reaches the corner of the room")
+        }
+        let isOverHole = face.holes.contains { hole in
+            hole.opening.id != door.id && hole.opening.kind != .window
+                && min(hole.range.upperBound, high) - max(hole.range.lowerBound, low) > 0.05
+        }
+        if isOverHole { return finding([], "there is another door") }
+        let hit = survey.bodies.first { body in
+            body.solids.contains { solid in
+                solid.blocksWay && solid.heights.lowerBound < door.height
+                    && Solid.overlap(leaf, solid.polygon) > DesignChecker.tolerance
+            }
+        }
+        return hit.map { finding([$0.item], "\($0.item.name) is in the way") }
+    }
+
     private func swing(of door: Opening, in wall: Wall) -> Finding? {
-        let swing = door.swing ?? FloorPlan.guessedSwing(of: door, in: wall, survey.floor)
+        let swing = survey.floor.swing(of: door, in: wall)
         let face = wall.faceShift(swing.opensTo, finished: true)
         let from = wall.start + wall.direction * door.range.lowerBound + face
         let to = wall.start + wall.direction * door.range.upperBound + face

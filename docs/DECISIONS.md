@@ -66,3 +66,5 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 60 | Designs differ in furniture, kitchens and coverings, never in walls | One home, one set of measurements. Plans with moved walls need a second project for now | Accepted |
 | 61 | Showing another design is no undo step. Undo goes back to the design it changes | You switch often while comparing. Undoing your way through that would be tedious, and a change you can't see would be worse | Accepted |
 | 62 | Designs are compared as two plans, not two 3D views. In 3D you switch in place | Same reason as 50, and a change in place is easier to see than two small pictures | Accepted |
+| 63 | The style of a door or window belongs to the home, not to a design | Like walls, they are there before the furniture. Trying two kinds of doors needs a copy of the project | Accepted |
+| 64 | An opening stores a style only when it differs from the usual one | Old projects need no migration, and the usual number of window parts follows the width | Accepted |

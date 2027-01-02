@@ -79,6 +79,7 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.5.2 M4c** | Paint, wallpaper, tiles, floors and ceilings in real sizes, with amounts to buy | A tile measures the same in AR as in real life |
 | **v0.5.3 M4d** | Space check: collisions, blocked doors, narrow ways, space in front of things; in the plan, in 3D and as a report | The demo homes show only places that really are narrow |
 | **v0.5.4 M4e** | Design variants: copy, compare, switch in AR and in the walkthrough | A corrected wall carries the furniture of every design along |
+| **v0.5.5 M4f** | Styles of doors, windows and passages; curtains and blinds in the window's size | A sliding door needs no space to swing, but free wall beside it |
 | **v0.5.x M4** | Bath, stairs; lighting; AR fit check | Each builder in a UI test |
 | **v0.6.x M5** | Construction points, quantities, auto-furnish, renders, video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |

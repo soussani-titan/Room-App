@@ -87,6 +87,8 @@
 <line x1="95.00" y1="38.00" x2="239.00" y2="38.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="95.00" y1="29.00" x2="239.00" y2="29.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="95.00" y1="20.00" x2="239.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="143.00" y1="33.50" x2="143.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="191.00" y1="33.50" x2="191.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="301.40,221.00 301.40,281.00 308.60,281.00 308.60,221.00" fill="#ffffff"/>
 <line x1="301.40" y1="221.00" x2="308.60" y2="221.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="301.40" y1="281.00" x2="308.60" y2="281.00" stroke="#2b2f33" stroke-width="1.00"/>
@@ -98,6 +100,7 @@
 <line x1="353.00" y1="38.00" x2="437.00" y2="38.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="353.00" y1="29.00" x2="437.00" y2="29.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="353.00" y1="20.00" x2="437.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="395.00" y1="33.50" x2="395.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="422.00,205.40 368.00,205.40 368.00,212.60 422.00,212.60" fill="#ffffff"/>
 <line x1="422.00" y1="205.40" x2="422.00" y2="212.60" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="368.00" y1="205.40" x2="368.00" y2="212.60" stroke="#2b2f33" stroke-width="1.00"/>
@@ -109,6 +112,7 @@
 <line x1="539.00" y1="38.00" x2="635.00" y2="38.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="539.00" y1="29.00" x2="635.00" y2="29.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="539.00" y1="20.00" x2="635.00" y2="20.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="587.00" y1="33.50" x2="587.00" y2="24.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="488.60,275.00 488.60,227.00 481.40,227.00 481.40,275.00" fill="#ffffff"/>
 <line x1="488.60" y1="275.00" x2="481.40" y2="275.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="488.60" y1="227.00" x2="481.40" y2="227.00" stroke="#2b2f33" stroke-width="1.00"/>
@@ -130,6 +134,7 @@
 <line x1="635.00" y1="476.00" x2="539.00" y2="476.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="635.00" y1="485.00" x2="539.00" y2="485.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="635.00" y1="494.00" x2="539.00" y2="494.00" stroke="#2b2f33" stroke-width="1.00"/>
+<line x1="587.00" y1="480.50" x2="587.00" y2="489.50" stroke="#2b2f33" stroke-width="1.00"/>
 <polygon points="471.50,476.00 414.50,476.00 414.50,494.00 471.50,494.00" fill="#ffffff"/>
 <line x1="471.50" y1="476.00" x2="471.50" y2="494.00" stroke="#2b2f33" stroke-width="1.00"/>
 <line x1="414.50" y1="476.00" x2="414.50" y2="494.00" stroke="#2b2f33" stroke-width="1.00"/>

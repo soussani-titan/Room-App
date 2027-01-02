@@ -152,8 +152,8 @@ public enum Schedules {
         var table = Table(
             title: "Doors and Windows", sectionKind: "Floor",
             columns: [
-                .init("Type"), .init("Between", width: 2.6), .init("Width", .length),
-                .init("Height", .length), .init("Above floor", .length),
+                .init("Type"), .init("Between", width: 2.2), .init("Look", width: 1.8),
+                .init("Width", .length), .init("Height", .length), .init("Above floor", .length),
             ], sections: [])
         for floor in building.floors {
             let rows = floor.walls.flatMap { wall -> [(order: String, row: [Table.Cell])] in
@@ -171,7 +171,8 @@ public enum Schedules {
                     return (
                         "\(kind) \(place)",
                         [
-                            .text(kind), .text(place), .length(opening.width), .length(opening.height),
+                            .text(kind), .text(place), .text(look(of: opening)), .length(opening.width),
+                            .length(opening.height),
                             opening.kind == .window ? .length(opening.sill) : .none,
                         ]
                     )
@@ -182,6 +183,34 @@ public enum Schedules {
                 .init(title: floor.name, rows: rows.sorted { $0.order < $1.order }.map(\.row)))
         }
         return table
+    }
+
+    /// What a carpenter has to know besides the size.
+    static func look(of opening: Opening) -> String {
+        let style = opening.shownStyle
+        switch opening.kind {
+        case .passage: return style.casing == nil ? "Open" : "Framed"
+        case .window:
+            let parts = style.sashes == 1 ? "1 part" : "\(style.sashes) parts"
+            return style.bars == .none ? parts : "\(parts), glazing bars"
+        case .door:
+            let motion =
+                switch style.motion {
+                case .hinged: "Hinged"
+                case .double: "Double"
+                case .sliding: "Sliding"
+                }
+            let leaf =
+                switch style.leaf {
+                case .flat: "flat"
+                case .grooved: "grooved"
+                case .panels: "panels"
+                case .glassAbove: "half glass"
+                case .glass: "glass"
+                case .grid: "glass with bars"
+                }
+            return "\(motion), \(leaf)"
+        }
     }
 
     /// What to order for each kitchen, from the cabinets to the last filler.

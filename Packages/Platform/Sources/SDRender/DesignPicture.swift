@@ -46,3 +46,41 @@ public struct DesignPicture: View {
         .accessibilityIdentifier(image == nil ? "design-picture-empty" : "design-picture")
     }
 }
+
+/// A door, a window or a passage in a piece of wall, drawn again whenever it changes.
+public struct OpeningPicture: View {
+    private struct Subject: Equatable {
+        let opening: Opening
+        let hingeOnLeft: Bool
+    }
+
+    private let subject: Subject
+    private let side: Int
+    @State private var image: CGImage?
+
+    /// - Parameters:
+    ///   - hingeOnLeft: of a door, seen from the side it opens to.
+    ///   - side: in pixels.
+    public init(_ opening: Opening, hingeOnLeft: Bool = true, side: Int = 600) {
+        subject = Subject(opening: opening, hingeOnLeft: hingeOnLeft)
+        self.side = side
+    }
+
+    public var body: some View {
+        ZStack {
+            Color.clear
+            if let image { Image(decorative: image, scale: 1).resizable().scaledToFit() }
+        }
+        .task(id: subject) {
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled else { return }
+            let (subject, side) = (subject, side)
+            let drawn = await Task.detached(priority: .userInitiated) {
+                Portrait(side: side, hasShadow: false)
+                    .draw(subject.opening, hingeOnLeft: subject.hingeOnLeft).trimmed.image
+            }.value
+            if !Task.isCancelled { image = drawn }
+        }
+        .accessibilityHidden(true)
+    }
+}

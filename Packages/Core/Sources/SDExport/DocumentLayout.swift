@@ -346,8 +346,8 @@ public struct DocumentLayout {
             for opening in plain.walls[wall].openings.indices {
                 let door = plain.walls[wall].openings[opening]
                 guard door.kind == .door, door.swing == nil else { continue }
-                plain.walls[wall].openings[opening].swing = FloorPlan.guessedSwing(
-                    of: door, in: plain.walls[wall], floor)
+                plain.walls[wall].openings[opening].swing = floor.swing(
+                    of: door, in: plain.walls[wall])
             }
         }
         var options = FloorPlan.Options(scale: 1, units: plan.units, showsDimensions: false)

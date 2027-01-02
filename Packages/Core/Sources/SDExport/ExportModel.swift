@@ -107,7 +107,8 @@ public struct ExportModel: Sendable {
             switch part.role {
             case .exteriorWall: kind = ("Outside Wall", "Walls")
             case .interiorWall: kind = ("Inside Wall", "Walls")
-            case .door: kind = ("Door", "Doors and Windows")
+            case .leaf: kind = ("Door", "Doors and Windows")
+            case .fitting: kind = ("Doorway", "Doors and Windows")
             case .glass: kind = ("Window", "Doors and Windows")
             case .floor: kind = ("\(room ?? "Room") Floor", "Floors")
             case .ceiling:

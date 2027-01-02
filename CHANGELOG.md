@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.5
+
+Doors and windows as they really look.
+
+- Tap a door or a window on the plan, then **Style**: flat, grooved, paneled or glass doors, on hinges, with two leaves or sliding. Windows with one to six parts, glazing bars and a sill board. Any color for the door, the frame and the handles.
+- Use a style for all inside doors or all windows at once. The front door stays as it is.
+- Passages can have a frame.
+- **Curtains and Blinds** on the card of a window hangs them there in the right size.
+- Plans, wall views, lists and exports show the style too.
+- **Space Check** knows that sliding doors need free wall next to them and that double doors need only half the space. The kitchen planner keeps that wall free.
+
 ## 0.5.4
 
 Try it both ways.

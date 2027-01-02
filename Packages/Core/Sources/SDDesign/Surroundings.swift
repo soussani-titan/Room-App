@@ -23,6 +23,13 @@ public struct Surroundings: Sendable {
         public func place(of point: PlanPoint) -> Double { direction.dot(point - start) }
         public func point(at place: Double) -> PlanPoint { start + direction * place }
 
+        /// Where along this side a sliding door goes when it is open.
+        func slide(of door: Hole, in wall: Wall, _ swing: Opening.Swing) -> ClosedRange<Double> {
+            let isTowardsStart = (direction.dot(wall.direction) > 0) == swing.hingeAtStart
+            let way = isTowardsStart ? -door.opening.width : door.opening.width
+            return door.range.lowerBound + way...door.range.upperBound + way
+        }
+
         /// The angle of an item with its back against this wall.
         public var angle: Double { atan2(-normal.x, normal.y) }
     }

@@ -139,6 +139,13 @@ A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with 
 - `Project.surfacesFollowing` moves coverings to the new edges when a room's outline changes.
 - `Schedules.finishes` adds up areas without openings.
 
+### Doors and windows
+
+- `Opening.Style` (SDCore) says what a door, window or passage looks like. It is optional: `shownStyle` falls back to the usual one, which depends on the kind and the width. `Floor.swing(of:in:)` is the single place that decides which way a door opens or slides.
+- `OpeningMesher` (SDParametric) builds them in 3D, `OpeningSymbol` (SDPlan2D) draws them from above and from the front. Leaves are parts of their own, so the walkthrough can hide them.
+- `DoorCheck` turns hinged leaves, both halves of double ones, and slides sliding ones along their wall. `KitchenSite` keeps the same wall free.
+- `ItemSpots.dressing(_:for:)` gives a curtain or blind the size of its window.
+
 ### Designs
 
 A `Project` has one `Building` and several `Design`s; one of them is shown. `Project.items`, `kitchens` and `surfaces` are those of the design being shown.

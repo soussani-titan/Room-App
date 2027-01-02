@@ -17,6 +17,8 @@ struct PlanCard: View {
     let onSurfaces: (Room.ID) -> Void
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
+    /// The door or window whose look is being changed.
+    @State private var styling: Opening?
     @State private var isRenaming = false
     @State private var name = ""
 
@@ -36,6 +38,7 @@ struct PlanCard: View {
         .background(.regularMaterial, in: .rect(cornerRadius: 26))
         .padding(.horizontal, 12)
         .sheet(item: $request) { LengthSheet(request: $0) }
+        .sheet(item: $styling) { OpeningScreen(session: session, floor: floor, opening: $0) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("card")
     }
@@ -237,8 +240,11 @@ struct PlanCard: View {
         }
     }
 
-    // MARK: Opening
+}
 
+// MARK: Opening
+
+extension PlanCard {
     @ViewBuilder private func openingCard(_ opening: Opening, in wall: Wall) -> some View {
         header(Text(opening.kind.title), symbol: opening.kind.symbol) {
             Picker(
@@ -285,19 +291,24 @@ struct PlanCard: View {
                 }
             }
         }
+        row("Style", styleName(opening)) { styling = opening }
+        if opening.kind == .window { WindowDressing(session: session, floor: floor, window: opening.id) }
         if opening.kind == .door {
-            let swing = opening.swing ?? FloorPlan.guessedSwing(of: opening, in: wall, floor)
+            let style = opening.shownStyle
+            let swing = floor.swing(of: opening, in: wall)
             HStack {
-                Button("Hinges on Other Side") {
-                    update(opening) {
-                        $0.swing = .init(hingeAtStart: !swing.hingeAtStart, opensTo: swing.opensTo)
+                if style.motion != .double {
+                    Button(style.motion == .sliding ? "Slide Other Way" : "Hinges on Other Side") {
+                        update(opening) {
+                            $0.swing = .init(hingeAtStart: !swing.hingeAtStart, opensTo: swing.opensTo)
+                        }
                     }
                 }
-                Button("Open Other Way") {
+                Button(style.motion == .sliding ? "Hang on Other Side" : "Open Other Way") {
                     update(opening) {
                         $0.swing = .init(
                             hingeAtStart: swing.hingeAtStart,
-                            opensTo: swing.opensTo == .positive ? .negative : .positive)
+                            opensTo: swing.opensTo.opposite)
                     }
                 }
             }
@@ -307,6 +318,15 @@ struct PlanCard: View {
             .padding(.top, 8)
         }
         hint("Drag it along the wall to move it.")
+    }
+
+    private func styleName(_ opening: Opening) -> String {
+        let style = opening.shownStyle
+        return switch opening.kind {
+        case .door: String(localized: style.leaf.title)
+        case .window: String(localized: "\(style.sashes) parts")
+        case .passage: style.casing == nil ? String(localized: "Open") : String(localized: "Framed")
+        }
     }
 
     private func sizeRow(
@@ -324,8 +344,11 @@ struct PlanCard: View {
         }
     }
 
-    // MARK: Parts
+}
 
+// MARK: Parts
+
+extension PlanCard {
     private func header(
         _ title: Text, symbol: String, @ViewBuilder actions: () -> some View
     ) -> some View {

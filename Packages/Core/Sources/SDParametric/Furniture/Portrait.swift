@@ -78,6 +78,26 @@ public struct Portrait: Sendable {
         var isClear: Bool { finish?.material == .glass }
     }
 
+    /// A door, a window or a passage in a piece of wall, from the side it opens to.
+    public func draw(_ opening: Opening, hingeOnLeft: Bool = true) -> Picture {
+        var pieces = OpeningMesher.sample(opening, hingeOnLeft: hingeOnLeft).map {
+            Piece(mesh: $0.mesh, finish: $0.finish)
+        }
+        let (half, rim) = (opening.width / 2, 0.22)
+        // The sill decides how much wall is below.
+        let low = opening.kind == .window ? -0.25 : 0
+        var wall = Shaper()
+        let wallDepth = -0.06...0.06
+        wall.box(.body, -half - rim ... -half, low...opening.height + rim, wallDepth, round: 0)
+        wall.box(.body, half...half + rim, low...opening.height + rim, wallDepth, round: 0)
+        wall.box(.body, -half...half, opening.height...opening.height + rim, wallDepth, round: 0)
+        if low < 0 { wall.box(.body, -half...half, low...0, wallDepth, round: 0) }
+        pieces += wall.meshes.map { Piece(mesh: $0.mesh, finish: Finish(.plaster, 0xDAD8D2)) }
+        return draw(
+            pieces.map { Piece(mesh: $0.mesh.turned(by: 0, movedBy: [0, -low, 0]), finish: $0.finish) },
+            size: [opening.width + 2 * rim, opening.height + rim - low, 0.2])
+    }
+
     /// Draws several items together, such as a kitchen.
     /// - Parameter angle: the plan angle of an item that should face the camera's side.
     public func draw(_ items: [PlacedItem], facing angle: Double) -> Picture {

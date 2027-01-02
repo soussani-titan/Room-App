@@ -156,29 +156,71 @@ public struct ItemSpots: Sendable {
     private func atWindow(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
         for face in around.faces(of: room.id) {
             for hole in face.holes where hole.opening.kind == .window {
-                var item = item
-                let opening = hole.opening
-                switch item.shape {
-                case .curtain:
-                    let top = min(opening.sill + opening.height + 0.15, room.finishedHeight)
-                    item.size = clamped(item, [opening.width + 0.4, top, item.size.z])
-                    item.elevation = max(top - item.size.y, 0)
-                case .blind:
-                    item.size = clamped(item, [opening.width + 0.05, opening.height + 0.1, item.size.z])
-                    item.elevation = opening.sill + opening.height + 0.05 - item.size.y
-                default:
-                    guard opening.sill > item.elevation + 0.2 else { continue }
-                    item.size = clamped(
-                        item,
-                        [item.size.x, min(item.size.y, opening.sill - item.elevation - 0.08), item.size.z])
+                guard let item = fitted(item, to: hole, in: face, room), !isTaken(item) else { continue }
+                return item
+            }
+        }
+        return nil
+    }
+
+    private func isTaken(_ item: PlacedItem) -> Bool {
+        around.items.contains {
+            $0.catalogItem?.isForWindows == true && $0.overlaps(item) && $0.heights.overlaps(item.heights)
+        }
+    }
+
+    /// Nil when it doesn't fit under the window.
+    private func fitted(
+        _ item: PlacedItem, to hole: Surroundings.Hole, in face: Surroundings.Face, _ room: Room
+    ) -> PlacedItem? {
+        var item = item
+        let opening = hole.opening
+        switch item.shape {
+        case .curtain:
+            let top = min(opening.sill + opening.height + 0.15, room.finishedHeight)
+            item.size = clamped(item, [opening.width + 0.4, top, item.size.z])
+            item.elevation = max(top - item.size.y, 0)
+        case .blind:
+            item.size = clamped(item, [opening.width + 0.05, opening.height + 0.1, item.size.z])
+            item.elevation = opening.sill + opening.height + 0.05 - item.size.y
+        default:
+            guard opening.sill > item.elevation + 0.2 else { return nil }
+            item.size = clamped(
+                item, [item.size.x, min(item.size.y, opening.sill - item.elevation - 0.08), item.size.z])
+        }
+        item.angle = face.angle
+        item.position = face.point(at: hole.center) + face.normal * (item.size.z / 2)
+        return item
+    }
+
+    // MARK: Curtains and blinds
+
+    /// A curtain or a blind in the right size for a window. Nil when no room is at the window.
+    public func dressing(_ item: CatalogItem, for window: Opening.ID) -> PlacedItem? {
+        guard let (face, hole, room) = place(of: window) else { return nil }
+        let new = item.placed(on: around.floor.id, at: face.point(at: hole.center))
+        return fitted(new, to: hole, in: face, room).map(around.settled)
+    }
+
+    /// The curtains and blinds that hang at a window.
+    public func dressings(at window: Opening.ID) -> [PlacedItem] {
+        guard let (face, hole, _) = place(of: window) else { return [] }
+        return around.items.filter { item in
+            guard item.catalogItem?.hangsAtWindows == true, item.front.dot(face.normal) > 0.99 else {
+                return false
+            }
+            let depth = face.normal.dot(item.position - face.point(at: hole.center))
+            return depth > -0.05 && depth < 0.3
+                && abs(face.place(of: item.position) - hole.center) < (hole.opening.width + item.size.x) / 2
+        }
+    }
+
+    private func place(of window: Opening.ID) -> (Surroundings.Face, Surroundings.Hole, Room)? {
+        for room in around.floor.rooms {
+            for face in around.faces(of: room.id) {
+                if let hole = face.holes.first(where: { $0.opening.id == window }) {
+                    return (face, hole, room)
                 }
-                item.angle = face.angle
-                item.position = face.point(at: hole.center) + face.normal * (item.size.z / 2)
-                let isTaken = around.items.contains {
-                    $0.catalogItem?.isForWindows == true && $0.overlaps(item)
-                        && $0.heights.overlaps(item.heights)
-                }
-                if !isTaken { return item }
             }
         }
         return nil

@@ -105,7 +105,7 @@ public struct WallElevation: Sendable {
                 guard abs(b - a) > PlanGeometry.tolerance else { continue }
                 var placed = Placed(opening: opening, x: min(a, b)...max(a, b))
                 if opening.kind == .door {
-                    let swing = opening.swing ?? FloorPlan.guessedSwing(of: opening, in: wall, floor)
+                    let swing = floor.swing(of: opening, in: wall)
                     placed.handleOnRight = swing.hingeAtStart == (a < b)
                 }
                 openings.append(placed)
@@ -142,28 +142,19 @@ public struct WallElevation: Sendable {
         guard high > low else { return }
         let box = Self.box(placed.x, low...high)
         drawing.add(.openings, .polygon(box, fill: .opening, stroke: .init(.line, 1.5)))
-        let width = placed.x.upperBound - placed.x.lowerBound
-        switch opening.kind {
-        case .window:
-            let frame = 0.06
-            if width > 3 * frame, high - low > 3 * frame {
-                let x = (placed.x.lowerBound + frame)...(placed.x.upperBound - frame)
-                drawing.add(
-                    .openings,
-                    .polygon(
-                        Self.box(x, (low + frame)...(high - frame)), fill: nil, stroke: .init(.faint, 1)))
-            }
-        case .door:
-            if let handleOnRight = placed.handleOnRight, high > 1.1 {
-                let x = handleOnRight ? placed.x.upperBound - 0.08 : placed.x.lowerBound + 0.08
-                drawing.add(.openings, .dot([x, -1.05], radius: 2.5, .line))
-            }
-        case .passage: break
-        }
+        let details = OpeningSymbol.front(
+            opening, placed.x, low...high, handleOnRight: placed.handleOnRight ?? true)
+        for shape in details { drawing.add(.openings, shape) }
         // Its own height, and for windows how far it is above the floor.
         let middle = (placed.x.lowerBound + placed.x.upperBound) / 2
+        let style = opening.shownStyle
+        let hasPost =
+            opening.kind == .window && style.sashes == 2 || opening.kind == .door && style.motion == .double
+        // Next to the line in the middle, and the handles on both sides of it.
+        let quarter = hasPost ? (placed.x.upperBound - placed.x.lowerBound) / 4 : 0
         drawing.addLength(
-            high - low, at: [middle, -(low + high) / 2], space: high - low, isVertical: true, sizing)
+            high - low, at: [middle - quarter, -(low + high) / 2], space: high - low, isVertical: true, sizing
+        )
         if opening.sill > bottom {
             drawing.add(.dimensions, .line([middle, -bottom], [middle, -low], .init(.faint, 1)))
             drawing.addLength(

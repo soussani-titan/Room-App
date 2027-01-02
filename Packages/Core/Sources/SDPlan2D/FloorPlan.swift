@@ -131,44 +131,7 @@ public struct FloorPlan: Sendable {
         )
         let line = Drawing.Stroke(.line, 1)
         for end in [from, to] { drawing.add(.openings, .line(end + positive, end + negative, line)) }
-        switch opening.kind {
-        case .window:
-            for shift in [positive, (positive + negative) / 2, negative] {
-                drawing.add(.openings, .line(from + shift, to + shift, line))
-            }
-        case .passage:
-            for shift in [positive, negative] {
-                drawing.add(.openings, .line(from + shift, to + shift, .init(.faint, 1, dash: [4, 3])))
-            }
-        case .door:
-            let swing = opening.swing ?? Self.guessedSwing(of: opening, in: wall, floor)
-            let face = swing.opensTo == .positive ? positive : negative
-            let hinge = (swing.hingeAtStart ? from : to) + face
-            let latch = (swing.hingeAtStart ? to : from) + face
-            let open = hinge + wall.normal(swing.opensTo) * opening.width
-            drawing.add(.openings, .line(hinge, open, .init(.line, 2)))
-            func angle(_ point: PlanPoint) -> Double { atan2(point.y - hinge.y, point.x - hinge.x) }
-            let start = angle(latch)
-            let turn = (angle(open) - start).remainder(dividingBy: 2 * .pi)
-            drawing.add(
-                .openings,
-                .arc(center: hinge, radius: opening.width, from: start, to: start + turn, .init(.faint, 1)))
-        }
-    }
-
-    /// Doors usually open into the room, away from the hallway, against the nearer side wall.
-    public static func guessedSwing(of opening: Opening, in wall: Wall, _ floor: Floor) -> Opening.Swing {
-        func room(_ side: Wall.Side) -> Room? {
-            floor.rooms.first { $0.boundary.contains(.init(wall: wall.id, side: side)) }
-        }
-        let side: Wall.Side =
-            switch (room(.positive), room(.negative)) {
-            case (let a?, let b?):
-                (a.type == .hallway) != (b.type == .hallway) && a.type == .hallway ? .negative : .positive
-            case (nil, _?): .negative
-            default: .positive
-            }
-        return .init(hingeAtStart: opening.center <= wall.length / 2, opensTo: side)
+        for shape in OpeningSymbol.plan(opening, in: wall, of: floor) { drawing.add(.openings, shape) }
     }
 
     private mutating func drawItems() {

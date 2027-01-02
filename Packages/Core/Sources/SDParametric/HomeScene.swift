@@ -4,7 +4,11 @@ import SDCore
 /// One drawable piece of the home. Renderers redraw only the parts that changed.
 public struct ScenePart: Sendable, Equatable, Identifiable {
     public enum Role: Sendable, Equatable {
-        case exteriorWall, interiorWall, door, glass
+        case exteriorWall, interiorWall, glass
+        /// A door, which stands open for whoever walks through.
+        case leaf(Finish)
+        /// Frames, handles and boards of doors and windows.
+        case fitting(Finish)
         case floor(RoomType)
         /// Only for views from inside.
         case ceiling
@@ -84,15 +88,8 @@ public enum HomeScene {
                             uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0]), outward: outward,
                         covering: covering, owner: id, wall: wall.id))
             }
-            for opening in wall.openings where opening.kind != .passage {
-                let isDoor = opening.kind == .door
-                let id = "opening-\(opening.id)"
-                parts.append(
-                    ScenePart(
-                        id: id, floor: floor.id, role: isDoor ? .door : .glass,
-                        mesh: WallMesher.panel(
-                            opening, in: wall, thickness: isDoor ? 0.04 : 0.02, elevation: floor.elevation),
-                        outward: outward, owner: id))
+            for opening in wall.openings {
+                parts += fittings(of: opening, in: wall, of: floor, outside: exterior[wall.id])
             }
         }
         for room in floor.rooms {
@@ -109,6 +106,21 @@ public enum HomeScene {
                     covering: chosen?.ceiling))
         }
         return parts
+    }
+
+    private static func fittings(
+        of opening: Opening, in wall: Wall, of floor: Floor, outside: Wall.Side?
+    ) -> [ScenePart] {
+        let id = "opening-\(opening.id)"
+        let parts = OpeningMesher.parts(opening, in: wall, of: floor, outside: outside)
+        return parts.enumerated().map { index, part in
+            let role: ScenePart.Role =
+                part.isLeaf
+                ? .leaf(part.finish) : part.finish.material == .glass ? .glass : .fitting(part.finish)
+            return ScenePart(
+                id: index == 0 ? id : "\(id)-\(index)", floor: floor.id, role: role, mesh: part.mesh,
+                outward: outside.map { wall.normal($0) }, owner: id)
+        }
     }
 
     /// For whoever looks at a wall that faces them.

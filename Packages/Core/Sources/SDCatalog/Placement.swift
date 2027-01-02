@@ -33,6 +33,14 @@ extension CatalogItem {
         }
     }
 
+    /// A curtain or a blind, which takes the size of its window.
+    public var hangsAtWindows: Bool {
+        switch shape {
+        case .curtain, .blind: true
+        default: false
+        }
+    }
+
     /// Usually stands with its back to a wall.
     public var prefersWall: Bool {
         guard mount == .floor || isBuiltIn else { return mount == .wall }
