@@ -18,6 +18,9 @@ public enum ExportFiles {
         func file(_ ending: String) -> URL { folder.appendingPathComponent(base + ending) }
 
         switch part {
+        case .page:
+            try Data(HomePage.html(project, plan).utf8).write(to: file(".html"))
+            return [file(".html")]
         case .usdz:
             try USDWriter.write(ExportModel(project), to: file(".usdz"))
             return [file(".usdz")]

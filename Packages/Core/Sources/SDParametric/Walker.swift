@@ -51,11 +51,16 @@ public struct Walker: Sendable, Equatable {
     }
 
     /// A stretch of wall without a way through.
-    private struct Obstacle: Equatable {
-        let start: PlanPoint
-        let end: PlanPoint
-        let halfThickness: Double
+    public struct Obstacle: Sendable, Equatable {
+        public let start: PlanPoint
+        public let end: PlanPoint
+        public let halfThickness: Double
         let heights: ClosedRange<Double>
+    }
+
+    /// What nobody can walk through on a floor.
+    public static func walls(of floor: Floor) -> [Obstacle] {
+        floor.walls.filter { $0.kind == .solid }.flatMap { obstacles($0, at: floor.elevation) }
     }
 
     public init(eyeHeight: Double = 1.65) {
@@ -171,9 +176,7 @@ public struct Walker: Sendable, Equatable {
                     (floor.outline(of: $0, .centerline), floor.elevation + $0.floorBuildUp)
                 })
         }
-        walls = floors.flatMap { floor in
-            floor.walls.filter { $0.kind == .solid }.flatMap { Self.obstacles($0, at: floor.elevation) }
-        }
+        walls = floors.flatMap { Self.walls(of: $0) }
         let bounds =
             PlanGeometry.bounds(floors.flatMap(\.walls).flatMap { [$0.start, $0.end] }) ?? (.zero, .zero)
         let garden = PlanPoint(repeating: 5)

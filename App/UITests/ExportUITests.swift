@@ -63,6 +63,7 @@ final class ExportUITests: XCTestCase {
         app.buttons["Create"].tap()
         let video = text(app, containing: "Studio.mp4")
         XCTAssertTrue(video.waitForExistence(timeout: 900))
+        XCTAssertTrue(text(app, containing: "Studio.html").exists)
         capture("video-files")
         video.tap()
         for number in 1...6 {

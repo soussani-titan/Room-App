@@ -20,6 +20,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test pure modules
         run: swift test --package-path Packages/Core
+      - name: Open the exported web page in Chrome
+        env:
+          EXPORT_SAMPLES: ${{ runner.temp }}
+          NODE_PATH: ${{ runner.temp }}/browser/node_modules
+        run: |
+          swift test --package-path Packages/Core --skip-build --filter pageHoldsEverything
+          npm install --silent --prefix "$RUNNER_TEMP/browser" playwright-core@1.63.0
+          node scripts/check-page.mjs "$RUNNER_TEMP/home.html" "$RUNNER_TEMP/page"
       - name: Check formatting
         run: swift format lint --recursive --strict --configuration .swift-format App Packages
       - name: SwiftLint (warnings only until M0 settles)

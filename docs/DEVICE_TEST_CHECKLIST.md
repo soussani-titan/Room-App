@@ -1,6 +1,12 @@
-# Device checklist: 0.6.5
+# Device checklist: 0.6.6
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.6: web page (3 minutes)
+
+1. **Export** > **Something Else**, turn on only **3D Web Page**, **Create**. How long does it take?
+2. AirDrop or send the file to your Mac and open it. Turn the home, click a room, walk with the arrow keys.
+3. Open the same file in **Files** on the iPhone. Do you see the plans, or the 3D view?
 
 ## New in 0.6.5: more furniture and shortcuts (3 minutes)
 

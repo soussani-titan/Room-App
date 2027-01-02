@@ -31,6 +31,12 @@ public struct ExportModel: Sendable {
         /// Degrees around Y, counter-clockwise from above.
         public let turn: Double
         public let pieces: [Piece]
+        /// Its place in `floors`.
+        var floor = 0
+        /// The outdoor direction, for what stands in front of the rooms when seen from there.
+        var outward: PlanPoint?
+        /// Width, height and depth of a piece of furniture.
+        var size: SIMD3<Double>?
     }
 
     public struct Selection: Sendable, Equatable {
@@ -47,6 +53,10 @@ public struct ExportModel: Sendable {
 
     public let name: String
     public let nodes: [Node]
+    /// What is in the model, where the plan has it.
+    let floors: [Floor]
+    /// From there to where the model has it.
+    let shift: SIMD3<Double>
     /// Pixels along the longer side of each pattern. Nil for as many as it needs.
     var pictureDetail: Int?
 
@@ -63,8 +73,12 @@ public struct ExportModel: Sendable {
 
         let wells = StairWell.all(in: project.building, project.items)
         var nodes: [Node] = []
-        for floor in floors {
-            nodes += Self.shell(of: floor, project.surfaces, wells, shift, selection)
+        for (index, floor) in floors.enumerated() {
+            nodes += Self.shell(of: floor, project.surfaces, wells, shift, selection).map {
+                var node = $0
+                node.floor = index
+                return node
+            }
             guard selection.includesFurniture else { continue }
             let own = project.items.filter { $0.floor == floor.id }
             let outlines = floor.rooms.map { floor.outline(of: $0, .centerline) }
@@ -84,10 +98,12 @@ public struct ExportModel: Sendable {
                         turn: -item.angle * 180 / .pi,
                         pieces: FurnitureMesher.parts(item).filter { !$0.mesh.isEmpty }.map {
                             Piece(look: Look(item.finish($0.slot)), mesh: $0.mesh)
-                        }))
+                        }, floor: index, outward: place.outward, size: item.size))
             }
         }
         self.nodes = nodes
+        self.floors = floors
+        self.shift = shift
     }
 
     /// The floor with only the chosen rooms and their walls.
@@ -130,7 +146,7 @@ public struct ExportModel: Sendable {
                 group: [floor.name, kind.group], position: shift, turn: 0,
                 pieces: (owned[part.id] ?? []).map { piece in
                     Piece(look: piece.covering.map { Look($0) } ?? Look(piece.role.finish), mesh: piece.mesh)
-                })
+                }, outward: part.outward)
         }
     }
 

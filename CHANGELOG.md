@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.6
+
+Your home as a web page.
+
+- **3D Web Page** in **Export**, one file to send to anyone: turn the home, step into a room, walk around, measure between two points, tap furniture for its size, and see the plans of every floor. Opens in any current browser on a computer, without the app and without internet. It loads nothing from anywhere.
+- On an iPhone, Files and Mail only show the plans of this page, because their preview runs no scripts. For iPhones, send the 3D model (USDZ) instead.
+
 ## 0.6.5
 
 More to place, and shortcuts.

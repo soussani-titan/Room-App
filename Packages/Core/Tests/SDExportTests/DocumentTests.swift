@@ -262,7 +262,7 @@ extension Floor {
     #expect(Set(written) == Set(names))
     let base = "Anna- -Home- 1-2"
     for ending in [
-        ".usdz", ".glb", " OBJ.zip", ".xlsx", " Rooms.csv", " Ground Floor.dxf", " Ground Floor.svg",
+        ".html", ".usdz", ".glb", " OBJ.zip", ".xlsx", " Rooms.csv", " Ground Floor.dxf", " Ground Floor.svg",
     ] {
         #expect(names.contains(base + ending), "\(ending)")
     }
