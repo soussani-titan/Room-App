@@ -12,6 +12,11 @@ final class OpeningUITests: XCTestCase {
         XCTAssertTrue(text(app, containing: "Style").waitForExistence(timeout: 10))
     }
 
+    /// The choice at the end of a row, not the words at its start.
+    private func menu(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+    }
+
     func testStylesOfDoorsAndWindows() {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
@@ -30,7 +35,7 @@ final class OpeningUITests: XCTestCase {
         capture("opening-door")
         app.buttons["Panels"].firstMatch.tap()
         app.buttons["Anthracite"].firstMatch.tap()
-        text(app, containing: "Opens").tap()
+        menu("Opens", in: app).tap()
         app.buttons["Sliding"].tap()
         sleep(4)
         capture("opening-door-sliding")
@@ -47,7 +52,7 @@ final class OpeningUITests: XCTestCase {
         select("Window, 1.40 m", in: app)
         text(app, containing: "Style").tap()
         XCTAssertTrue(app.navigationBars["Style"].waitForExistence(timeout: 10))
-        text(app, containing: "Glazing Bars").tap()
+        menu("Glazing Bars", in: app).tap()
         app.buttons["Cross"].tap()
         sleep(4)
         capture("opening-window")
