@@ -1,6 +1,7 @@
 import Foundation
 import SDCatalog
 import SDCore
+import SDExport
 import SDParametric
 import SDPlan2D
 import Testing
@@ -218,4 +219,15 @@ func oneWalksUpTheStairsAndDownAgain(form: Stairs.Form) throws {
                 to: folder.appending(path: "\(form)-\(index).svg"), atomically: true, encoding: .utf8)
         }
     }
+}
+
+@Test func exportsHaveTheStairsAndTheirOpening() throws {
+    var project = DemoHome.house.makeProject()
+    let hall = try #require(project.building.floors[0].rooms.first { $0.type == .hallway })
+    project.items = [try #require(StairPlanner(project.building, [], in: hall.id)?.best())]
+    let nodes = ExportModel(project).nodes
+    #expect(nodes.count { $0.name == "Stairs" } == 1)
+    let opening = try #require(nodes.first { $0.name.hasPrefix("Stair Opening") })
+    #expect(opening.group == ["Upper Floor", "Floors"])
+    #expect(opening.pieces.count == 2)
 }
