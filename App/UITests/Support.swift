@@ -66,8 +66,8 @@ extension XCTestCase {
     }
 
     /// Waits until the walkthrough shows rooms instead of only the sky behind them. Without a
-    /// real graphics chip, the first picture can take more than ten seconds.
-    @MainActor func waitForRooms(timeout: TimeInterval = 45) {
+    /// real graphics chip, the first picture can take most of a minute.
+    @MainActor func waitForRooms(timeout: TimeInterval = 120) {
         let end = Date.now.addingTimeInterval(timeout)
         while Date.now < end {
             if shareOfSky() < 0.5 { return }

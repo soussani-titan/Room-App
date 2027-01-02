@@ -77,8 +77,13 @@ final class ProjectSession {
 
     private func readScanQuality() {
         let scan = scan
-        scanQuality = scan.parts().reduce(into: [:]) { result, part in
-            result[part.room] = scan.room(part).map { ScanQuality($0, goodTracking: part.goodTracking) }
+        let parts = scan.parts()
+        let scanned = Set(parts.map(\.room))
+        scanQuality = parts.reduce(into: [:]) { result, part in
+            let open = floor(with: part.room)?.openLength(of: part.room, to: scanned) ?? 0
+            result[part.room] = scan.room(part).map {
+                ScanQuality($0, goodTracking: part.goodTracking, open: open)
+            }
         }
     }
 

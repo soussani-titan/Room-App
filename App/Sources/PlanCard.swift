@@ -334,7 +334,7 @@ extension PlanCard {
         let style = opening.shownStyle
         return switch opening.kind {
         case .door: String(localized: style.leaf.title)
-        case .window: String(localized: "\(style.sashes) parts")
+        case .window: String(AttributedString(localized: "^[\(style.sashes) part](inflect: true)").characters)
         case .passage: style.casing == nil ? String(localized: "Open") : String(localized: "Framed")
         }
     }
