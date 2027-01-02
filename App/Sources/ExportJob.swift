@@ -2,7 +2,10 @@ import Foundation
 import SDCore
 import SDDiagnostics
 import SDExport
+import SDParametric
+import SDPhoto
 import SDPlatformExport
+import SDRender
 import UIKit
 
 /// Makes the files of one export in the background.
@@ -42,6 +45,11 @@ final class ExportJob {
                 try Task.checkCancellation()
                 if part == .project {
                     if let url = await projectFile() { urls.append(url) }
+                } else if part == .photos {
+                    let before = progress
+                    urls += try await Self.photos(project, plan, folder) { done in
+                        Task { @MainActor in self.progress = before + done / count }
+                    }
                 } else {
                     urls += try await Self.write(part, project, plan, imprint, folder)
                 }
@@ -102,6 +110,31 @@ final class ExportJob {
             }
             return url
         }
+    }
+
+    /// One photo of each room, from where it looks best.
+    @concurrent nonisolated private static func photos(
+        _ project: Project, _ plan: ExportPlan, _ folder: URL,
+        onProgress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [URL] {
+        let rooms = plan.photographed(in: project)
+        var urls: [URL] = []
+        for (index, (floor, room)) in rooms.enumerated() {
+            try Task.checkCancellation()
+            guard let view = Photo.View(of: room, on: floor, in: project) else { continue }
+            let scene = PhotoScene.lit(
+                project.building, project.items, surfaces: project.surfaces, light: .morning(of: .now),
+                eye: view.eye)
+            let width = plan.imageSize / 2
+            let negative = await Photo(scene, view, width: width, height: width * 2 / 3)
+                .take(passes: 24) { done, _ in onProgress((Double(index) + done) / Double(rooms.count)) }
+            guard let negative else { throw CancellationError() }
+            let name = ExportFiles.fileName("\(project.name) \(index + 1) \(room.name)")
+            let url = folder.appending(path: name + ".jpg")
+            try negative.writeJPEG(to: url, exposure: 0)
+            urls.append(url)
+        }
+        return urls
     }
 
     /// Small pictures of the first page of every part, and how many pages each has.

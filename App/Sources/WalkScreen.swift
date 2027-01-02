@@ -14,6 +14,8 @@ struct WalkScreen: View {
     @State private var room: Room.ID?
     @State private var light = LightSetting.morning(of: .now)
     @State private var showsLight = false
+    @State private var place = WalkPlace()
+    @State private var shot: PhotoScreen.Shot?
 
     private var building: Building { session.project.building }
     private var current: Floor? { building.floors.first { $0.id == floor } ?? building.floors.first }
@@ -21,7 +23,7 @@ struct WalkScreen: View {
     var body: some View {
         WalkView(
             building: building, items: session.project.items, surfaces: session.project.surfaces,
-            floor: current?.id, eyeHeight: eyeHeight, light: light
+            floor: current?.id, eyeHeight: eyeHeight, light: light, place: place
         ) {
             // Stairs lead to another floor.
             floor = $0 ?? floor
@@ -39,6 +41,17 @@ struct WalkScreen: View {
             .animation(.default, value: room)
             .animation(.snappy, value: showsLight)
         }
+        .overlay(alignment: .bottomTrailing) {
+            Button("Take a Photo", systemImage: "camera") {
+                shot = place.walker.map { .init(view: .init($0), light: light, room: room) }
+            }
+            .labelStyle(.iconOnly)
+            .font(.title2)
+            .buttonStyle(.glass)
+            .controlSize(.large)
+            .padding(28)
+        }
+        .fullScreenCover(item: $shot) { PhotoScreen(project: session.project, shot: $0) }
     }
 
     private var bar: some View {

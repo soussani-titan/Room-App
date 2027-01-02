@@ -3,6 +3,15 @@ import SDCore
 import SDParametric
 import SwiftUI
 
+/// Tells where someone in a ``WalkView`` stands and looks.
+@MainActor
+public final class WalkPlace {
+    fileprivate var walk: () -> Walker? = { nil }
+    public var walker: Walker? { walk() }
+
+    public init() {}
+}
+
 /// The home seen by someone walking through it. The stick walks, a finger anywhere else looks
 /// around.
 public struct WalkView: View {
@@ -12,13 +21,14 @@ public struct WalkView: View {
     private let floor: Floor.ID?
     private let eyeHeight: Double
     private let light: LightSetting
+    private let place: WalkPlace?
     private let onRoomChange: (Floor.ID?, Room.ID?) -> Void
     @State private var walk = Walk()
 
     /// - Parameter onRoomChange: called with the floor and the room someone just walked into.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], floor: Floor.ID?,
-        eyeHeight: Double, light: LightSetting,
+        eyeHeight: Double, light: LightSetting, place: WalkPlace? = nil,
         onRoomChange: @escaping (Floor.ID?, Room.ID?) -> Void
     ) {
         self.building = building
@@ -27,6 +37,7 @@ public struct WalkView: View {
         self.floor = floor
         self.eyeHeight = eyeHeight
         self.light = light
+        self.place = place
         self.onRoomChange = onRoomChange
     }
 
@@ -71,17 +82,18 @@ public struct WalkView: View {
             .ignoresSafeArea()
         }
         .onChange(of: light, initial: true) { walk.light(light) }
-        .onChange(of: place, initial: true) {
+        .onChange(of: home, initial: true) {
+            place?.walk = { [weak walk] in walk?.walker }
             walk.onRoomChange = onRoomChange
             walk.enter(building, items, surfaces, floor, eyeHeight: eyeHeight)
         }
     }
 
-    private var place: Place {
-        Place(building: building, items: items, surfaces: surfaces, floor: floor, eyeHeight: eyeHeight)
+    private var home: Home {
+        Home(building: building, items: items, surfaces: surfaces, floor: floor, eyeHeight: eyeHeight)
     }
 
-    private struct Place: Equatable {
+    private struct Home: Equatable {
         let building: Building
         let items: [PlacedItem]
         let surfaces: [RoomSurfaces]
@@ -98,7 +110,7 @@ private final class Walk {
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero
     var onRoomChange: (Floor.ID?, Room.ID?) -> Void = { _, _ in }
-    private var walker = Walker()
+    private(set) var walker = Walker()
     private var building = Building()
     private var items: [PlacedItem] = []
     private var surfaces: [RoomSurfaces] = []

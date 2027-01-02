@@ -115,7 +115,7 @@ actor CatalogPictures {
 }
 
 extension Picture {
-    var image: CGImage? {
+    public var image: CGImage? {
         guard let data = CGDataProvider(data: Data(pixels) as CFData),
             let space = CGColorSpace(name: CGColorSpace.sRGB)
         else { return nil }

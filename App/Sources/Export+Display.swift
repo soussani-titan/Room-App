@@ -9,6 +9,7 @@ extension ExportPlan.Preset {
         case .installers: "For the Electrician and Plumber"
         case .joiner: "For the Kitchen and Wardrobe Maker"
         case .shopping: "Shopping List"
+        case .preview: "Share a Preview"
         case .model: "3D and CAD"
         case .custom: "Something Else"
         }
@@ -21,6 +22,7 @@ extension ExportPlan.Preset {
         case .installers: "Sockets, lights and pipes on plans, on walls and as a list"
         case .joiner: "Every cabinet with exact sizes"
         case .shopping: "Everything to buy with prices, as a PDF and a spreadsheet"
+        case .preview: "Photos of your rooms and pictures of the plans"
         case .model: "For AR, Blender, SketchUp and CAD programs"
         case .custom: "Choose every part yourself"
         }
@@ -33,6 +35,7 @@ extension ExportPlan.Preset {
         case .installers: "powerplug"
         case .joiner: "cabinet"
         case .shopping: "cart"
+        case .preview: "photo"
         case .model: "cube"
         case .custom: "slider.horizontal.3"
         }
@@ -55,6 +58,7 @@ extension ExportPlan.Part {
         case .kitchens: "Kitchens"
         case .builtIns: "Built-In Furniture"
         case .check: "Space Check"
+        case .photos: "Photos of Rooms"
         case .images: "Pictures of Plans"
         case .usdz: "3D Model (USDZ)"
         case .obj: "3D Model (OBJ)"
@@ -70,6 +74,7 @@ extension ExportPlan.Part {
     /// What a file is good for.
     var summary: LocalizedStringKey {
         switch self {
+        case .photos: "With real light and shadows. Takes a few minutes"
         case .images: "PNG"
         case .usdz: "Opens on any iPhone and Mac, also in AR"
         case .obj: "For Blender, SketchUp and others, with materials"
