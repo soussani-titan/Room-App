@@ -1,6 +1,16 @@
-# Device checklist: 0.7.0
+# Device checklist: 0.7.1
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.7.1: photos of walls (5 minutes)
+
+Do this before anything gets covered. It can't be repeated.
+
+1. In AR, once the walls fit: menu > **Photos of Walls**. Stand two or three metres from a wall with cables or pipes, as straight in front of it as you can, and tap **Take Photo**. Does the picture pause?
+2. Walk to the side. Does the photo stay on the wall? How far is a pipe in the photo from the real one? That number decides where you may drill later, so please measure it with a tape.
+3. Leave AR, open it again and choose **Photos of Walls**. Is the photo still in the same place?
+4. Hold the phone sideways for one photo. Is it the right way up on the wall?
+5. Menu of the project > **Photos of Walls**: write a note, open the picture and zoom in.
 
 ## New in 0.7.0: speed (5 minutes)
 

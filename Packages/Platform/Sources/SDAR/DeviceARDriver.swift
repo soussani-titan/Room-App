@@ -195,6 +195,46 @@
             if blackPictures >= 2 { usePicture(own: true) }
         }
 
+        // MARK: Photos
+
+        func takePhoto(on floor: Floor.ID) async -> TakenPhoto? {
+            let sharp = await withCheckedContinuation { (waiting: CheckedContinuation<TakenPhoto?, Never>) in
+                arView.session.captureHighResolutionFrame { frame, error in
+                    guard let frame else {
+                        Log.error(.ar, "No high resolution photo: \(String(describing: error))")
+                        waiting.resume(returning: nil)
+                        return
+                    }
+                    // Nothing else uses this frame, and making a JPEG would hold up the camera picture.
+                    nonisolated(unsafe) let only = frame
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        waiting.resume(returning: Self.photo(of: only, on: floor))
+                    }
+                }
+            }
+            // The camera's moving picture is less sharp but always there.
+            return sharp ?? arView.session.currentFrame.flatMap { Self.photo(of: $0, on: floor) }
+        }
+
+        nonisolated private static func photo(of frame: ARFrame, on floor: Floor.ID) -> TakenPhoto? {
+            let (place, lens, size) = (
+                frame.camera.transform, frame.camera.intrinsics, frame.camera.imageResolution
+            )
+            func direction(_ column: SIMD4<Float>) -> SIMD3<Double> {
+                [Double(column.x), Double(column.y), Double(column.z)]
+            }
+            var photo = SitePhoto(
+                floor: floor, room: nil, eye: direction(place.columns.3), right: direction(place.columns.0),
+                up: direction(place.columns.1),
+                edges: .init(
+                    size: [size.width, size.height],
+                    focal: [Double(lens.columns.0.x), Double(lens.columns.1.y)],
+                    middle: [Double(lens.columns.2.x), Double(lens.columns.2.y)]))
+            let turns = photo.makeUpright()
+            return SitePicture.jpeg(CIImage(cvPixelBuffer: frame.capturedImage), turns: turns)
+                .map { TakenPhoto(photo: photo, picture: $0) }
+        }
+
         // MARK: What the camera sees
 
         func reading() -> ARReading {

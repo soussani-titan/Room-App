@@ -71,7 +71,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, shopping, export, space, designs, north
+        case rooms, tapeMeasures, versions, catalog, items, shopping, export, space, designs, north, photos
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
@@ -300,6 +300,7 @@ struct ProjectView: View {
                 DesignsScreen(session: session, floor: floor)
             }
         case .north: NorthScreen(session: session)
+        case .photos: SitePhotosScreen(session: session)
         case .space:
             if let floor = planFloor(session.project.building) {
                 SpaceScreen(session: session, floor: floor, isMarked: $marksSpace) { item in
@@ -749,6 +750,7 @@ extension ProjectView {
             if let session { DesignPicker(session: session).pickerStyle(.menu) }
             Button("Designs", systemImage: "square.on.square") { sheet = .designs }
             Button("Versions", systemImage: "clock.arrow.circlepath") { sheet = .versions }
+            Button("Photos of Walls", systemImage: "photo.on.rectangle") { sheet = .photos }
         }
     }
 

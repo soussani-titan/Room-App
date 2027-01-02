@@ -55,6 +55,13 @@ public final class ARController {
     @ObservationIgnored var showsFinish = false {
         didSet { if showsFinish != oldValue { updateHiding() } }
     }
+    /// Photos of this floor, newest first.
+    public private(set) var photos: [SitePhoto] = []
+    public private(set) var isTakingPhoto = false
+    public private(set) var photoFailed = false
+    @ObservationIgnored var showsPhotos = false {
+        didSet { if showsPhotos != oldValue { showPhotos() } }
+    }
     /// Keeps the home still while furniture is being moved.
     @ObservationIgnored public var isBusy = false
 
@@ -62,6 +69,7 @@ public final class ARController {
     @ObservationIgnored let overlay: DesignOverlay
     @ObservationIgnored private let rulerOverlay = RulerOverlay()
     @ObservationIgnored private let store: ScanStore
+    @ObservationIgnored private let photoStore: SitePhotoStore
     @ObservationIgnored private let floor: Floor
     @ObservationIgnored private var watch: Task<Void, Never>?
     @ObservationIgnored private var searchingSince: Date?
@@ -71,9 +79,11 @@ public final class ARController {
     /// How long to compare with a saved map before looking at the walls instead.
     private static let mapPatience = 12.0
 
-    public init(floor: Floor, store: ScanStore) {
+    public init(floor: Floor, store: ScanStore, photos: SitePhotoStore) {
         self.floor = floor
         self.store = store
+        photoStore = photos
+        self.photos = photos.list().filter { $0.floor == floor.id }
         outlines = floor.rooms.map { ($0.id, floor.outline(of: $0, .centerline)) }
         #if targetEnvironment(simulator)
             driver = SimulatedARDriver(floor: floor)
@@ -151,7 +161,10 @@ public final class ARController {
         overlay.put(tracker.placement, smoothly: wasPlaced && tracker.phase == .placed)
         if let plan = tracker.placement?.toPlan(sight.camera) {
             let now = outlines.first { PlanGeometry.contains($0.1, [plan.x, plan.z]) }?.0
-            if now != room { room = now }
+            if now != room {
+                room = now
+                showPhotos()
+            }
         }
     }
 
@@ -239,6 +252,42 @@ public final class ARController {
         ruler.clear()
         target = nil
         rulerOverlay.show(from: nil, to: nil)
+    }
+
+    // MARK: Photos
+
+    /// What was photographed in the room the phone is in.
+    public var photosHere: [SitePhoto] { photos.filter { $0.room == room } }
+
+    private func showPhotos() {
+        // The pictures need memory, so they wait until someone wants to see them.
+        if showsPhotos { overlay.photos.show(photosHere, on: floor, from: photoStore) }
+    }
+
+    /// Takes a picture and keeps it with the place it was taken from.
+    public func takePhoto() async {
+        guard !isTakingPhoto, trouble == nil, let placement = tracker.placement else { return }
+        isTakingPhoto = true
+        defer { isTakingPhoto = false }
+        photoFailed = false
+        guard let taken = await driver.takePhoto(on: floor.id) else {
+            photoFailed = true
+            return
+        }
+        var photo = taken.photo
+        photo.room = room
+        photo.eye = placement.toPlan(photo.eye)
+        photo.right = placement.directionToPlan(photo.right)
+        photo.up = placement.directionToPlan(photo.up)
+        do {
+            try photoStore.add(photo, picture: taken.picture)
+            photos.insert(photo, at: 0)
+            Log.info(.ar, "Photo of a wall saved, \(taken.picture.count / 1024) KB")
+            showPhotos()
+        } catch {
+            Log.error(.ar, "Photo of a wall not saved: \(error)")
+            photoFailed = true
+        }
     }
 
     // MARK: Furniture

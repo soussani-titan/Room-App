@@ -13,6 +13,8 @@ public enum RealityLook: String, CaseIterable, Identifiable, Sendable {
     case edges
     /// Only what walls, floors and ceilings are covered with, over the real ones.
     case colors
+    /// Only photos of the walls, where they were taken.
+    case photos
 
     public var id: Self { self }
 }
@@ -23,6 +25,7 @@ final class DesignOverlay {
     let root = Entity()
     private let home = HomeRenderer(.overReality)
     private let colors = HomeRenderer(.colorsOverReality)
+    let photos = PhotoOverlay()
     private let bareWalls = Entity()
     private let edges = ModelEntity()
     private var floor: Floor?
@@ -36,6 +39,7 @@ final class DesignOverlay {
         root.addChild(colors.root)
         // Some of the real light and shadow stays visible.
         colors.root.components.set(OpacityComponent(opacity: 0.9))
+        root.addChild(photos.root)
         root.addChild(bareWalls)
         root.addChild(edges)
         root.isEnabled = false
@@ -48,12 +52,13 @@ final class DesignOverlay {
         self.surfaces = surfaces
         home.show(Building(floors: [floor]), items, surfaces: surfaces, selection: selection)
         home.showsShell = look == .finished
-        home.showsFurniture = look != .edges && look != .colors
+        home.showsFurniture = look == .furniture || look == .finished
         colors.root.isEnabled = look == .colors
         if look == .colors {
             colors.show(Building(floors: [floor]), [], surfaces: surfaces, framed: framed)
         }
-        bareWalls.isEnabled = hidesOtherRooms && (look == .furniture || look == .colors)
+        photos.root.isEnabled = look == .photos
+        bareWalls.isEnabled = hidesOtherRooms && look != .finished && look != .edges
         edges.isEnabled = look == .edges
         guard floor != self.floor else { return }
         self.floor = floor

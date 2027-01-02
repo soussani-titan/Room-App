@@ -99,7 +99,7 @@ public struct ProjectStore: Sendable {
         let files = FileManager.default
         let target = packageURL(for: copy.id)
         try files.createDirectory(at: target, withIntermediateDirectories: true)
-        for folder in ["scan", "maps", VersionStore.folder] {
+        for folder in ["scan", "maps", VersionStore.folder, SitePhotoStore.folder] {
             let source = packageURL(for: id).appendingPathComponent(folder)
             guard files.fileExists(atPath: source.path) else { continue }
             try files.copyItem(at: source, to: target.appendingPathComponent(folder))
@@ -110,6 +110,7 @@ public struct ProjectStore: Sendable {
 
     public func scan(of id: UUID) -> ScanStore { ScanStore(package: packageURL(for: id)) }
     public func versions(of id: UUID) -> VersionStore { VersionStore(package: packageURL(for: id)) }
+    public func photos(of id: UUID) -> SitePhotoStore { SitePhotoStore(package: packageURL(for: id)) }
 
     // MARK: Loading
 

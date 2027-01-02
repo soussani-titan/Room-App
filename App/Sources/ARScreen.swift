@@ -31,7 +31,8 @@ struct ARScreen: View {
     init(session: ProjectSession, floor: Floor) {
         self.session = session
         floorID = floor.id
-        _controller = State(initialValue: ARController(floor: floor, store: session.scan))
+        _controller = State(
+            initialValue: ARController(floor: floor, store: session.scan, photos: session.photos))
     }
 
     private var phase: PlacementGuide.Phase { controller.guide.phase }
@@ -130,6 +131,7 @@ struct ARScreen: View {
                 Label("Furniture", systemImage: "sofa").tag(RealityLook.furniture)
                 Label("Finished Home", systemImage: "house").tag(RealityLook.finished)
                 Label("Walls and Floors", systemImage: "paintbrush").tag(RealityLook.colors)
+                Label("Photos of Walls", systemImage: "photo.on.rectangle").tag(RealityLook.photos)
                 Label("Edges of Rooms", systemImage: "cube.transparent").tag(RealityLook.edges)
             }
             .pickerStyle(.inline)
@@ -183,6 +185,8 @@ struct ARScreen: View {
                 measuring
             } else if colors != nil {
                 EmptyView()
+            } else if look == .photos {
+                photoTools
             } else if !editor.selection.isEmpty {
                 if !editor.isDragging {
                     ItemCard(session: session, editor: $editor, onEdit: { parts = $0 }, isOverCamera: true)
@@ -230,6 +234,40 @@ struct ARScreen: View {
             .buttonStyle(.glass)
             .controlSize(.large)
         }
+    }
+
+    private var photoTools: some View {
+        VStack(spacing: 12) {
+            photoHint
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.overCamera, in: .rect(cornerRadius: 20))
+                .padding(.horizontal)
+            HStack(spacing: 12) {
+                Button("Done") { look = .furniture }.buttonStyle(.glass)
+                Button("Take Photo", systemImage: "camera") {
+                    Task { await controller.takePhoto() }
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(controller.isTakingPhoto || controller.trouble != nil)
+            }
+            .controlSize(.large)
+        }
+        .sensoryFeedback(.impact, trigger: controller.photos)
+        .onAppear { editor.select([]) }
+    }
+
+    private var photoHint: Text {
+        let count = controller.photosHere.count
+        if controller.photoFailed { return Text("That photo didn't work. Try again.") }
+        if count == 0 {
+            return Text(
+                "Photograph pipes and cables before they are covered. Later you see them here, in their place on the finished wall."
+            )
+        }
+        return Text("^[\(count) photo](inflect: true) in this room. Newer ones are in front.")
     }
 
     private var measuring: some View {
@@ -422,7 +460,7 @@ struct ARScreen: View {
             guard let placed = session.add(item, at: spot, in: room ?? controller.room, on: floor.id) else {
                 return
             }
-            if look == .edges || look == .colors { look = .furniture }
+            if look != .finished { look = .furniture }
             editor.select([placed.id])
         }
     }

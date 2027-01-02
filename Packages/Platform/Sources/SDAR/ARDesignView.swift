@@ -35,8 +35,8 @@ public struct ARDesignView: View {
     }
 
     private var canEdit: Bool {
-        controller.guide.phase == .placed && !controller.isMeasuring && look != .edges
-            && look != .colors
+        controller.guide.phase == .placed && !controller.isMeasuring
+            && (look == .furniture || look == .finished)
     }
 
     public var body: some View {
@@ -69,6 +69,7 @@ public struct ARDesignView: View {
             )
             .onChange(of: content, initial: true) {
                 controller.showsFinish = look == .finished
+                controller.showsPhotos = look == .photos
                 controller.overlay.show(
                     floor, editor.shown(items), surfaces, look, selection: editor.selection, framed: framed)
             }

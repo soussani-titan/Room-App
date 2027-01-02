@@ -1,10 +1,16 @@
 # Changelog
 
+## 0.7.1
+
+See behind your plaster.
+
+- **Photos of Walls** in the menu of AR: photograph pipes and cables before they are covered. Later the camera shows them in their place on the finished wall, floor or ceiling.
+- The same photos are in the menu of your project under **Photos of Walls**, by room, with a note and the place they were taken from. They are part of every backup and copy.
+- The library suggests a backup once a month, if something has changed since the last one. **Not Now** hides it for another month.
+
 ## 0.7.0
 
-Speed you can measure, and a reminder to back up.
-
-- The library suggests a backup once a month, if something has changed since the last one. **Not Now** hides it for another month.
+Speed you can measure.
 
 - Turning the home in 3D does less work for every picture. Before, each movement of the finger checked all furniture again.
 - **Share Diagnostics** now contains the speed of every visit to the 3D view, the walkthrough and AR: pictures a second, stutters and memory. Also how long the app and a project take to open. Nothing about your home.

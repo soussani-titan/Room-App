@@ -41,6 +41,24 @@ final class ProjectSession {
     }
 
     var scan: ScanStore { store.scan(of: project.id) }
+    var photos: SitePhotoStore { store.photos(of: project.id) }
+
+    func updatePhoto(_ photo: SitePhoto) {
+        do { try photos.update(photo) } catch { report(error, "This note could not be saved.") }
+    }
+
+    func deletePhoto(_ id: SitePhoto.ID) -> Bool {
+        do { try photos.delete(id) } catch {
+            report(error, "This photo could not be deleted.")
+            return false
+        }
+        return true
+    }
+
+    private func report(_ error: any Error, _ text: String) {
+        Log.error(.storage, "\(text) \(error)")
+        notice = .init(text: text, isWarning: true)
+    }
 
     /// Takes over a scanned home. The scan counts as finished only once the home is saved.
     /// - Parameter addsFurniture: false leaves out what the scan found, apart from rooms.
