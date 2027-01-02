@@ -2,39 +2,56 @@ import XCTest
 
 @MainActor
 final class WalkProbeUITests: XCTestCase {
-    func testOld() { run(old: true) }
-    func testNew() { run(old: false) }
+    private var lines: [String] = []
 
-    private func run(old: Bool) {
+    private func say(_ line: String) {
+        lines.append(line)
+        let note = XCTAttachment(string: lines.joined(separator: "\n"))
+        note.name = "walk-notes"
+        note.lifetime = .keepAlways
+        add(note)
+    }
+
+    private func wait(_ seconds: TimeInterval) -> String? {
+        let start = Date.now
+        while Date.now.timeIntervalSince(start) < seconds {
+            if sky() < 0.5 { return String(format: "%.1f", Date.now.timeIntervalSince(start)) }
+            usleep(300_000)
+        }
+        return nil
+    }
+
+    func testFirst() { run() }
+    func testSecond() { run() }
+
+    private func run() {
         let app = XCUIApplication()
-        app.launchArguments = [
-            "--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES", "-oldWay", old ? "YES" : "NO",
-        ]
+        app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
         openDemo("Two-Bedroom Apartment", in: app)
-        var times: [String] = []
-        for round in 0..<7 {
-            if round % 2 == 1 {
-                openPlan(of: app)
-                app.buttons["3D"].tap()
-                _ = app.buttons["Walk Through"].waitForExistence(timeout: 20)
-            }
+        func note() -> String {
+            app.buttons["PNote"].tap()
+            return app.staticTexts["probe-note"].label
+        }
+        for round in 0..<14 {
             app.buttons["Walk Through"].tap()
-            let start = Date.now
-            var found = false
-            while Date.now.timeIntervalSince(start) < 80 {
-                if sky() < 0.5 { found = true; break }
-                usleep(300_000)
+            if let time = wait(12) {
+                say("\(round): \(time), \(note())")
+            } else {
+                say("\(round): EMPTY, \(note())")
+                sleep(3)
+                say("  3 s later: \(note())")
+                capture("empty-\(round)")
+                for remedy in ["PTurn", "PRoot", "PAgain", "PAgain"] {
+                    app.buttons[remedy].tap()
+                    let time = wait(8)
+                    say("  \(remedy): \(time ?? "no"), \(note())")
+                    if time != nil { break }
+                }
             }
-            times.append(found ? String(format: "%.1f", Date.now.timeIntervalSince(start)) : "never")
-            let note = XCTAttachment(string: times.joined(separator: " "))
-            note.name = old ? "times-old" : "times-new"
-            note.lifetime = .keepAlways
-            add(note)
             app.buttons["Close"].tap()
             _ = app.buttons["Walk Through"].waitForExistence(timeout: 20)
             sleep(2)
-            if round == 1 { capture(old ? "back-old" : "back-new") }
         }
     }
 

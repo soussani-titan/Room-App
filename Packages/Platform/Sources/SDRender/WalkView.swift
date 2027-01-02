@@ -13,6 +13,8 @@ public struct WalkView: View {
     private let eyeHeight: Double
     private let onRoomChange: (Room.ID?) -> Void
     @State private var walk = Walk()
+    @State private var attempt = 0
+    @State private var note = "-"
 
     /// - Parameter onRoomChange: called with the room someone just walked into.
     public init(
@@ -34,13 +36,16 @@ public struct WalkView: View {
                 content.camera = .virtual
                 content.add(walk.renderer.root)
                 let walk = walk
-                let kept = UserDefaults.standard.bool(forKey: "oldWay") ? walk : nil
+                walk.makes += 1
                 // Not held by its own subscription, or the home would stay in memory for good.
                 walk.subscription = content.subscribe(to: SceneEvents.Update.self) { [weak walk] event in
-                    if UserDefaults.standard.bool(forKey: "oldWay") { _ = kept }
-                    MainActor.assumeIsolated { walk?.step(event.deltaTime) }
+                    MainActor.assumeIsolated {
+                        walk?.updates += 1
+                        walk?.step(event.deltaTime)
+                    }
                 }
             }
+            .id(attempt)
             .gesture(
                 TouchPan(
                     touches: 1...1,
@@ -59,6 +64,21 @@ public struct WalkView: View {
             .accessibilityAction(named: "Turn Right") { walk.turn(right: .pi / 4, up: 0) }
         }
         .ignoresSafeArea()
+        .overlay(alignment: .center) {
+            VStack {
+                Text(note).font(.caption2).accessibilityIdentifier("probe-note")
+                Button("PNote") { note = walk.describe() }
+                Button("PAgain") { attempt += 1 }
+                Button("PRoot") {
+                    let parent = walk.renderer.root.parent
+                    walk.renderer.root.removeFromParent()
+                    parent?.addChild(walk.renderer.root)
+                }
+                Button("PTurn") { walk.turn(right: 0.3, up: 0) }
+            }
+            .font(.caption2)
+            .offset(x: 120, y: 150)
+        }
         .overlay(alignment: .bottomLeading) {
             WalkingStick { walk.direction = $0 }.padding(28)
         }
@@ -88,6 +108,19 @@ public struct WalkView: View {
 private final class Walk {
     let renderer = HomeRenderer(.walkingThrough)
     var subscription: EventSubscription?
+    var makes = 0
+    var updates = 0
+    func describe() -> String {
+        func count(_ entity: Entity) -> Int { entity.children.reduce(1) { $0 + count($1) } }
+        func cameras(_ entity: Entity) -> Int {
+            entity.children.reduce(entity.components.has(PerspectiveCameraComponent.self) ? 1 : 0) {
+                $0 + cameras($1)
+            }
+        }
+        let root = renderer.root
+        return "makes \(makes) updates \(updates) scene \(root.scene != nil) active \(root.isActive) "
+            + "entities \(count(root)) cameras \(cameras(root))"
+    }
     /// Where the stick points: x to the right, y ahead.
     var direction = PlanPoint.zero
     var onRoomChange: (Room.ID?) -> Void = { _ in }
