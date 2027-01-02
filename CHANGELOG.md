@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.7
+
+Scans that stay, furniture that is found, and the camera in AR.
+
+- **Scanned rooms are kept.** The app decided by what the scanner reported on the way whether a room was worth keeping. When that was missing, every room was thrown away without a word. Now only the finished result counts. If something does go wrong, the screen says what, the raw scan is kept, and **Continue Scan** tries again.
+- While scanning you see what was found so far: walls, doors, windows and furniture.
+- **Furniture from the scan** is in your plan: wardrobes, cabinets high and low, shelves, fridge, cooker, oven, dishwasher, washing machine, sink, toilet, bathtub, sofa, chairs, tables, beds, TV and fireplace. Each has the size, height and angle it has in your home. Leave it out with one switch.
+- The scanner doesn't know every kind of furniture, a piano for example, and takes it for a cabinet or a table. **Change to Something Else**, in the **...** menu on the card of a piece, makes it what it is. New in the catalog: pianos and a fireplace.
+- **Open spaces become separate areas.** A kitchen that is open to the living room and a hallway without a door get their own name, floor and size, with a dashed line between them instead of a wall. Drag the line to move it. On the card of a room, **Divide Room** now also works without a wall.
+- Walls next to a corner that sticks into the room could come out slanted. They are straight now.
+- **AR no longer stays black.** When the camera picture is missing although the camera works, the app notices within a few seconds and draws it by another way. You can also switch that on yourself: **...**, then **Fix Black Camera Picture**.
+
 ## 0.5.6
 
 Does it fit here?
