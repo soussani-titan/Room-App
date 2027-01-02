@@ -3,8 +3,8 @@ import SDUIKit
 import SwiftUI
 
 /// A colour and material to choose for cabinets.
-struct FinishChoice {
-    let name: LocalizedStringKey
+struct FinishChoice: Sendable {
+    let name: LocalizedStringResource
     let finish: Finish
 
     static let fronts: [Self] = [
