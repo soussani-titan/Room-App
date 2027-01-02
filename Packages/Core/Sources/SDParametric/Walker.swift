@@ -53,7 +53,8 @@ public struct Walker: Sendable, Equatable {
     }
 
     /// Goes to a floor: straight up or down if there is a room, otherwise into its largest room.
-    public mutating func enter(_ floor: Floor, at place: PlanPoint? = nil) {
+    /// - Parameter items: where nobody can stand to begin with.
+    public mutating func enter(_ floor: Floor, at place: PlanPoint? = nil, among items: [PlacedItem] = []) {
         refresh(floor)
         let canStay = place != nil || self.floor != nil
         self.floor = floor.id
@@ -63,14 +64,57 @@ public struct Walker: Sendable, Equatable {
         let rooms = zip(floor.rooms, outlines).filter { !$0.0.type.isOutdoor }.map(\.1)
         let areas = (rooms.isEmpty ? outlines : rooms).map { ($0, abs(PlanGeometry.signedArea($0))) }
         guard let largest = areas.max(by: { $0.1 < $1.1 })?.0, largest.count > 2 else { return }
-        position = PlanGeometry.labelPoint(in: largest)
-        push()
-        // Towards the farthest corner, where there is most to see.
-        if let far = largest.max(by: { ($0 - position).length < ($1 - position).length }) {
-            let way = far - position
-            heading = atan2(way.x, -way.y)
-        }
+        (position, heading) = Self.view(of: largest, items.filter { $0.floor == floor.id && !$0.isHidden })
         pitch = 0
+        push()
+    }
+
+    /// Where a photographer would stand: at one end of the room, looking at the other.
+    private static func view(
+        of outline: [PlanPoint], _ items: [PlacedItem]
+    ) -> (place: PlanPoint, heading: Double) {
+        let middle = PlanGeometry.labelPoint(in: outline)
+        let obstacles = items.filter { $0.heights.upperBound > 0.3 && $0.heights.lowerBound < 1.9 }
+        func isFree(_ point: PlanPoint) -> Bool {
+            !obstacles.contains { item in
+                let way = point - item.position
+                return abs(way.dot(item.along)) < item.size.x / 2 + 0.3
+                    && abs(way.dot(item.front)) < item.size.z / 2 + 0.3
+            }
+        }
+        func sight(from place: PlanPoint, _ heading: Double) -> Double {
+            distance(from: place, [sin(heading), -cos(heading)], to: outline)
+        }
+        var best = (place: middle, heading: 0.0, score: -Double.infinity)
+        for index in 0..<24 {
+            let heading = Double(index) * .pi / 12
+            let back: PlanPoint = [-sin(heading), cos(heading)]
+            let end = distance(from: middle, back, to: outline) - 0.45
+            // The farthest place that isn't in the furniture.
+            let places = stride(from: max(end, 0), through: 0, by: -0.1).map { middle + back * $0 }
+            guard let place = places.first(where: isFree) ?? places.last else { continue }
+            let views = [-0.35, 0, 0.35].map { sight(from: place, heading + $0) }
+            let isHidden = obstacles.contains { item in
+                let way = item.position - place
+                return item.heights.upperBound > 1.3 && way.length < 1.3 && way.normalized.dot(-back) > 0.8
+            }
+            let score = views.reduce(0, +) / 3 - (isHidden ? 2 : 0) - (isFree(place) ? 0 : 3)
+            if score > best.score + 1e-9 { best = (place, heading, score) }
+        }
+        return (best.place, best.heading.remainder(dividingBy: 2 * .pi))
+    }
+
+    /// How far it is to the outline.
+    private static func distance(
+        from point: PlanPoint, _ direction: PlanPoint, to outline: [PlanPoint]
+    ) -> Double {
+        zip(outline, outline.dropFirst() + outline.prefix(1)).compactMap { start, end -> Double? in
+            let side = end - start
+            let turn = direction.cross(side)
+            guard abs(turn) > 1e-9 else { return nil }
+            let (ahead, along) = ((start - point).cross(side) / turn, (start - point).cross(direction) / turn)
+            return ahead > 1e-9 && along >= 0 && along <= 1 ? ahead : nil
+        }.min() ?? 0
     }
 
     /// Takes over changes to the floor's walls.

@@ -12,6 +12,8 @@ import UIKit
 final class LightRig {
     let root = Entity()
     private let sun = DirectionalLight()
+    /// Keeps the sun from getting in where walls and ceilings meet.
+    private var slabs: ModelEntity?
     /// The light around for each room. Nil is outdoors.
     private var rooms: [Room.ID?: Entity] = [:]
     private var lamps: [Lamp.ID: Entity] = [:]
@@ -75,6 +77,18 @@ final class LightRig {
             root.addChild(bulb)
             bulbs[lamp.id] = bulb
         }
+    }
+
+    private func cover(_ building: Building) {
+        slabs?.removeFromParent()
+        slabs = nil
+        guard let mesh = try? HomeRenderer.resource(HomeOverlay.slabs(of: building), name: "slabs") else {
+            return
+        }
+        let entity = ModelEntity(mesh: mesh, materials: [ScenePart.Role.exteriorWall.finish.rendered])
+        entity.components.set(ImageBasedLightReceiverComponent(imageBasedLight: light(in: nil)))
+        root.addChild(entity)
+        slabs = entity
     }
 
     /// - Parameter isSudden: without the time eyes take to get used to it.

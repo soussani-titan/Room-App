@@ -114,7 +114,7 @@ private final class Walk {
         }
         self.floor = floor
         walker.eyeHeight = eyeHeight
-        walker.enter(floor)
+        walker.enter(floor, among: items)
         renderer.show(building, items, surfaces: surfaces)
         (checked, isNew) = (nil, true)
         update()

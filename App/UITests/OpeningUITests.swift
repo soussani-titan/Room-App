@@ -69,6 +69,7 @@ final class OpeningUITests: XCTestCase {
         sleep(1)
         capture("opening-plan")
 
+        app.buttons["3D"].tap()
         app.buttons["Walk Through"].tap()
         sleep(15)
         capture("opening-walk")
