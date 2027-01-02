@@ -171,8 +171,8 @@ private struct ExportPlanView: View {
             .onChange(of: plan.units) { plan.scale = nil }
             Toggle("Lengths on Plans", isOn: $plan.showsDimensions)
             Toggle("Finished Sizes", isOn: $plan.finished)
-            if plan.parts(for: project).contains(.photos) {
-                Picker("Photos", selection: $plan.photographsAll) {
+            if plan.parts(for: project).contains(where: { $0 == .photos || $0 == .film }) {
+                Picker("Photos and Video", selection: $plan.photographsAll) {
                     Text("Main Rooms").tag(false)
                     Text("Every Room").tag(true)
                 }

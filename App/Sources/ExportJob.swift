@@ -50,6 +50,9 @@ final class ExportJob {
                     urls += try await Self.photos(project, plan, folder) { done in
                         Task { @MainActor in self.progress = before + done / count }
                     }
+                } else if part == .film {
+                    let before = progress
+                    urls.append(try await film(project, plan, folder) { self.progress = before + $0 / count })
                 } else {
                     urls += try await Self.write(part, project, plan, imprint, folder)
                 }
@@ -110,6 +113,15 @@ final class ExportJob {
             }
             return url
         }
+    }
+
+    private func film(
+        _ project: Project, _ plan: ExportPlan, _ folder: URL, onProgress: (Double) -> Void
+    ) async throws -> URL {
+        let tour = Tour(project, plan.photographed(in: project))
+        let url = folder.appending(path: ExportFiles.fileName(project.name) + ".mp4")
+        try await TourFilm(project, light: .morning(of: .now)).write(tour, to: url, onProgress: onProgress)
+        return url
     }
 
     /// One photo of each room, from where it looks best.

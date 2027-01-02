@@ -94,6 +94,19 @@ package final class HomeRenderer {
 
     func step(_ seconds: Double) { rig?.step(seconds) }
 
+    /// The camera, for whoever draws the home without a view.
+    var eye: Entity { camera }
+
+    /// Until then, it lacks the light around.
+    func getReady() async { await rig?.getReady() }
+
+    func look(from eye: SIMD3<Double>, heading: Double, pitch: Double, fieldOfView: Double) {
+        camera.camera.fieldOfViewInDegrees = Float(fieldOfView)
+        camera.camera.fieldOfViewOrientation = .vertical
+        let way = SIMD3<Double>(sin(heading) * cos(pitch), sin(pitch), -cos(heading) * cos(pitch))
+        camera.look(at: SIMD3<Float>(eye + way), from: SIMD3<Float>(eye), relativeTo: nil)
+    }
+
     func look(from walker: Walker) {
         camera.look(at: SIMD3<Float>(walker.gaze), from: SIMD3<Float>(walker.eye), relativeTo: nil)
     }

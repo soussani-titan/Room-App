@@ -1,6 +1,12 @@
-# Device checklist: 0.6.2
+# Device checklist: 0.6.3
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.3: video tour (5 minutes)
+
+1. **Export** > **Share a Preview**, turn off **Photos of Rooms**, **Create**. How long does it take?
+2. Play the video. Is it smooth? Does the light flicker, or is anything black or missing?
+3. Share it to Photos or a chat. Does it play there?
 
 ## New in 0.6.2: photos (5 minutes)
 

@@ -34,9 +34,11 @@ final class LightRig {
         var lamps: [Lamp.ID: Double] = [:]
     }
 
+    private var loading: Task<Void, Never>?
+
     init() {
         root.addChild(sun)
-        Task { [weak self] in
+        loading = Task { [weak self] in
             guard let day = Self.picture(tint: [0.97, 0.99, 1]),
                 let lamps = Self.picture(tint: [1, 0.86, 0.68]),
                 let first = try? await EnvironmentResource(equirectangular: day, withName: nil),
@@ -46,6 +48,8 @@ final class LightRig {
             self?.apply()
         }
     }
+
+    func getReady() async { await loading?.value }
 
     /// The entity whose light falls on everything in a room.
     func light(in room: Room.ID?) -> Entity {

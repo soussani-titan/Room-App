@@ -25,7 +25,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             case .installers: [.cover, .connections, .elevations, .plans]
             case .joiner: [.cover, .kitchens, .builtIns, .plans, .elevations]
             case .shopping: [.shopping, .furnishedPlans, .workbook]
-            case .preview: [.photos, .images]
+            case .preview: [.photos, .film, .images]
             case .model: [.usdz, .obj, .dxf]
             case .custom: []
             }
@@ -37,7 +37,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
         case cover, plans, furnishedPlans, rooms, elevations, openings, connections, finishes, furniture,
             shopping, kitchens, builtIns, check
         // Files of their own.
-        case photos, images, usdz, obj, glb, dxf, svg, workbook, csv, project
+        case photos, film, images, usdz, obj, glb, dxf, svg, workbook, csv, project
         public var id: Self { self }
 
         public var isPages: Bool {
@@ -45,7 +45,7 @@ public struct ExportPlan: Codable, Sendable, Equatable {
             case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
                 .furniture, .shopping, .kitchens, .builtIns, .check:
                 true
-            case .photos, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
+            case .photos, .film, .images, .usdz, .obj, .glb, .dxf, .svg, .workbook, .csv, .project: false
             }
         }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.3
+
+A video of your home.
+
+- **Export** > **Share a Preview** now makes a video tour too: one slow shot of each room, with its name, in Full HD. Three main rooms, or all of them.
+
 ## 0.6.2
 
 Photos of your home with real light.

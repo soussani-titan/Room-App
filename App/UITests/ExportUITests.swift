@@ -45,4 +45,29 @@ final class ExportUITests: XCTestCase {
         sleep(8)
         capture("export-quick-look")
     }
+
+    func testVideoTour() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
+        app.launch()
+        openDemo("Studio", in: app)
+        app.buttons["More"].tap()
+        app.buttons["Export"].tap()
+        XCTAssertTrue(text(app, containing: "Share a Preview").waitForExistence(timeout: 20))
+        text(app, containing: "Share a Preview").tap()
+        // Photos have a test of their own, and take long here.
+        let photos = app.switches.matching(NSPredicate(format: "label CONTAINS 'Photos of Rooms'")).firstMatch
+        XCTAssertTrue(photos.waitForExistence(timeout: 20))
+        photos.switches.firstMatch.tap()
+        capture("video-plan")
+        app.buttons["Create"].tap()
+        let video = text(app, containing: "Studio.mp4")
+        XCTAssertTrue(video.waitForExistence(timeout: 900))
+        capture("video-files")
+        video.tap()
+        for number in 1...6 {
+            sleep(3)
+            capture("video-\(number)")
+        }
+    }
 }

@@ -59,7 +59,7 @@ public enum ExportFiles {
                 return url
             }
         case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
-            .furniture, .shopping, .kitchens, .builtIns, .check, .photos, .images, .project:
+            .furniture, .shopping, .kitchens, .builtIns, .check, .photos, .film, .images, .project:
             return []
         }
     }
