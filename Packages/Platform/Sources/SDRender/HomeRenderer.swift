@@ -140,6 +140,13 @@ package final class HomeRenderer {
                 if part.role == .glass {
                     entity.components.set(DynamicLightShadowComponent(castsShadow: false))
                 }
+                // Shadows begin a little behind what throws them, so the sun would shine on what
+                // touches a ceiling this thin. A second one above it, out of sight, keeps it out.
+                if part.role == .ceiling, part.id.hasPrefix("ceiling-") {
+                    let roof = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: .gray)])
+                    roof.position.y = 0.12
+                    entity.addChild(roof)
+                }
             }
             if case .shine = part.role {
                 entity.components.set(DynamicLightShadowComponent(castsShadow: false))

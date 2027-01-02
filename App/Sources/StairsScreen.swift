@@ -85,7 +85,7 @@ struct StairsScreen: View {
                     switch view {
                     case .model:
                         DesignPicture(
-                            [item], angle: item.angle, turn: item.isMirrored ? -0.6 : 0.6, lift: 0.4,
+                            [item], angle: item.angle, turn: turn(item), lift: 0.4,
                             title: "Picture of the stairs")
                     case .plan:
                         FurnishedPlan(
@@ -108,6 +108,12 @@ struct StairsScreen: View {
         .padding(.horizontal)
         .padding(.bottom, 10)
         .background(.bar)
+    }
+
+    /// Stands where the steps are seen and not the tall side.
+    private func turn(_ item: PlacedItem) -> Double {
+        let isOnLeft = item.isMirrored != (item.stairs?.form == .half)
+        return isOnLeft ? -0.6 : 0.6
     }
 
     // MARK: Choices

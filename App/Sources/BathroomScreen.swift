@@ -127,7 +127,8 @@ struct BathroomScreen: View {
                         RoomSurfacesView(
                             alone, current, items: items, surfaces: session.project.surfaces, chosen: nil
                         ) { _ in }
-                    case .plan: SpacePlan(alone, items, plan?.findings ?? [], chosen: nil)
+                    case .plan:
+                        SpacePlan(alone, items, plan?.findings ?? [], chosen: nil).padding(.horizontal)
                     }
                 }
                 if let plans, plans.count > 1 {
@@ -135,6 +136,7 @@ struct BathroomScreen: View {
                         .buttonStyle(.glass)
                         .disabled(isWorking)
                         .accessibilityValue("\(shown + 1) of \(plans.count)")
+                        .padding(.trailing)
                 }
             }
             .frame(height: 260)
@@ -144,8 +146,8 @@ struct BathroomScreen: View {
                 Text("Plan").tag(Preview.plan)
             }
             .pickerStyle(.segmented)
+            .padding(.horizontal)
         }
-        .padding(.horizontal)
         .padding(.bottom, 10)
         .background(.bar)
     }

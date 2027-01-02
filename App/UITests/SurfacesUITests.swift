@@ -52,6 +52,12 @@ final class SurfacesUITests: XCTestCase {
         app.buttons["Walk Through"].tap()
         waitForRooms()
         capture("surfaces-walk")
+        // The strip comes on with the lamps.
+        app.buttons["Light"].tap()
+        app.buttons["Lamps On"].tap()
+        app.buttons["Light"].tap()
+        sleep(30)
+        capture("surfaces-strip")
     }
 
     /// Along the row of swatches.
