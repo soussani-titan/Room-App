@@ -36,3 +36,17 @@ private func room(_ sides: Int = 4, confidence: ScannedRoom.Confidence = .high) 
     let quality = ScanQuality(room(3), goodTracking: 0.5)
     #expect(quality.weaknesses == [.lostTracking(0.5), .missingWalls(3.0 / 14)])
 }
+
+@Test func aSideThatIsOpenToAScannedRoomIsNotAMissingWall() {
+    #expect(ScanQuality(room(3), goodTracking: 1, open: 3).grade == .good)
+}
+
+@Test func openSidesCountOnlyTowardsScannedRooms() throws {
+    let floor = DemoHome.studio.makeProject().building.floors[0]
+    let living = try #require(floor.rooms.first { $0.type == .living })
+    let kitchen = try #require(floor.rooms.first { $0.type == .kitchen })
+    let open = floor.openLength(of: living.id, to: [living.id, kitchen.id])
+    #expect(open > 2)
+    #expect(floor.openLength(of: kitchen.id, to: [living.id]) == open)
+    #expect(floor.openLength(of: living.id, to: [living.id]) == 0)
+}

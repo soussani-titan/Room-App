@@ -376,13 +376,17 @@ extension ScanScreen {
     fileprivate static func seenText(_ seen: Seen) -> String? {
         guard seen != Seen() else { return nil }
         var parts: [String] = []
-        if seen.walls > 0 { parts.append(String(localized: "\(seen.walls) walls")) }
-        if seen.doors > 0 { parts.append(String(localized: "\(seen.doors) doors")) }
-        if seen.windows > 0 { parts.append(String(localized: "\(seen.windows) windows")) }
+        if seen.walls > 0 { parts.append(counted("^[\(seen.walls) wall](inflect: true)")) }
+        if seen.doors > 0 { parts.append(counted("^[\(seen.doors) door](inflect: true)")) }
+        if seen.windows > 0 { parts.append(counted("^[\(seen.windows) window](inflect: true)")) }
         parts += seen.furniture.sorted { $0.key < $1.key }.map { category, count in
             count > 1 ? "\(count) × \(name(of: category))" : name(of: category)
         }
         return parts.formatted(.list(type: .and))
+    }
+
+    private static func counted(_ text: String.LocalizationValue) -> String {
+        String(AttributedString(localized: text).characters)
     }
 
     private static func name(of category: String) -> String {

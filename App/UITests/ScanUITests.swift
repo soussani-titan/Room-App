@@ -81,6 +81,8 @@ final class ScanUITests: XCTestCase {
         rename.buttons["Rename"].tap()
         XCTAssertTrue(text(app, containing: "Kitchen Renamed").waitForExistence(timeout: 5))
         capture("scan-rooms")
+        // The kitchen is open to the living room, which is no fault of the scan.
+        XCTAssertFalse(text(app, containing: "outline are missing").exists)
         text(app, containing: "Kitchen Renamed").tap()
         app.buttons["Scan Again"].tap()
         XCTAssertTrue(text(app, containing: "Scanning Kitchen Renamed again").waitForExistence(timeout: 10))
