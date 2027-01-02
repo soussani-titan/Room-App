@@ -138,13 +138,16 @@ public struct DocumentLayout {
         return (max(largest, plan.scale ?? 0), isWide)
     }
 
-    private func page(_ title: String, _ size: PlanPoint, note: String = "") -> Page {
+    /// - Parameter inset: space at the right end of the title.
+    private func page(
+        _ title: String, _ size: PlanPoint, note: String = "", inset: Double = 0
+    ) -> Page {
         var page = Page(title: title, size: size)
         write(title, at: [Self.margin, 46], size: 18, isBold: true, on: &page)
         if !note.isEmpty {
             write(
-                note, at: [size.x - Self.margin, 48], size: 9, ink: .secondary, alignment: .trailing,
-                on: &page)
+                note, at: [size.x - Self.margin - inset, 48], size: 9, ink: .secondary,
+                alignment: .trailing, on: &page)
         }
         page.drawing.add(
             .labels, .line([Self.margin, 62], [size.x - Self.margin, 62], .init(.faint, 0.5)))
@@ -194,7 +197,11 @@ public struct DocumentLayout {
         if showsDimensions, !plan.finished, !floor.measurements.isEmpty { notes.append("✓ by hand") }
         var page = page(
             title ?? (items.isEmpty ? floor.name : "\(floor.name), Furnished"), size,
-            note: notes.joined(separator: ", "))
+            note: notes.joined(separator: ", "), inset: project.building.site == nil ? 0 : 36)
+        if let site = project.building.site {
+            page.drawing.add(
+                .northArrow(site.north, radius: 9), at: [size.x - Self.margin - 14, 44], scale: 1)
+        }
         let room = Self.room(on: size)
         let points = Self.pointsPerMetre / Double(scale)
         let bounds = Self.bounds(of: floor)

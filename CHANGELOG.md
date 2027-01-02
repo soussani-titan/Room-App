@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.7
+
+See your home at any time of day.
+
+- **Light**, in the walkthrough: choose the day and the time. The sun stands where it really stands then, comes in through the windows and throws shadows.
+- Every room is as bright as its windows make it. A hallway without a window is darker than the living room, and your eyes get used to it as you walk.
+- Lamps really light the room, from what you placed: pendants, spots, floor and table lamps. Rooms without one get a plain bulb. They come on by themselves when it gets dark, or when you say so.
+- **Set North**, in the **...** menu of the plan: drag the arrow, or let the compass do it. Plans and PDFs then show a north arrow.
+- Switching the design in the walkthrough now shows at once.
+
 ## 0.5.6
 
 Does it fit here?

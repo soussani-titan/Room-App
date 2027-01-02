@@ -1,0 +1,58 @@
+import XCTest
+
+/// Day and night in the walkthrough, and which way is north.
+@MainActor
+final class LightUITests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    func testDayAndNight() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
+        app.launch()
+        openDemo("Two-Bedroom Apartment", in: app)
+        app.buttons["Plan"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 10))
+
+        app.buttons["Plan Options"].tap()
+        app.buttons["Set North"].tap()
+        let dial = app.descendants(matching: .any)["north-dial"].firstMatch
+        XCTAssertTrue(dial.waitForExistence(timeout: 10))
+        // North is down, so the sun comes in through the living room's window.
+        dial.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.94)).tap()
+        sleep(1)
+        capture("light-north")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["north"].firstMatch.waitForExistence(timeout: 10))
+        sleep(1)
+        capture("light-plan")
+
+        app.buttons["3D"].tap()
+        app.buttons["Walk Through"].tap()
+        let walk = app.descendants(matching: .any)["walkthrough"].firstMatch
+        XCTAssertTrue(walk.waitForExistence(timeout: 20))
+        sleep(15)
+        // Towards the windows.
+        walk.swipeRight()
+        sleep(3)
+        capture("light-morning")
+
+        app.buttons["Light"].tap()
+        let time = app.sliders["Time of Day"]
+        XCTAssertTrue(time.waitForExistence(timeout: 10))
+        capture("light-panel")
+        time.adjust(toNormalizedSliderPosition: 0.92)
+        sleep(4)
+        capture("light-night")
+        app.buttons["Lamps Off"].tap()
+        sleep(4)
+        capture("light-dark")
+        app.buttons["Lamps On"].tap()
+        time.adjust(toNormalizedSliderPosition: 0.7)
+        sleep(4)
+        app.buttons["Light"].tap()
+        sleep(2)
+        capture("light-evening")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
+    }
+}

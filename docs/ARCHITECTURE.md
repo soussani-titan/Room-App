@@ -77,6 +77,12 @@ One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data
 - Stills and video through `RealityRenderer`, offscreen.
 - Simulator and CI: geometry and entity counts are asserted; pixels are not.
 
+### Light
+
+- `SDCore/Site.swift`: where north is on the plan (stored in `Building.site`), the sun's position for a date and place, and a place for each time zone (`TimeZonePlaces`, made by `scripts/timezones.py`).
+- `SDParametric/Light`: `Sky` gives lux for a clear sky. `HomeLight` spreads daylight and lamp light over the rooms: each room is a box whose light leaves through its surfaces and doors. `LightScene` scales the result to what eyes that are used to the room see.
+- `SDRender/LightRig.swift` shows a `LightScene`: one image-based light per room, the sun with a shadow map fitted to the home, and up to eight lamps. `HomeScene.parts(isLitByRoom:)` splits walls by side, because each side belongs to another room.
+
 ## 7. Plans and exports
 
 `SDPlan2D` produces a **drawing display list**: lines, arcs, text, hatches and layers in real-world units. Backends:

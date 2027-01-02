@@ -58,7 +58,7 @@ struct ProjectView: View {
     }
 
     private enum Sheet: Identifiable {
-        case rooms, tapeMeasures, versions, catalog, items, export, space, designs
+        case rooms, tapeMeasures, versions, catalog, items, export, space, designs, north
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
@@ -188,6 +188,9 @@ struct ProjectView: View {
         }
         .ignoresSafeArea()
         .safeAreaInset(edge: .bottom) { controls(session) }
+        .overlay(alignment: .topTrailing) {
+            if mode == .plan, let site = building.site { northButton(site) }
+        }
         .onChange(of: building) {
             // Undo can take the visible floor away.
             if let id = visibleFloor, !building.floors.contains(where: { $0.id == id }) {
@@ -252,7 +255,7 @@ struct ProjectView: View {
                 if let floor = planFloor(building), let room = floor.rooms.first(where: { $0.id == id }) {
                     WallSheet(floor: floor, room: room, wall: wall)
                 }
-            case .designs, .space, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
+            case .designs, .space, .north, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
             }
         }
     }
@@ -264,6 +267,7 @@ struct ProjectView: View {
             if let floor = planFloor(session.project.building) {
                 DesignsScreen(session: session, floor: floor)
             }
+        case .north: NorthScreen(session: session)
         case .space:
             if let floor = planFloor(session.project.building) {
                 SpaceScreen(session: session, floor: floor, isMarked: $marksSpace) { item in
@@ -509,6 +513,16 @@ extension ProjectView {
         .padding(.horizontal)
     }
 
+    private func northButton(_ site: Site) -> some View {
+        Button("Set North", systemImage: "location.north.fill") { sheet = .north }
+            .labelStyle(.iconOnly)
+            .rotationEffect(.radians(site.north + .pi / 2))
+            .foregroundStyle(.secondary)
+            .frame(width: 44, height: 44)
+            .padding(.trailing, 12)
+            .accessibilityIdentifier("north")
+    }
+
     private func planMenu(_ session: ProjectSession) -> some View {
         let building = session.project.building
         let below = planFloor(building).flatMap { building.floor(below: $0.id) }
@@ -520,6 +534,7 @@ extension ProjectView {
             Section {
                 Button("Tape Measures", systemImage: "ruler") { sheet = .tapeMeasures }
                 Button("Straighten Walls", systemImage: "square.dashed") { straighten(session) }
+                Button("Set North", systemImage: "location.north.line") { sheet = .north }
                 if let below {
                     Button("Line Up With Floor Below", systemImage: "square.2.layers.3d") {
                         itemEditor.select([])

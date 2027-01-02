@@ -239,3 +239,14 @@ func textNeverCoversText(demo: DemoHome, scale: Double) {
         }
     }
 }
+
+@Test func theNorthArrowPointsNorth() throws {
+    for north in [-Double.pi / 2, 0, 1] {
+        let drawing = Drawing.northArrow(north, radius: 10)
+        let letter = try #require(
+            drawing.items.lazy.compactMap { item -> PlanPoint? in
+                if case .text(let text) = item.shape { text.position } else { nil }
+            }.first)
+        #expect((letter.normalized - [cos(north), sin(north)]).length < 1e-9)
+    }
+}

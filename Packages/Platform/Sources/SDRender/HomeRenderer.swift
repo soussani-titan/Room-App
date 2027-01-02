@@ -42,9 +42,12 @@ package final class HomeRenderer {
     }
 
     private let style: Style
+    /// Light by time of day, for whoever walks through.
+    private let rig: LightRig?
 
     package init(_ style: Style) {
         self.style = style
+        rig = style == .walkingThrough ? LightRig() : nil
         root.addChild(home)
         root.addChild(furniture.root)
         root.addChild(frame)
@@ -55,29 +58,28 @@ package final class HomeRenderer {
         camera.camera.near = 0.05
         root.addChild(camera)
 
+        if let rig {
+            root.addChild(rig.root)
+            furniture.light = { rig.light(in: $0) }
+            ground.model = ModelComponent(mesh: .generatePlane(width: 120, depth: 120), materials: [])
+            root.addChild(ground)
+            return
+        }
         let sun = DirectionalLight()
         sun.light.intensity = 2600
         sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 60, depthBias: 2)
         sun.look(at: .zero, from: [5, 12, 7], relativeTo: nil)
         root.addChild(sun)
-
-        if style == .walkingThrough {
-            // Ceilings keep the sun out, so whoever walks here carries a soft light.
-            let lamp = PointLight()
-            lamp.light.intensity = 9000
-            lamp.light.attenuationRadius = 14
-            lamp.position = [0, 0.3, 0.2]
-            camera.addChild(lamp)
-            ground.model = ModelComponent(
-                mesh: .generatePlane(width: 120, depth: 120),
-                materials: [
-                    SimpleMaterial(
-                        color: UIColor(red: 0.62, green: 0.66, blue: 0.58, alpha: 1), roughness: 1.0,
-                        isMetallic: false)
-                ])
-            root.addChild(ground)
-        }
     }
+
+    /// Lights the home for someone who stands in a room.
+    func light(_ setting: LightSetting, in room: Room.ID?, at eye: SIMD3<Double>, isSudden: Bool) {
+        guard let scene = rig?.light(setting, in: room, at: eye, isSudden: isSudden) else { return }
+        furniture.lampsShine = scene.lampsOn
+        ground.model?.materials = [UnlitMaterial(color: UIColor(scene.colors.ground))]
+    }
+
+    func step(_ seconds: Double) { rig?.step(seconds) }
 
     func look(from walker: Walker) {
         camera.look(at: SIMD3<Float>(walker.gaze), from: SIMD3<Float>(walker.eye), relativeTo: nil)
@@ -91,6 +93,7 @@ package final class HomeRenderer {
         _ building: Building, _ items: [PlacedItem], surfaces: [RoomSurfaces],
         selection: Set<PlacedItem.ID> = [], wrong: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
     ) {
+        rig?.show(building, items)
         furniture.show(items, in: building, selection: selection, wrong: wrong)
         if framed != self.framed || building != self.building {
             self.framed = framed
@@ -102,7 +105,7 @@ package final class HomeRenderer {
         self.building = building
         self.surfaces = surfaces
         ground.position.y = Float(min(building.floors.map(\.elevation).min() ?? 0, 0)) - 0.03
-        let parts = HomeScene.parts(for: building, surfaces: surfaces)
+        let parts = HomeScene.parts(for: building, surfaces: surfaces, isLitByRoom: rig != nil)
         let current = Set(parts.map(\.id))
         for (id, item) in shown where !current.contains(id) {
             item.entity.removeFromParent()
@@ -115,6 +118,14 @@ package final class HomeRenderer {
             let entity = ModelEntity(mesh: mesh, materials: [material(for: part)])
             // Whoever walks through finds every door open.
             if style != .fromOutside, case .leaf = part.role { entity.isEnabled = false }
+            if let rig {
+                entity.components.set(
+                    ImageBasedLightReceiverComponent(imageBasedLight: rig.light(in: part.litIn)))
+                // The sun comes in.
+                if part.role == .glass {
+                    entity.components.set(DynamicLightShadowComponent(castsShadow: false))
+                }
+            }
             home.addChild(entity)
             shown[part.id] = (part, entity)
         }

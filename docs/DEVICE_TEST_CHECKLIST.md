@@ -1,6 +1,13 @@
-# Device checklist: 0.5.6
+# Device checklist: 0.5.7
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.7: light (5 minutes)
+
+1. Plan > **...** > **Set North** > **Use Compass**. Does a compass button appear at all in LiveContainer? Hold the phone flat and turn until the plan lies like your home. Does the arrow agree with the Compass app, give or take 10°?
+2. Walk through at the time it is now. Does the sun come in through the same windows as in reality?
+3. **Light** > move the time slider slowly. Is it smooth? Is the room too dark or too bright at noon and at night?
+4. At night, go from a room with a lamp into the next one. Do your eyes "get used to it", or does it flicker?
 
 ## New in 0.5.6: does it fit? (10 minutes)
 

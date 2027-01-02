@@ -11,13 +11,14 @@ public struct WalkView: View {
     private let surfaces: [RoomSurfaces]
     private let floor: Floor.ID?
     private let eyeHeight: Double
+    private let light: LightSetting
     private let onRoomChange: (Room.ID?) -> Void
     @State private var walk = Walk()
 
     /// - Parameter onRoomChange: called with the room someone just walked into.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], floor: Floor.ID?,
-        eyeHeight: Double,
+        eyeHeight: Double, light: LightSetting,
         onRoomChange: @escaping (Room.ID?) -> Void
     ) {
         self.building = building
@@ -25,6 +26,7 @@ public struct WalkView: View {
         self.surfaces = surfaces
         self.floor = floor
         self.eyeHeight = eyeHeight
+        self.light = light
         self.onRoomChange = onRoomChange
     }
 
@@ -60,21 +62,28 @@ public struct WalkView: View {
             WalkingStick { walk.direction = $0 }.padding(28)
         }
         .background {
+            let sky = Sky(building.sun(at: light.date, in: light.zone)).colors
             LinearGradient(
-                colors: [
-                    Color(red: 0.62, green: 0.76, blue: 0.9), Color(red: 0.88, green: 0.92, blue: 0.95),
-                ], startPoint: .top, endPoint: .bottom
+                colors: [Color(UIColor(sky.top)), Color(UIColor(sky.horizon))], startPoint: .top,
+                endPoint: .bottom
             )
             .ignoresSafeArea()
         }
-        .onChange(of: Place(building: building, floor: floor, eyeHeight: eyeHeight), initial: true) {
+        .onChange(of: light, initial: true) { walk.light(light) }
+        .onChange(of: place, initial: true) {
             walk.onRoomChange = onRoomChange
             walk.enter(building, items, surfaces, floor, eyeHeight: eyeHeight)
         }
     }
 
+    private var place: Place {
+        Place(building: building, items: items, surfaces: surfaces, floor: floor, eyeHeight: eyeHeight)
+    }
+
     private struct Place: Equatable {
         let building: Building
+        let items: [PlacedItem]
+        let surfaces: [RoomSurfaces]
         let floor: Floor.ID?
         let eyeHeight: Double
     }
@@ -92,6 +101,9 @@ private final class Walk {
     private var floor: Floor?
     private var room: Room.ID?
     private var checked: PlanPoint?
+    private var setting: LightSetting?
+    /// Nothing is lit yet.
+    private var isNew = true
 
     func enter(
         _ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces], _ id: Floor.ID?,
@@ -104,8 +116,22 @@ private final class Walk {
         walker.eyeHeight = eyeHeight
         walker.enter(floor)
         renderer.show(building, items, surfaces: surfaces)
-        checked = nil
+        (checked, isNew) = (nil, true)
         update()
+    }
+
+    func light(_ setting: LightSetting) {
+        self.setting = setting
+        guard floor != nil else { return }
+        light(isSudden: true)
+    }
+
+    private func light(isSudden: Bool) {
+        guard let setting else { return }
+        let isOutside = floor?.rooms.first { $0.id == room }?.type.isOutdoor ?? true
+        renderer.light(
+            setting, in: isOutside ? nil : room, at: walker.eye, isSudden: isSudden || isNew)
+        isNew = false
     }
 
     func turn(right: Double, up: Double) {
@@ -114,6 +140,7 @@ private final class Walk {
     }
 
     func step(_ seconds: Double) {
+        renderer.step(seconds)
         guard direction != .zero else { return }
         walker.walk(direction, seconds: seconds)
         update()
@@ -131,10 +158,10 @@ private final class Walk {
         let now = floor?.rooms.first { room in
             floor.map { PlanGeometry.contains($0.outline(of: room, .centerline), walker.position) } ?? false
         }?.id
-        if now != room {
-            room = now
-            onRoomChange(now)
-        }
+        let isChanged = now != room
+        room = now
+        if isChanged { onRoomChange(now) }
+        if isChanged || isNew { light(isSudden: false) }
     }
 }
 
