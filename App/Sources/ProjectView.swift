@@ -57,11 +57,9 @@ struct ProjectView: View {
         var room: Room?
     }
 
-    /// A screen in front shows the home in 3D itself.
-    private var hasOther3DView: Bool {
-        if case .surfaces = sheet { return true }
-        return isWalking || augmented != nil || checkedItem != nil || scan != nil
-    }
+    /// A screen with the camera is in front. Behind other screens the 3D view stays: made again, it
+    /// can be empty.
+    private var isCameraInFront: Bool { augmented != nil || checkedItem != nil || scan != nil }
 
     private enum Sheet: Identifiable {
         case rooms, tapeMeasures, versions, catalog, items, export, space, designs
@@ -187,7 +185,7 @@ struct ProjectView: View {
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
                     visibleFloor: visibleFloor, editor: $itemEditor,
                     ruler: ruler == nil ? nil : Binding($ruler), findings: findings,
-                    isCovered: hasOther3DView,
+                    isCovered: isCameraInFront,
                     onEdit: { session.change($0) })
             }
         }
