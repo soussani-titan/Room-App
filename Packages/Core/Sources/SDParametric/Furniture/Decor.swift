@@ -156,7 +156,92 @@ extension Shaper {
                 [(shade * 0.7, h * 0.4), (shade, h), (shade - 0.004, h), (shade * 0.7 - 0.004, h * 0.4)],
                 segments: 28)
             sphere(.light, [0, h * 0.68, 0], radius: shade * 0.5, segments: 14)
+        case .cluster:
+            cylinder(.frame, y: h - 0.03...h, radius: radius * 0.55, segments: 36)
+            for index in 0..<3 {
+                let angle = Double(index) * 2 * .pi / 3
+                let ball = radius * 0.4
+                let x = sin(angle) * (radius - ball)
+                let z = cos(angle) * (radius - ball)
+                let low = h * [0, 0.26, 0.13][index]
+                rod(
+                    .frame, [x * 0.7, h - 0.025, z * 0.7], [x, low + ball * 2 - 0.005, z], radius: 0.003,
+                    segments: 6)
+                sphere(.light, [x, low + ball, z], radius: ball, segments: 20)
+                cylinder(.frame, x: x, z: z, y: low + ball * 1.9...low + ball * 2 + 0.02, radius: ball * 0.3)
+            }
+        case .ring:
+            let thick = 0.02
+            lathe(
+                .frame,
+                [
+                    (radius - thick, 0.004), (radius - thick, 0.035), (radius, 0.035), (radius, 0.004),
+                ].reversed(), segments: 56)
+            lathe(
+                .light, [(radius - thick, 0.006), (radius - thick, 0), (radius, 0), (radius, 0.006)],
+                segments: 56)
+            for index in 0..<3 {
+                let angle = Double(index) * 2 * .pi / 3
+                let out: SIMD3<Double> = [sin(angle), 0, cos(angle)]
+                rod(
+                    .frame, out * (radius - thick / 2) + [0, 0.03, 0], out * 0.03 + [0, h - 0.02, 0],
+                    radius: 0.0015, segments: 5)
+            }
+            cylinder(.frame, y: h - 0.025...h, radius: 0.06, segments: 28)
+        case .panel:
+            box(.frame, -w / 2...w / 2, h * 0.15...h, -d / 2...d / 2)
+            box(
+                .light, -w / 2 + 0.012...w / 2 - 0.012, 0...h * 0.2, -d / 2 + 0.012...d / 2 - 0.012,
+                round: 0.002)
+        case .fan:
+            let hub = min(0.11, radius * 0.25)
+            let blade = h * 0.42
+            rod(.frame, [0, blade, 0], [0, h - 0.02, 0], radius: 0.012)
+            cylinder(.frame, y: h - 0.05...h, radius: 0.065, top: 0.075, segments: 28)
+            cylinder(.frame, y: blade - 0.05...blade + 0.06, radius: hub, segments: 36)
+            sphere(
+                .light, [0, min(hub * 0.8, blade * 0.5), 0], radius: hub * 0.95, height: min(hub * 1.6, blade)
+            )
+            for index in 0..<5 {
+                at([0, blade, 0], turned: Double(index) * 2 * .pi / 5) {
+                    $0.sheet(.shade, columns: 4, rows: 8, thickness: 0.008) { u, v in
+                        let wide = 0.055 + 0.03 * v
+                        let x = (u - 0.5) * 2 * wide
+                        return [x, x * 0.18, hub * 0.8 + v * (radius - hub * 0.8 - 0.012)]
+                    }
+                }
+            }
+        case .upDown:
+            let tube = min(w / 2, d * 0.4)
+            let z = d / 2 - tube
+            box(.frame, -tube * 0.6...tube * 0.6, h * 0.3...h * 0.7, -d / 2...z)
+            lathe(.frame, z: z, [(tube - 0.004, 0), (tube, 0), (tube, h), (tube - 0.004, h)], segments: 32)
+            for y in [0.02...0.03, h - 0.03...h - 0.02] as [Span] {
+                cylinder(.light, z: z, y: y, radius: tube - 0.004, segments: 32)
+            }
+        case .overPicture:
+            let tube = min(h * 0.25, 0.014)
+            cylinderForward(.frame, at: [0, h * 0.42, -d / 2], length: 0.014, radius: h * 0.42)
+            tubeArm(h, d, tube)
+            rod(.frame, [-w / 2, h - tube, d / 2 - tube], [w / 2, h - tube, d / 2 - tube], radius: tube)
+            box(
+                .light, -w / 2 + 0.012...w / 2 - 0.012, h - tube * 2.1...h - tube * 1.7,
+                d / 2 - tube * 1.6...d / 2 - tube * 0.4, round: 0)
+        case .strip:
+            box(.frame, -w / 2...w / 2, 0...h, -d / 2...0)
+            box(.light, -w / 2 + 0.002...w / 2 - 0.002, h * 0.12...h * 0.88, -0.001...d / 2, round: 0.002)
         }
+    }
+
+    /// From the plate on the wall up to the lamp itself.
+    private mutating func tubeArm(_ h: Double, _ d: Double, _ radius: Double) {
+        let path: [SIMD3<Double>] = (0...8).map { step in
+            let t = Double(step) / 8
+            return [
+                0, h * 0.42 + (h * 0.58 - radius) * sin(t * .pi / 2), -d / 2 + 0.01 + (d - 0.01 - radius) * t,
+            ]
+        }
+        tube(.frame, path, radius: radius * 0.5, segments: 8)
     }
 
     private mutating func cord(_ h: Double, to low: Double) {

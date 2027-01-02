@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.5
+
+More to place, and shortcuts.
+
+- **54 more pieces** in the catalog, now 389: cookers, kettle, toaster, coffee machine, mixer, chest freezer, water heaters, laptop, projector and screen; treadmill, exercise bike, rowing machine, weights, pool and table tennis tables in the new group **Sport & Play**; high chair, changing table, pet bed, cat tree, aquarium; eleven more lamps, among them LED strips and a ceiling fan; books, baskets, cushions, a wall of pictures and a Christmas tree; a hanging egg chair and a fire bowl.
+- A cooker in a scan becomes one piece instead of three.
+- **Shortcuts**: "Open Last Project" and "Start New Scan" for Siri, the Shortcuts app and the Action button. They probably don't appear when the app runs inside LiveContainer.
+
 ## 0.6.4
 
 Try colors on your real walls.

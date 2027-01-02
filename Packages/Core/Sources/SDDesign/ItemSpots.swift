@@ -188,7 +188,12 @@ public struct ItemSpots: Sendable {
         func isKitchen(_ item: CatalogItem) -> Bool {
             item.category == .kitchen || item.category == .appliances && item.rooms.contains(.kitchen)
         }
-        if case .hood = a.shape { return if case .hob = b.shape { true } else { false } }
+        if case .hood = a.shape {
+            return switch b.shape {
+            case .hob, .cooker: true
+            default: false
+            }
+        }
         return isKitchen(a) && isKitchen(b) && a.mount == b.mount
     }
 

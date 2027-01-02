@@ -130,8 +130,8 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
     #expect(
         kinds
             == [
-                "base-cabinet-60", "base-cabinet-60", "bed-160", "bookcase", "dining-chair-wood",
-                "dining-table-6", "fridge-tall", "hob-60", "oven", "sofa-3", "tv-stand-55", "tv-unit",
+                "base-cabinet-60", "bed-160", "bookcase", "cooker-60", "dining-chair-wood",
+                "dining-table-6", "fridge-tall", "sofa-3", "tv-stand-55", "tv-unit",
                 "wall-cabinet-60", "wardrobe-3",
             ])
     func item(_ id: String) throws -> PlacedItem { try #require(items.first { $0.catalogID == id }) }

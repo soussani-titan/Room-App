@@ -170,14 +170,9 @@ public enum ScannedFurniture {
         case "stove", "oven":
             if h < 0.25 { return [Match("hob-60", elevation: box.top - 0.05)] }
             if box.bottom > 0.25 || h < 0.7 { return [Match("oven")] }
-            // A cooker on the floor: an oven with a hob on top.
-            let top = min(max(h, 0.8), 1)
-            let base = Cabinet.grid(1, [.init(.drawer, 0.16), .init(.panel, 0.84)], handle: .none)
-            return [
-                Match("base-cabinet-60", base, size: [w, top - 0.05, d]),
-                Match("oven", size: [max(w - 0.02, 0.4), 0.58, max(d, 0.4)], elevation: top - 0.7),
-                Match("hob-60", size: [max(w - 0.02, 0.4), 0.05, max(d - 0.06, 0.4)], elevation: top - 0.05),
-            ]
+            // A cooker on the floor. Higher boxes include what hangs above it.
+            let id = w < 0.55 ? "cooker-50" : w > 0.75 ? "cooker-90" : "cooker-60"
+            return [Match(id, size: [max(w, 0.4), min(max(h, 0.8), 1), max(d, 0.4)])]
         case "dishwasher": return [Match("dishwasher-60")]
         case "washerDryer":
             guard h > 1.3 else { return [Match("washing-machine")] }

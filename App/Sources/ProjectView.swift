@@ -103,7 +103,10 @@ struct ProjectView: View {
             session = model.session(for: id)
             visibleFloor = session?.project.building.floors.first?.id
             refreshScanState()
+            startWantedScan()
         }
+        .onChange(of: ShortcutRequests.shared.projectToScan) { startWantedScan() }
+        .onChange(of: scan != nil) { ShortcutRequests.shared.isScanning = scan != nil }
         .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
                 ScanScreen(
@@ -129,6 +132,13 @@ struct ProjectView: View {
         .onChange(of: scenePhase) { if scenePhase != .active { session?.flush() } }
         .task(id: isCameraInFront) { await prepareCatalog() }
         .onDisappear { session?.flush() }
+    }
+
+    /// For the shortcut "Start New Scan".
+    private func startWantedScan() {
+        guard session != nil, ShortcutRequests.shared.projectToScan == id else { return }
+        ShortcutRequests.shared.projectToScan = nil
+        if ScanScreen.isSupported { scan = .init() }
     }
 
     private func refreshScanState() {

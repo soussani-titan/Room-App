@@ -54,6 +54,14 @@ public enum Shape: Sendable, Hashable {
     case fireplace
     /// Where a wire or a pipe ends, with several inserts in one frame.
     case connection(Connection, count: Int)
+    /// Oven and hob in one, on the floor.
+    case cooker(zones: Int)
+    case waterHeater
+    case gadget(Gadget)
+    case sport(Sport)
+    case highChair
+    case pet(Pet)
+    case ornament(Ornament)
     case box
 
     public struct Sofa: Sendable, Hashable {
@@ -129,6 +137,27 @@ public enum Shape: Sendable, Hashable {
         case floor, tripod, arc, table, globe
         case pendantDome, pendantGlobe, pendantDrum, bar, chandelier
         case ceilingDisc, spots, wall
+        /// Several small globes on one plate, a glowing ring on wires, and a flat panel.
+        case cluster, ring, panel
+        case fan
+        /// A tube on the wall that shines up and down, a bar over a picture or a mirror, and a strip of
+        /// LEDs to stick on.
+        case upDown, overPicture, strip
+    }
+
+    public enum Gadget: Sendable, Hashable {
+        case kettle, toaster, coffeeMachine, mixer, computer, projector, projectorScreen, speakerSmall,
+            chestFreezer
+    }
+
+    public enum Sport: Sendable, Hashable {
+        case treadmill, bike, rower, weightBench, dumbbells, poolTable, tableTennis, swing
+    }
+
+    public enum Pet: Sendable, Hashable { case bed, catTree, aquarium }
+
+    public enum Ornament: Sendable, Hashable {
+        case books, candles, basket, cushion, gallery, tree, fireBowl
     }
 
     public enum Plant: Sendable, Hashable { case ficus, palm, snake, succulent, hanging }

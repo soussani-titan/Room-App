@@ -88,6 +88,13 @@ extension Shaper {
         case .piano(let style): piano(style, w, h, d)
         case .fireplace: fireplace(w, h, d)
         case .connection(let kind, let count): connection(kind, count, w, h, d)
+        case .cooker(let zones): cooker(zones, w, h, d)
+        case .waterHeater: waterHeater(w, h, d)
+        case .gadget(let gadget): self.gadget(gadget, w, h, d)
+        case .sport(let sport): self.sport(sport, w, h, d)
+        case .highChair: highChair(w, h, d)
+        case .pet(let pet): self.pet(pet, w, h, d)
+        case .ornament(let ornament): self.ornament(ornament, w, h, d)
         case .box: box(.body, -w / 2...w / 2, 0...h, -d / 2...d / 2)
         }
     }

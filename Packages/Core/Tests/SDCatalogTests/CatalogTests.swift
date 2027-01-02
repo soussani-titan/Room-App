@@ -11,7 +11,7 @@ struct CatalogTests {
     }
 
     @Test func hasEnoughForEveryRoom() {
-        #expect(Catalog.items.count >= 250)
+        #expect(Catalog.items.count >= 380)
         #expect(Set(Catalog.items.map(\.id)).count == Catalog.items.count)
         #expect(Set(Catalog.items.map(\.name)).count == Catalog.items.count)
         for room in RoomType.allCases {

@@ -4,7 +4,7 @@ import SDCore
 public struct CatalogItem: Sendable, Identifiable, Equatable {
     public enum Category: String, Sendable, CaseIterable, Codable {
         case seating, tables, beds, storage, lighting, kitchen, bathroom, appliances, electronics, decor
-        case outdoor, heating, connections
+        case sport, outdoor, heating, connections
     }
 
     public enum Mount: String, Sendable, Codable {

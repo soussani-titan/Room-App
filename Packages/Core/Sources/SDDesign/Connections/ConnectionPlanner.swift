@@ -207,13 +207,18 @@ public struct ConnectionPlanner {
     /// A socket for everything that plugs in.
     private mutating func appliance(_ item: PlacedItem, _ room: Room) {
         switch item.shape {
-        case .fridge, .dishwasher, .oven, .washer, .hob, .hood: break
+        case .fridge, .dishwasher, .oven, .washer, .hob, .hood, .cooker, .gadget(.chestFreezer): break
         // A tall housing for a fridge has the fridge inside.
         case .cabinet where item.catalogID == "fitted-fridge": break
         default: return
         }
         guard let (face, place) = back(of: item, within: 0.35) else { return }
-        if case .hob = item.shape {
+        let cooks =
+            switch item.shape {
+            case .hob, .cooker: true
+            default: false
+            }
+        if cooks {
             put("cooker", .kitchen, on: face, at: place, middle: 0.3, slack: 0.3, room)
         } else if case .hood = item.shape {
             let top = min(item.heights.upperBound + 0.08, 2.2)
@@ -252,7 +257,7 @@ public struct ConnectionPlanner {
             let blocked = items.compactMap { item -> ClosedRange<Double>? in
                 switch item.shape {
                 case .kitchenSink, .insetSink: span(item, face, 0.25)
-                case .hob: span(item, face, 0.1)
+                case .hob, .cooker: span(item, face, 0.1)
                 default:
                     // Tall units stand in front of the wall.
                     item.mount != .wall && item.heights.upperBound > 1.1 && item.size.z > 0.3

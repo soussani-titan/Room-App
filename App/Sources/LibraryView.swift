@@ -81,6 +81,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .sheet(item: $exported) { ShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
         .onOpenURL(perform: open)
+        .onChange(of: ShortcutRequests.shared.request, initial: true) { followShortcut() }
         // Any file: iOS doesn't know SpaceDraft's own type when the app runs inside another one.
         .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result { open(url) }
@@ -172,6 +173,23 @@ struct LibraryView: View {
 
     private func open(_ url: URL) {
         Task { show(await model.open(url)) }
+    }
+
+    private func followShortcut() {
+        let requests = ShortcutRequests.shared
+        switch requests.take() {
+        case .lastProject: show(model.projects.first?.id)
+        case .newScan:
+            // One that was never scanned is as good as a new one.
+            let name = String(localized: "New Home")
+            guard
+                let id = model.projects.first(where: \.building.isEmpty)?.id
+                    ?? model.createProject(named: name)
+            else { return }
+            requests.projectToScan = id
+            show(id)
+        case nil: break
+        }
     }
 
     private func show(_ id: Project.ID?) { if let id { path = [id] } }

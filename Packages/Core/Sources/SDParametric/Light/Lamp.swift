@@ -34,7 +34,11 @@ extension Shape {
             case .chandelier: (1800, false)
             case .ceilingDisc: (1800, true)
             case .spots: (1200, true)
-            case .wall: (400, false)
+            case .wall, .upDown: (400, false)
+            case .cluster, .ring, .panel: (1800, false)
+            case .fan: (1100, false)
+            case .overPicture: (350, true)
+            case .strip: (600, false)
             }
         default: nil
         }

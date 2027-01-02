@@ -18,7 +18,7 @@ extension CatalogItem {
     public var carries: Bool {
         switch shape {
         case .table, .cabinet, .worktop, .dishwasher, .washer, .ottoman, .bench(hasBack: false), .box,
-            .fridge:
+            .fridge, .pet(.aquarium), .gadget(.chestFreezer), .cooker:
             true
         default: false
         }
@@ -46,7 +46,9 @@ extension CatalogItem {
         guard mount == .floor || isBuiltIn else { return mount == .wall }
         switch shape {
         case .table(let table): return table.drawers > 0 || keywords.contains("console")
-        case .rug, .chair, .officeChair, .stool, .pouf, .ottoman, .parasol, .lounger, .grill, .connection:
+        case .rug, .chair, .officeChair, .stool, .pouf, .ottoman, .parasol, .lounger, .grill, .connection,
+            .highChair, .sport(.poolTable), .sport(.tableTennis), .sport(.swing), .ornament(.fireBowl),
+            .ornament(.basket):
             return false
         default: return category != .outdoor || size.x > 1
         }

@@ -5,7 +5,7 @@ public enum Catalog {
     /// What people can choose from.
     public static let items: [CatalogItem] =
         living + storage + dining + kitchen + fitted + built + bedroom + bathroom + office + lighting + decor
-        + outdoor
+        + outdoor + extras
         + brands
         + connections
 

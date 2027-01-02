@@ -1,6 +1,12 @@
-# Device checklist: 0.6.4
+# Device checklist: 0.6.5
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.5: more furniture and shortcuts (3 minutes)
+
+1. Open the catalog and choose **Sport & Play**. Place a treadmill in AR. Does it have the size of a real one?
+2. Search for what you own and can't find. Send me the list.
+3. Open the Shortcuts app and search for SpaceDraft. Are **Last Project** and **New Scan** there? Inside LiveContainer they probably aren't.
 
 ## New in 0.6.4: colors in AR (5 minutes)
 

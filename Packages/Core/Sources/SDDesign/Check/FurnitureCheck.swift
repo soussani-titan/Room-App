@@ -182,7 +182,7 @@ struct FurnitureCheck {
         let sink = first {
             if case .insetSink = $0 { true } else if case .kitchenSink = $0 { true } else { false }
         }
-        let hob = first { if case .hob = $0 { true } else { false } }
+        let hob = first { if case .hob = $0 { true } else if case .cooker = $0 { true } else { false } }
         let fridge = first { if case .fridge = $0 { true } else { false } }
         guard let sink, let hob, let fridge else { return nil }
         let corners = [sink, hob, fridge]

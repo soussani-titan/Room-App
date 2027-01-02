@@ -169,12 +169,7 @@ struct ItemSymbol {
             if !isAbove { appliance(shape) }
         case .hob(let zones):
             box(0...1, 0...1, round: 0.01)
-            let columns = (zones + 1) / 2
-            for index in 0..<zones {
-                let x = (Double(index / 2) + 0.5) / Double(max(columns, 1))
-                let size = min(w / Double(max(columns, 1)), d / 2) * (index % 3 == 0 ? 0.75 : 0.6)
-                ellipse(x, index % 2 == 0 ? 0.28 : 0.72, width: size, depth: size, filled: false)
-            }
+            burners(zones)
         case .kitchenSink(let bowls):
             box(0...1, 0...1)
             for index in 0..<max(bowls, 1) {
@@ -250,8 +245,57 @@ struct ItemSymbol {
         case .vase, .clock: ellipse(width: w, depth: d)
         case .television(let stand):
             if stand == .none { box(0...1, 0...1) } else { box(0...1, 0.4...0.6) }
+        case .cooker(let zones):
+            box(0...1, 0...1)
+            burners(zones)
+            stroke(0, 1 - 0.05 / d, 1, 1 - 0.05 / d)
+        case .waterHeater, .ornament(.basket), .ornament(.fireBowl), .gadget(.speakerSmall):
+            ellipse(width: w, depth: d)
+        case .ornament(.tree):
+            ellipse(width: w, depth: d)
+            cross()
+        case .sport(let sport): self.sport(sport)
+        case .highChair:
+            box(0...1, 0...1, round: 0.05)
+            box(0.1...0.9, 0.6...0.95, round: 0.03, filled: false)
+        case .pet(let pet):
+            box(0...1, 0...1, round: pet == .bed ? min(w, d) * 0.3 : 0.02)
+            if pet == .bed { box(0.14...0.86, 0.14...0.86, round: min(w, d) * 0.2, filled: false) }
+        case .gadget, .ornament: box(0...1, 0...1, round: 0.01)
         case .coatRack, .picture, .blind, .towelRadiator, .radiator, .airConditioner, .grill, .box:
             box(0...1, 0...1)
+        }
+    }
+
+    private mutating func burners(_ zones: Int) {
+        let columns = Double(max((zones + 1) / 2, 1))
+        for index in 0..<zones {
+            let x = (Double(index / 2) + 0.5) / columns
+            let size = min(w / columns, d / 2) * (index % 3 == 0 ? 0.75 : 0.6)
+            ellipse(x, index % 2 == 0 ? 0.28 : 0.72, width: size, depth: size, filled: false)
+        }
+    }
+
+    private mutating func sport(_ sport: Shape.Sport) {
+        switch sport {
+        case .treadmill:
+            box(0...1, 0...1, round: 0.03)
+            box(0.16...0.84, 0.2...0.97, filled: false)
+        case .poolTable:
+            box(0...1, 0...1, round: 0.03)
+            boxMetres(-w / 2 + 0.12, w / 2 - 0.12, -d / 2 + 0.12, d / 2 - 0.12, filled: false)
+        case .tableTennis:
+            box(0...1, 0...1)
+            stroke(0.5, 0, 0.5, 1)
+            stroke(0, 0.5, 1, 0.5)
+        case .swing:
+            ellipse(width: w, depth: d)
+            ellipse(0.5, 0.55, width: w * 0.66, depth: d * 0.66, filled: false)
+        case .bike, .rower, .weightBench:
+            box(0.06...0.94, 0...0.08, round: 0.01)
+            box(0.06...0.94, 0.92...1, round: 0.01)
+            box(0.36...0.64, 0.04...0.96, round: 0.03)
+        case .dumbbells: box(0...1, 0...1)
         }
     }
 
@@ -330,7 +374,7 @@ struct ItemSymbol {
 
     private mutating func lamp(_ lamp: Shape.Lamp) {
         switch lamp {
-        case .bar, .spots, .wall: box(0...1, 0...1)
+        case .bar, .spots, .wall, .panel, .upDown, .overPicture, .strip: box(0...1, 0...1)
         default:
             ellipse(width: w, depth: d)
             stroke(0.5, 0.2, 0.5, 0.8)
