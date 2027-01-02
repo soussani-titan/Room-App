@@ -63,6 +63,8 @@ public enum Shape: Sendable, Hashable {
     case pet(Pet)
     case ornament(Ornament)
     case box
+    /// Somebody's own 3D model. See `OwnPiece`.
+    case own(UUID)
 
     public struct Sofa: Sendable, Hashable {
         public enum Arms: Sendable, Hashable { case none, slim, wide, round }

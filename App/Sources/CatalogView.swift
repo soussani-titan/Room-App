@@ -25,22 +25,31 @@ struct CatalogView: View {
     @AppStorage("favoriteItems") private var favorites = IDList()
     @AppStorage("recentItems") private var recents = IDList()
 
-    private enum Collection { case all, favorites, recents }
+    @Environment(AppModel.self) private var model
+    @State private var own: [OwnPiece] = []
+    @State private var imports = false
+    @State private var path: [String] = []
+
+    private enum Collection { case all, favorites, recents, own }
 
     private var items: [CatalogItem] {
         let base: [CatalogItem] =
             switch collection {
-            case .all: Catalog.items
+            case .all: own.map(\.item) + Catalog.items
             case .favorites: favorites.ids.compactMap(Catalog.item)
             case .recents: recents.ids.compactMap(Catalog.item)
+            case .own: own.map(\.item)
             }
         return filter.apply(to: base)
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             let items = items
             ScrollView {
+                if collection == .own, !own.isEmpty {
+                    planButton("Import 3D Model", "square.and.arrow.down") { imports = true }
+                }
                 if let onPlanKitchen, filter.category == .kitchen, !rooms.isEmpty {
                     planButton("Plan a Fitted Kitchen", "cooktop") { onPlanKitchen(room) }
                 }
@@ -81,12 +90,22 @@ struct CatalogView: View {
                     CatalogDetail(
                         item: item, rooms: rooms, room: $room,
                         isFavorite: favorites.binding(for: id, $favorites),
+                        onDelete: own.contains { $0.catalogID == id } ? { delete(id) } : nil,
                         buttonTitle: onBuild != nil && BuiltIn(catalogID: id) != nil
                             ? "Build to Measure" : buttonTitle
                     ) { add(item) }
                 }
             }
             .sheet(isPresented: $showsFilters) { CatalogFilters(filter: $filter) }
+            .sheet(isPresented: $imports) {
+                ImportModelScreen { piece in
+                    own = model.ownPieces()
+                    collection = .own
+                    filter = CatalogFilter()
+                    path = [piece.catalogID]
+                }
+            }
+            .onAppear { own = model.ownPieces() }
         }
     }
 
@@ -100,8 +119,22 @@ struct CatalogView: View {
         dismiss()
     }
 
+    private func delete(_ id: String) {
+        guard let piece = OwnPiece.id(id), model.deletePiece(piece) else { return }
+        path = []
+        own = model.ownPieces()
+    }
+
     @ViewBuilder private var nothing: some View {
         switch collection {
+        case .own where own.isEmpty:
+            ContentUnavailableView {
+                Label("No Models of Your Own Yet", systemImage: "cube")
+            } description: {
+                Text("Bring 3D models from makers' pages or from the web: USDZ, GLB, OBJ or STL files.")
+            } actions: {
+                Button("Import 3D Model") { imports = true }.buttonStyle(.borderedProminent)
+            }
         case .favorites where favorites.ids.isEmpty:
             ContentUnavailableView(
                 "No Favorites Yet", systemImage: "heart",
@@ -140,6 +173,10 @@ struct CatalogView: View {
                 }
                 chip("Recent", "clock", isOn: collection == .recents) {
                     collection = .recents
+                    filter.category = nil
+                }
+                chip("My Models", "cube", isOn: collection == .own) {
+                    collection = .own
                     filter.category = nil
                 }
                 ForEach(CatalogItem.Category.allCases, id: \.self) { category in
@@ -210,8 +247,11 @@ private struct CatalogDetail: View {
     let rooms: [Room]
     @Binding var room: Room.ID?
     @Binding var isFavorite: Bool
+    /// For somebody's own models.
+    var onDelete: (() -> Void)?
     let buttonTitle: LocalizedStringKey
     let onAdd: () -> Void
+    @State private var asksToDelete = false
     @Environment(\.units) private var units
 
     var body: some View {
@@ -243,6 +283,18 @@ private struct CatalogDetail: View {
             }
             if let source = item.product?.source, let url = URL(string: source) {
                 Section { Link("Maker's Page", destination: url) }
+            }
+            if let onDelete {
+                Section {
+                    Button("Delete Model", role: .destructive) { asksToDelete = true }
+                        .confirmationDialog(
+                            "Delete this model?", isPresented: $asksToDelete, titleVisibility: .visible
+                        ) {
+                            Button("Delete", role: .destructive, action: onDelete)
+                        } message: {
+                            Text("Homes that already have it keep it.")
+                        }
+                }
             }
         }
         .navigationTitle(item.name)

@@ -11,7 +11,9 @@ public enum Catalog {
 
     private static let byID = Dictionary(uniqueKeysWithValues: (items + unlisted).map { ($0.id, $0) })
 
-    public static func item(_ id: String) -> CatalogItem? { byID[id] }
+    public static func item(_ id: String) -> CatalogItem? {
+        byID[id] ?? OwnPiece.id(id).flatMap(ownPiece)?.item
+    }
 }
 
 extension CatalogItem {

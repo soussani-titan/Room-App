@@ -1,6 +1,6 @@
 # Catalog
 
-389 pieces, all built in code when they are needed. Nothing is downloaded, there are no model files, and no piece uses somebody else's model, texture or picture, so there is no licence to follow.
+389 pieces, all built in code when they are needed. Nothing is downloaded, the app comes without model files, and no piece uses somebody else's model, texture or picture, so there is no licence to follow.
 
 | Group | Pieces |
 |---|---|
@@ -29,6 +29,10 @@
 | `ItemSymbol` | `SDPlan2D` | The drawing on the plan |
 
 Its picture in the catalog is drawn from the same shape.
+
+## Your own models
+
+**My Models** in the app takes USDZ, GLB, OBJ, STL and PLY files. `ModelFile` and `GLBReader` read them, `PreparedModel` joins corners, groups colors and takes triangles away, and the result is an `OwnPiece`. The app keeps them in `Projects/pieces`, and every project has copies of those it uses. They never leave the phone unless you share a project or a backup. Mind the licence of a model before you share it.
 
 ## Add a piece
 

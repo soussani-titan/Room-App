@@ -10,6 +10,14 @@ public struct MeshData: Sendable, Equatable {
 
     public init() {}
 
+    /// A surface of one colour, which needs no texture coordinates.
+    init(positions: [SIMD3<Float>], normals: [SIMD3<Float>], indices: [UInt32]) {
+        self.positions = positions
+        self.normals = normals
+        self.indices = indices
+        textureCoordinates = Array(repeating: .zero, count: positions.count)
+    }
+
     public var isEmpty: Bool { indices.isEmpty }
     public var triangleCount: Int { indices.count / 3 }
 

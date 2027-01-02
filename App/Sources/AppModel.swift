@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SDCapture
+import SDCatalog
 import SDCore
 import SDDesign
 import SDDiagnostics
@@ -32,7 +33,38 @@ final class AppModel {
         }
         Log.info(.app, "Launched \(DeviceEnvironment.appVersion) \(DeviceEnvironment.commit)")
         perform("Old deleted projects could not be cleared.") { try $0.purgeExpired() }
+        if let store { Task.detached { Catalog.register(store.pieces.list()) } }
     }
+
+    // MARK: Own 3D models
+
+    func addPiece(_ piece: OwnPiece) -> Bool {
+        guard let store else { return false }
+        do {
+            try store.pieces.add(piece)
+            Catalog.register([piece])
+            Log.info(.storage, "3D model added")
+            return true
+        } catch {
+            report(error, "The 3D model could not be saved.")
+            return false
+        }
+    }
+
+    /// Homes that have it keep it.
+    func deletePiece(_ id: OwnPiece.ID) -> Bool {
+        guard let store else { return false }
+        do {
+            try store.pieces.delete(id)
+            return true
+        } catch {
+            report(error, "The 3D model could not be deleted.")
+            return false
+        }
+    }
+
+    /// Those to choose from, newest first.
+    func ownPieces() -> [OwnPiece] { store?.pieces.list() ?? [] }
 
     /// Runs a storage change, then reloads. Returns false and tells the user if it fails.
     @discardableResult
@@ -105,6 +137,8 @@ final class AppModel {
 
     func session(for id: Project.ID) -> ProjectSession? {
         guard let store else { return nil }
+        // The home may come from another phone.
+        Catalog.register(store.pieces(of: id).list())
         do {
             return ProjectSession(
                 project: try Log.measure(.storage, "Opening a project") { try store.load(id) }, store: store)

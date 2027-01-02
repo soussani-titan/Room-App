@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0
+
+Bring your own 3D models.
+
+- **My Models** in the catalog: import a USDZ, GLB, OBJ or STL file, for example from a maker's page. Turn it, give it its real size and a group, and place it like everything else: on the plan, in 3D, in AR, in pictures and in every export.
+- Large models are made simpler on the phone, down to 30,000 triangles. Pictures on them become one color for each part, which you can change.
+- Your models are part of backups, and a shared project brings along those it uses.
+
 ## 0.7.1
 
 See behind your plaster.

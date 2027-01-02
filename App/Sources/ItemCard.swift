@@ -417,11 +417,16 @@ struct ItemColors: View {
         NavigationStack {
             List {
                 if let item = session.items([id]).first {
-                    ForEach(Self.slots(of: item), id: \.self) { slot in
+                    let slots = Self.slots(of: item)
+                    ForEach(slots, id: \.self) { slot in
                         Section {
                             choices(for: slot, of: item)
                         } header: {
-                            Text(slot.title)
+                            if case .own = item.shape {
+                                Text("Color \((slots.firstIndex(of: slot) ?? 0) + 1)")
+                            } else {
+                                Text(slot.title)
+                            }
                         }
                     }
                     Section {

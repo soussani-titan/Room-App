@@ -106,6 +106,20 @@ public struct ExportModel: Sendable {
         self.shift = shift
     }
 
+    /// A single piece, around the middle of its base.
+    public init(_ item: CatalogItem) {
+        name = item.name
+        nodes = [
+            Node(
+                name: item.name, group: ["Home", "Furniture"], position: .zero, turn: 0,
+                pieces: FurnitureMesher.parts(item.shape, size: item.size).filter { !$0.mesh.isEmpty }.map {
+                    Piece(look: Look(item.finishes[$0.slot] ?? Finish(.lacquer, 0xc8c8c8)), mesh: $0.mesh)
+                }, size: item.size)
+        ]
+        floors = []
+        shift = .zero
+    }
+
     /// The floor with only the chosen rooms and their walls.
     private static func cut(_ floor: Floor, _ selection: Selection) -> Floor? {
         if let floors = selection.floors, !floors.contains(floor.id) { return nil }

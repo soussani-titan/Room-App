@@ -20,6 +20,7 @@ extension CatalogItem {
         case .table, .cabinet, .worktop, .dishwasher, .washer, .ottoman, .bench(hasBack: false), .box,
             .fridge, .pet(.aquarium), .gadget(.chestFreezer), .cooker:
             true
+        case .own: category == .tables || category == .storage
         default: false
         }
     }

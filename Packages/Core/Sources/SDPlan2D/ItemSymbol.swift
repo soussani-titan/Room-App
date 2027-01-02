@@ -132,6 +132,12 @@ struct ItemSymbol {
     private mutating func draw(_ shape: Shape, isAbove: Bool) {
         switch shape {
         case .connection: break  // See `ConnectionPlan`.
+        case .own(let id):
+            let outline = Catalog.ownPiece(id)?.outline ?? []
+            guard outline.count > 2 else { return box(0...1, 0...1) }
+            shapes.append(
+                .polygon(
+                    outline.map { PlanPoint(($0.x - 0.5) * w, ($0.y - 0.5) * d) }, fill: fill, stroke: line))
         case .sofa(let sofa): self.sofa(sofa)
         case .bed(let bed): self.bed(pillows: bed.pillows)
         case .bunkBed: bed(pillows: 1)

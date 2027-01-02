@@ -22,6 +22,9 @@ public enum FurnitureMesher {
         }
     }
 
+    /// Somebody's own 3D model, also before it is part of the catalog.
+    public static func parts(of piece: OwnPiece) -> [Part] { piece.meshes(size: piece.size) }
+
     /// The shape of a placed item.
     public static func parts(_ item: PlacedItem) -> [Part] {
         let parts = parts(item.shape, size: item.size)
@@ -29,6 +32,7 @@ public enum FurnitureMesher {
     }
 
     static func rough(_ shape: Shape, size: SIMD3<Double>) -> [Part] {
+        if case .own(let id) = shape, let piece = Catalog.ownPiece(id) { return piece.meshes(size: size) }
         var shaper = Shaper()
         shaper.build(shape, size)
         return shaper.meshes.map { Part(slot: $0.slot, mesh: $0.mesh) }
@@ -95,7 +99,7 @@ extension Shaper {
         case .highChair: highChair(w, h, d)
         case .pet(let pet): self.pet(pet, w, h, d)
         case .ornament(let ornament): self.ornament(ornament, w, h, d)
-        case .box: box(.body, -w / 2...w / 2, 0...h, -d / 2...d / 2)
+        case .own, .box: box(.body, -w / 2...w / 2, 0...h, -d / 2...d / 2)
         }
     }
 }

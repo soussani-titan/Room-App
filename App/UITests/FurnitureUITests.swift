@@ -124,4 +124,36 @@ final class FurnitureUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 20))
     }
+
+    func testImportAModel() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--reset-for-ui-tests", "--sample-model", "-units", "metric", "-hasSeenOnboarding", "YES",
+        ]
+        app.launch()
+        openDemo("Studio", in: app)
+        app.navigationBars.buttons["Add Furniture"].tap()
+        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 20))
+        app.buttons["My Models"].tap()
+        tap(app.buttons["Import 3D Model"]) { app.navigationBars["Import 3D Model"].exists }
+        let picture = app.descendants(matching: .any)["model-picture"].firstMatch
+        XCTAssertTrue(picture.waitForExistence(timeout: 60))
+        capture("import-model")
+        // As wide as the app wrote it.
+        XCTAssertTrue(text(app, containing: "160 cm").exists)
+        app.buttons["Turn"].tap()
+        app.buttons["Turn"].tap()
+        sleep(3)
+        capture("import-model-turned")
+        app.buttons["Turn"].tap()
+        app.buttons["Turn"].tap()
+        app.navigationBars.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Add to Home"].waitForExistence(timeout: 20))
+        sleep(2)
+        capture("import-model-saved")
+        app.buttons["Add to Home"].tap()
+        XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 20))
+        sleep(3)
+        capture("import-model-placed")
+    }
 }

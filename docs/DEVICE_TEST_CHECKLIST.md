@@ -1,6 +1,13 @@
-# Device checklist: 0.7.1
+# Device checklist: 0.8.0
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.8.0: own models (5 minutes)
+
+1. In Safari, download a USDZ of something you want to buy from its maker's page (often behind the AR button), or a GLB from polyhaven.com.
+2. **Add Furniture** > **My Models** > **Import 3D Model**. Can you choose the file? How long does it take?
+3. Is the size right? Compare it with the maker's page.
+4. Place it in AR. Does it look like the real thing? Does the picture stay smooth?
 
 ## New in 0.7.1: photos of walls (5 minutes)
 

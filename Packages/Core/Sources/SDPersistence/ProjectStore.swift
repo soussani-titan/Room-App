@@ -56,6 +56,7 @@ public struct ProjectStore: Sendable {
         let files = FileManager.default
         let package = packageURL(for: project.id)
         try files.createDirectory(at: package, withIntermediateDirectories: true)
+        try pieces(of: project.id).keep(for: project)
         let model = package.appendingPathComponent(Self.modelFile)
         let data = try Self.encoder([.sortedKeys, .prettyPrinted]).encode(project)
         // Only keep a readable file as the fallback, or a damaged one would replace a good one.
@@ -70,6 +71,7 @@ public struct ProjectStore: Sendable {
 
     /// Records one edit. `project` is the state after applying it.
     public func append(_ edit: Edit, to project: Project) throws {
+        try pieces(of: project.id).keep(for: project)
         let journal = packageURL(for: project.id).appendingPathComponent(Self.journalFile)
         let entry = JournalEntry(revision: project.revision, date: project.modifiedAt, edit: edit)
         var line = try Self.encoder([.sortedKeys]).encode(entry)
@@ -99,7 +101,7 @@ public struct ProjectStore: Sendable {
         let files = FileManager.default
         let target = packageURL(for: copy.id)
         try files.createDirectory(at: target, withIntermediateDirectories: true)
-        for folder in ["scan", "maps", VersionStore.folder, SitePhotoStore.folder] {
+        for folder in ["scan", "maps", VersionStore.folder, SitePhotoStore.folder, PieceStore.folder] {
             let source = packageURL(for: id).appendingPathComponent(folder)
             guard files.fileExists(atPath: source.path) else { continue }
             try files.copyItem(at: source, to: target.appendingPathComponent(folder))
@@ -111,6 +113,15 @@ public struct ProjectStore: Sendable {
     public func scan(of id: UUID) -> ScanStore { ScanStore(package: packageURL(for: id)) }
     public func versions(of id: UUID) -> VersionStore { VersionStore(package: packageURL(for: id)) }
     public func photos(of id: UUID) -> SitePhotoStore { SitePhotoStore(package: packageURL(for: id)) }
+
+    /// Everybody's own 3D models, to choose from.
+    public var pieces: PieceStore {
+        PieceStore(root: root.appendingPathComponent(PieceStore.folder, isDirectory: true))
+    }
+    /// Those that a project uses.
+    public func pieces(of id: UUID) -> PieceStore {
+        PieceStore(root: packageURL(for: id).appendingPathComponent(PieceStore.folder, isDirectory: true))
+    }
 
     // MARK: Loading
 
