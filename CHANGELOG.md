@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1
+
+The app furnishes your home.
+
+- **Furnish for Me**, in the **...** menu: pick a room or all of them, a style and colors, and the app furnishes it. Scandinavian, Modern, Minimalist, Industrial, Classic or Japandi, each with two or three sets of colors for walls, floor, tiles, furniture and kitchen.
+- Every suggestion passes the same rules as **Space Check**: doors open, ways stay wide enough, the TV is seen from the sofa and not in front of a window, and the dining table is not in the middle of the seating area.
+- **Another Idea** shows other layouts of the same room, each with the sofa, bed or desk in a different place.
+- Keep the furniture you have and only add what is missing, or start again. Kitchens, bathrooms, built-ins, appliances and locked pieces always stay.
+- Or leave the furniture alone and only try the colors.
+- The result is saved as a new design, so you can compare it with what you have.
+
 ## 0.6.0
 
 Sockets, switches, lights and pipes, and a shopping list with prices.

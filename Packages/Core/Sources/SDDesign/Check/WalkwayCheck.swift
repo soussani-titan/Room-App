@@ -26,11 +26,14 @@ struct WalkwayCheck {
         }
     }
 
-    private static let step = 0.04
+    private let step: Double
     /// Half the width that is always enough.
     private static let plenty = 0.45
 
-    init(survey: Surveyor, room: Room) {
+    /// - Parameter isRough: looks at a quarter of the places. Enough to compare many layouts, and the
+    ///   width it finds is as exact.
+    init(survey: Surveyor, room: Room, isRough: Bool = false) {
+        step = isRough ? 0.08 : 0.04
         self.survey = survey
         self.room = room
         outline = survey.floor.outline(of: room, .finished)
@@ -55,9 +58,9 @@ struct WalkwayCheck {
                 // One comes up the stairs here.
                 Door(middle: $0.exit, inward: $0.exitDirection, width: $0.item.stairs?.width ?? 0.9)
             }
-        low = bounds.min + PlanPoint(x: Self.step / 2, y: Self.step / 2)
-        columns = max(Int(((bounds.max.x - bounds.min.x) / Self.step).rounded()), 0)
-        rows = max(Int(((bounds.max.y - bounds.min.y) / Self.step).rounded()), 0)
+        low = bounds.min + PlanPoint(x: step / 2, y: step / 2)
+        columns = max(Int(((bounds.max.x - bounds.min.x) / step).rounded()), 0)
+        rows = max(Int(((bounds.max.y - bounds.min.y) / step).rounded()), 0)
     }
 
     /// Where a room goes over into the next one without a wall.
@@ -73,7 +76,7 @@ struct WalkwayCheck {
     // MARK: Map
 
     private func point(_ cell: Int) -> PlanPoint {
-        low + PlanPoint(x: Double(cell % columns), y: Double(cell / columns)) * Self.step
+        low + PlanPoint(x: Double(cell % columns), y: Double(cell / columns)) * step
     }
 
     private func toWalls(_ point: PlanPoint) -> Double {

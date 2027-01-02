@@ -8,6 +8,12 @@ public struct ItemSpots: Sendable {
     /// Floor that doors need to open and people to pass.
     private let passages: [PlacedItem]
     private static let step = 0.1
+    /// Only real places: nothing in front of a window, and nothing in the middle that belongs at a wall.
+    var isStrict = false
+    /// Also keeps things that could stand anywhere at a wall.
+    var prefersWalls = false
+    /// Rules out places for reasons of its own.
+    var accepts: @Sendable (PlacedItem) -> Bool = { _ in true }
 
     /// - Parameter wells: stairs of the home. Nothing can stand over their openings.
     public init(_ floor: Floor, _ items: [PlacedItem], wells: [StairWell] = []) {
@@ -27,9 +33,20 @@ public struct ItemSpots: Sendable {
 
     /// Always returns a place. In a full room it is the middle, on top of what is there.
     public func place(_ item: CatalogItem, in room: Room) -> PlacedItem {
-        let middle = PlanGeometry.labelPoint(in: around.floor.outline(of: room, .finished))
-        let new = item.placed(on: around.floor.id, at: middle)
+        find(item, in: room) ?? around.settled(new(item, in: room))
+    }
+
+    private func new(_ item: CatalogItem, in room: Room) -> PlacedItem {
+        item.placed(
+            on: around.floor.id, at: PlanGeometry.labelPoint(in: around.floor.outline(of: room, .finished)))
+    }
+
+    /// Nil when there is no free place.
+    /// - Parameter besidePartner: only next to what it belongs to, like a nightstand to a bed.
+    func find(_ item: CatalogItem, in room: Room, besidePartner: Bool = false) -> PlacedItem? {
+        let new = new(item, in: room)
         if let spot = withPartner(new, room) { return around.settled(spot) }
+        if besidePartner { return nil }
         let spot =
             switch item.mount {
             case .ceiling:
@@ -40,9 +57,19 @@ public struct ItemSpots: Sendable {
                     })
             case .wall: item.isForWindows ? atWindow(new, room) ?? onWall(new, room) : onWall(new, room)
             case .surface: item.isBuiltIn ? inHousing(new, room) : onFurniture(new, room)
-            case .floor: item.prefersWall ? onWall(new, room) ?? nearMiddle(new, room) : nearMiddle(new, room)
+            case .floor:
+                if item.prefersWall || prefersWalls {
+                    onWall(new, room) ?? (isStrict ? nil : nearMiddle(new, room))
+                } else {
+                    nearMiddle(new, room)
+                }
             }
-        return around.settled(spot ?? new)
+        return spot.map(around.settled)
+    }
+
+    /// Whether something can stand there, without looking at the space around it.
+    func isFree(_ item: PlacedItem, in room: Room) -> Bool {
+        isFree(item, around.floor.outline(of: room, .finished))
     }
 
     // MARK: Kinds of places
@@ -51,10 +78,22 @@ public struct ItemSpots: Sendable {
         let outline = around.floor.outline(of: room, .finished)
         let others = around.items.filter { around.room(at: $0.position)?.id == room.id }
         // A chair's seat goes under the table.
-        let places = ItemPartners.places(for: item, among: others, around.faces(of: room.id)).filter {
-            isFree($0, outline, tucksIn: true)
+        let places = ItemPartners.places(for: item, among: others, around.faces(of: room.id)).map {
+            // A lamp is over the table, not in it.
+            item.mount == .ceiling ? around.settled($0) : $0
+        }.filter {
+            isFree($0, outline, tucksIn: true) && accepts($0) && !(isStrict && isInFrontOfHole($0, room))
         }
         return best(of: places, in: room)
+    }
+
+    /// Whether something at a wall covers a door, or a window above its sill.
+    func isInFrontOfHole(_ item: PlacedItem, _ room: Room) -> Bool {
+        let back = item.position - item.front * (item.size.z / 2)
+        return around.faces(of: room.id).contains { face in
+            face.normal.dot(item.front) > 0.99 && abs(face.distance(to: back)) < 0.1
+                && covers(item, face, false)
+        }
     }
 
     // MARK: Comfort
@@ -91,7 +130,7 @@ public struct ItemSpots: Sendable {
     }
 
     private func onWall(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
-        onWall(item, room, atWindows: false) ?? onWall(item, room, atWindows: true)
+        onWall(item, room, atWindows: false) ?? (isStrict ? nil : onWall(item, room, atWindows: true))
     }
 
     private func onWall(_ item: PlacedItem, _ room: Room, atWindows: Bool) -> PlacedItem? {
@@ -119,7 +158,8 @@ public struct ItemSpots: Sendable {
                 candidate.angle = face.angle
                 candidate.position =
                     face.point(at: low + start + item.size.x / 2) + face.normal * (item.size.z / 2)
-                guard isFree(candidate, outline), !covers(candidate, face, atWindows) else { continue }
+                guard isFree(candidate, outline), !covers(candidate, face, atWindows), accepts(candidate)
+                else { continue }
                 let fromMiddle = abs(start - last / 2)
                 let fromCorner = min(start, last - start)
                 var cost = (isWide ? fromMiddle : fromCorner) - 0.5 * (high - low)
@@ -292,14 +332,16 @@ public struct ItemSpots: Sendable {
             }
         }
         var found: [(item: PlacedItem, cost: Double)] = []
-        for turn in [0, Double.pi / 2] {
+        // Long things lie along the longest wall.
+        let turns = item.size.z > item.size.x ? [Double.pi / 2, 0] : [0, Double.pi / 2]
+        for turn in turns {
             var candidate = item
             candidate.angle = base + turn
             for x in steps(bounds.min.x, middle.x, bounds.max.x) {
                 for y in steps(bounds.min.y, middle.y, bounds.max.y) {
                     candidate.position = [x, y]
-                    let cost = (candidate.position - middle).length + (turn > 0 ? 0.05 : 0)
-                    guard isFree(candidate, outline, others) else { continue }
+                    let cost = (candidate.position - middle).length + (turn != turns[0] ? 0.05 : 0)
+                    guard isFree(candidate, outline, others), accepts(candidate) else { continue }
                     found.append((candidate, cost))
                 }
             }

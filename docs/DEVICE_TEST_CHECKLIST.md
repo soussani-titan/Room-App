@@ -1,6 +1,14 @@
-# Device checklist: 0.6.0
+# Device checklist: 0.6.1
 
-If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.1: furnish for me (5 minutes)
+
+1. Open your scanned home, **...**, **Furnish for Me**. The first idea should be there within a few seconds. Note how long the living room takes.
+2. Try three styles. Does the furniture stand where you would put it? Send a screenshot of anything silly.
+3. **Another Idea** shows a layout that is really different.
+4. Turn on **All Rooms**, add it, and walk through the result.
+5. Your old furniture is still in the old design.
 
 ## New in 0.6.0: sockets and pipes (10 minutes)
 

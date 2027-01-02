@@ -18,21 +18,24 @@ public enum DesignChecker {
     }
 
     static func findings(
-        on floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces] = [], wells: [StairWell] = []
+        on floor: Floor, _ items: [PlacedItem], _ surfaces: [RoomSurfaces] = [], wells: [StairWell] = [],
+        isRough: Bool = false
     ) -> [Finding] {
         let survey = Surveyor(floor, items, floor.loweredShapes(surfaces), wells: wells)
         return StairCheck(survey: survey, wells: wells).findings + overlaps(survey) + walls(survey)
             + heights(survey) + ConnectionCheck(survey: survey).findings + DoorCheck(survey: survey).findings
-            + floor.rooms.flatMap { use(of: $0, survey) }
+            + floor.rooms.flatMap { use(of: $0, survey, isRough) }
     }
 
     /// Only about space to use things and to get to them, in one room.
+    /// A quick look, for comparing many places.
     static func findings(in room: Room, on floor: Floor, _ items: [PlacedItem]) -> [Finding] {
-        use(of: room, Surveyor(floor, items))
+        use(of: room, Surveyor(floor, items), true)
     }
 
-    private static func use(of room: Room, _ survey: Surveyor) -> [Finding] {
-        FurnitureCheck(survey: survey).findings(in: room) + WalkwayCheck(survey: survey, room: room).findings
+    private static func use(of room: Room, _ survey: Surveyor, _ isRough: Bool) -> [Finding] {
+        FurnitureCheck(survey: survey).findings(in: room)
+            + WalkwayCheck(survey: survey, room: room, isRough: isRough).findings
     }
 
     /// True when an item can't stand where it is. Quick enough to ask while it is being dragged.

@@ -80,6 +80,7 @@ struct ProjectView: View {
         case cabinet(PlacedItem.ID)
         case stairs(Room.ID, PlacedItem.ID?)
         case surfaces(Room.ID)
+        case furnish(Room.ID)
         var id: String { "\(self)" }
     }
 
@@ -275,7 +276,7 @@ struct ProjectView: View {
                         floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
             case .designs, .space, .north, .kitchen, .bathroom, .connections, .builtIn, .cabinet, .stairs,
-                .surfaces:
+                .surfaces, .furnish:
                 planner(sheet, session)
             }
         }
@@ -331,6 +332,7 @@ struct ProjectView: View {
             if let floor = session.floor(with: room) {
                 SurfacesScreen(session: session, floor: floor, room: room)
             }
+        case .furnish(let room): FurnishScreen(session: session, room: room)
         default: EmptyView()
         }
     }
@@ -618,6 +620,11 @@ extension ProjectView {
 
     private func furnitureMenu(_ session: ProjectSession) -> some View {
         Section {
+            Button("Furnish for Me", systemImage: "wand.and.stars") {
+                let floor = planFloor(session.project.building)
+                if let room = chosenRoom(session) ?? floor?.largestRoom { sheet = .furnish(room) }
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Walls and Floors", systemImage: "paintbrush") {
                 let floor = planFloor(session.project.building)
                 if let room = chosenRoom(session) ?? floor?.largestRoom { sheet = .surfaces(room) }

@@ -40,6 +40,19 @@ extension CatalogItem.Category {
     }
 }
 
+extension RoomStyle {
+    public var title: LocalizedStringResource {
+        switch self {
+        case .scandinavian: "Scandinavian"
+        case .modern: "Modern"
+        case .minimalist: "Minimalist"
+        case .industrial: "Industrial"
+        case .classic: "Classic"
+        case .japandi: "Japandi"
+        }
+    }
+}
+
 extension CatalogItem.Style {
     public var title: LocalizedStringKey {
         switch self {
