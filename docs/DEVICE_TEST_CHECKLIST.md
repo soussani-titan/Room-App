@@ -1,6 +1,14 @@
-# Device checklist: 0.6.1
+# Device checklist: 0.6.2
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.6.2: photos (5 minutes)
+
+1. Walk through a furnished room, stop where it looks good and tap the camera. How long does **Quick** take, and how long **Good**? Does the phone get hot?
+2. Does it look like a photo? Anything spotty, blurred or too bright?
+3. Set the clock in the walkthrough to the evening, switch a lamp on and take another.
+4. Tap **Share** > **Save Image**. Is it in Photos? This may fail inside LiveContainer.
+5. **Export** > **Share a Preview** > **Create**. Are the photos taken from good places?
 
 ## New in 0.6.1: furnish for me (5 minutes)
 

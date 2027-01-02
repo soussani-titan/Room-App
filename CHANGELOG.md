@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.2
+
+Photos of your home with real light.
+
+- **Take a Photo**, the camera button in the walkthrough: a picture from where you stand, with soft shadows, light that comes back from walls and floor, and mirror images. You see it get better while it is made.
+- Wide, square or upright, in three qualities. Change the brightness afterwards, then share it or save it to Photos.
+- It uses the time of day and the lamps that you have set in the walkthrough.
+- **Export** > **Share a Preview**: photos of the three rooms with the most furniture, or of every room, and pictures of the plans. The app finds the best place to stand in each room.
+
 ## 0.6.1
 
 The app furnishes your home.

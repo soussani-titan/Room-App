@@ -85,7 +85,8 @@ Each ends with green CI, an unsigned IPA, a tagged release, a changelog entry an
 | **v0.5.8 M4h** | Light by day, time and north; lamps that shine; lowered ceilings; bathroom planner; stairs with the opening in the floor above | Sun within 1° of the almanac; each room's daylight within the range of the handbook formula; one can walk up and down every kind of stairs in a test |
 | **v0.6.0 M5a** | Sockets, switches, lights, pipes and heating: suggested, placed, checked, numbered plan and list; shopping list with prices | Nothing suggested on a window, behind a wardrobe or by the tub in any demo home |
 | **v0.6.1 M5b** | Furnish for Me: six styles, 13 sets of colors, one room or all | Every demo home is furnished without a single problem in the space check |
-| **v0.6.x M5** | Renders, video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
+| **v0.6.2 M5c** | Photos with real light from the walkthrough and for every room in an export | Light adds up within 4 % in a closed room; grain is gone at 24 rays a pixel |
+| **v0.6.x M5** | Video, AR paint, asset pipeline and packs; catalog >= 300 | Full design book from a demo home |
 | **v0.7-1.0 M6-M8** | Performance, polish, v1.0 | §13 of the brief |
 
 ## 4. Device lab: questions only the phone can answer
