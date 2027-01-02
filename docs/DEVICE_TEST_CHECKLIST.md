@@ -1,6 +1,20 @@
-# Device checklist: 0.3.1
+# Device checklist: 0.4.0
 
 If you have time for only one thing, do the home scan below. The Device Lab (end of this page) still matters for AR.
+
+## New in 0.4.0: furniture (10 minutes)
+
+Use your scanned home, or **+** > Two-Bedroom Apartment.
+
+1. Tap the sofa at the top. Does the catalog scroll smoothly while the pictures appear? Search "Samsung", then open **Filters** > Fits in a Space.
+2. Add a sofa, a TV unit and a TV. Does each land somewhere sensible?
+3. In **3D**, tap the sofa, then drag it along a wall and into a corner. **Does it follow your finger, and is the jump to the wall too strong or too weak?** Turn it with two fingers: does the view stay still while you do?
+4. On the **Plan**, drag a table between two walls and read the distances. Check one with your tape. Turn the table with the round handle.
+5. Tap a width and enter the size of something you own. Change a color.
+6. On the plan, move a wall that has furniture against it. Does the furniture come along? Undo.
+7. **Walk Through** a furnished room. **Is it still smooth?** Do the sizes feel right?
+
+Report: steps 3 and 7 above all, and anything from your home that is missing in the catalog.
 
 ## New in 0.3.1: whole homes (15 minutes)
 

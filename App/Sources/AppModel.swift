@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SDCapture
 import SDCore
+import SDDesign
 import SDDiagnostics
 import SDPersistence
 
@@ -68,7 +69,7 @@ final class AppModel {
     }
 
     @discardableResult
-    func open(_ demo: DemoHome) -> Project.ID? { add(demo.makeProject()) }
+    func open(_ demo: DemoHome) -> Project.ID? { add(demo.makeFurnishedProject()) }
 
     private func add(_ project: Project) -> Project.ID? {
         perform("The project could not be saved.") { try $0.save(project) } ? project.id : nil

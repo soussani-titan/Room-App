@@ -105,14 +105,16 @@ private func rename(_ name: String, _ project: inout Project, in store: ProjectS
 }
 
 /// Older files are today's file without the keys that came later.
-@Test(arguments: [2: ["shift"], 3: []])
+@Test(arguments: [2: ["shift"], 3: [], 4: []])
 func olderHomesLoad(version: Int, missing: [String]) throws {
     try withTemporaryDirectory { root in
         let store = try ProjectStore(root: root)
         let project = DemoHome.apartment.makeProject(now: date(1))
         try store.save(project)
         let file = store.packageURL(for: project.id).appendingPathComponent("project.json")
-        let keys = missing + ["measurements", "floorBuildUp", "ceilingBuildUp", "ceilingProvenance"]
+        let keys =
+            missing + ["designs", "activeDesign"]
+            + (version < 4 ? ["measurements", "floorBuildUp", "ceilingBuildUp", "ceilingProvenance"] : [])
         func strip(_ value: Any) -> Any {
             if let list = value as? [Any] { return list.map(strip) }
             guard let object = value as? [String: Any] else { return value }
@@ -122,7 +124,7 @@ func olderHomesLoad(version: Int, missing: [String]) throws {
             strip(JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any])
         json["schemaVersion"] = version
         let data = try JSONSerialization.data(withJSONObject: json)
-        #expect(!String(decoding: data, as: UTF8.self).contains("BuildUp"))
+        #expect(!String(decoding: data, as: UTF8.self).contains(version < 4 ? "BuildUp" : "designs"))
         try data.write(to: file)
         #expect(try store.load(project.id) == project)
     }

@@ -71,6 +71,36 @@ struct PinchZoom: UIGestureRecognizerRepresentable {
     }
 }
 
+/// Two fingers turning, in radians since they started. Clockwise is positive.
+struct Twist: UIGestureRecognizerRepresentable {
+    enum Phase {
+        case began(CGPoint)
+        case turned(Double)
+        case ended
+        case cancelled
+    }
+
+    let onChange: (Phase) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIRotationGestureRecognizer {
+        let recognizer = UIRotationGestureRecognizer()
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIRotationGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began: onChange(.began(context.converter.localLocation))
+        case .changed: onChange(.turned(recognizer.rotation))
+        case .ended: onChange(.ended)
+        case .cancelled, .failed: onChange(.cancelled)
+        default: break
+        }
+    }
+}
+
 /// Lets two fingers slide and zoom at once.
 final class SimultaneousGestures: NSObject, UIGestureRecognizerDelegate {
     func gestureRecognizer(

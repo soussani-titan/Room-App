@@ -13,6 +13,7 @@ struct ScanScreen: View {
     let store: ScanStore
     /// The home as it is now. New rooms are added to it.
     let home: Building
+    let isFurnished: Bool
     /// The room to scan again. Nil for new rooms.
     var replacing: Room?
     let onFinish: (Building, ScanStore.Built) -> Void
@@ -40,8 +41,8 @@ struct ScanScreen: View {
         .task {
             guard controller == nil, let driver = ScanController.makeDriver() else { return }
             let new = ScanController(
-                store: store, driver: driver, home: home, replacing: replacing?.id,
-                splitsAtDoorways: splitsAtDoorways)
+                store: store, driver: driver, home: home, isFurnished: isFurnished,
+                replacing: replacing?.id, splitsAtDoorways: splitsAtDoorways)
             controller = new
             new.begin()
         }

@@ -6,6 +6,7 @@ import SwiftUI
 /// Walking through the home, full screen.
 struct WalkScreen: View {
     let building: Building
+    let items: [PlacedItem]
     @State var floor: Floor.ID?
     @AppStorage("eyeHeight") private var eyeHeight = 1.65
     @Environment(\.dismiss) private var dismiss
@@ -15,7 +16,7 @@ struct WalkScreen: View {
     private var current: Floor? { building.floors.first { $0.id == floor } ?? building.floors.first }
 
     var body: some View {
-        WalkView(building: building, floor: current?.id, eyeHeight: eyeHeight) { room = $0 }
+        WalkView(building: building, items: items, floor: current?.id, eyeHeight: eyeHeight) { room = $0 }
             .overlay(alignment: .top) {
                 HStack(alignment: .top) {
                     Button("Close", systemImage: "xmark") { dismiss() }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+Furnish your home.
+
+- Catalog with 271 items for every room: search by word, category, room, style or maker, or show only what fits in a space you enter. Favorites and recently added items are kept.
+- 49 real products from Samsung, LG, Bosch, IKEA and Roca with the sizes their makers publish, and a link to the page. The shapes are our own drawings, not the makers' models.
+- One tap adds an item where it makes sense: the TV opposite the sofa, nightstands beside the bed, chairs around the table, curtains at the window in the window's size, and kitchen cabinets in a row.
+- Move furniture with a finger, in 3D or on the plan. It turns its back to walls, goes into corners, lines up with other furniture and with windows, and shows the distances to the walls. Turn it with the handle in steps of 15°, or freely with two fingers.
+- Lamps hang from the ceiling, pictures stay on their wall, and what stands on a table moves along with it.
+- Enter exact sizes, heights and colors. Duplicate, mirror, group, line up, space evenly, lock and hide.
+- Furniture stays where it belongs when a wall moves, a floor is turned or a room is scanned again. Deleting a room also deletes what is in it. Undo brings back everything.
+- The plan shows furniture the way architects draw it.
+- 3D shows the home as it will be, with plaster, tiles and screed on.
+- The demo homes are furnished.
+
 ## 0.3.1
 
 Whole homes: more rooms, more floors, and a walk through them.

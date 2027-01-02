@@ -2,7 +2,9 @@ import SDCore
 
 enum WallMesher {
     /// A closed mesh of the wall with its openings cut out.
-    static func mesh(_ wall: Wall, footprint: WallFootprint, elevation: Double) -> MeshData {
+    static func mesh(
+        _ wall: Wall, footprint: WallFootprint, elevation: Double, finished: Bool = false
+    ) -> MeshData {
         // Cuts run across the wall from the positive face to the negative face.
         struct Cut {
             var positive: PlanPoint
@@ -15,7 +17,8 @@ enum WallMesher {
         func cut(at distance: Double) -> Cut {
             let center = wall.start + direction * distance
             return Cut(
-                positive: center + wall.faceShift(.positive), negative: center + wall.faceShift(.negative))
+                positive: center + wall.faceShift(.positive, finished: finished),
+                negative: center + wall.faceShift(.negative, finished: finished))
         }
 
         // Openings stay clear of the mitred ends.

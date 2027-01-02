@@ -18,6 +18,8 @@ extension Drawing.Ink {
         case .wall, .line, .label: .primary
         case .finish: .brown
         case .opening: Color(.systemBackground)
+        case .furniture: Color(.secondarySystemGroupedBackground)
+        case .furnitureLine: Color(.secondaryLabel)
         case .faint: Color(.tertiaryLabel)
         case .underlay: .gray.opacity(0.3)
         case .secondary, .estimate: .secondary

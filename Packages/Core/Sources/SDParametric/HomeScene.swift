@@ -17,11 +17,12 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
     public let outward: PlanPoint?
 }
 
+/// The home as it will be, with plaster, tiles and screed on.
 public enum HomeScene {
     public static func parts(for building: Building) -> [ScenePart] { building.floors.flatMap(parts) }
 
     private static func parts(for floor: Floor) -> [ScenePart] {
-        let footprints = WallFootprint.all(in: floor)
+        let footprints = WallFootprint.all(in: floor, finished: true)
         let exterior = floor.facades()
         var parts: [ScenePart] = []
         for wall in floor.walls {
@@ -31,7 +32,8 @@ public enum HomeScene {
                 ScenePart(
                     id: "wall-\(wall.id)", floor: floor.id,
                     role: outward == nil ? .interiorWall : .exteriorWall,
-                    mesh: WallMesher.mesh(wall, footprint: footprint, elevation: floor.elevation),
+                    mesh: WallMesher.mesh(
+                        wall, footprint: footprint, elevation: floor.elevation, finished: true),
                     outward: outward))
             for opening in wall.openings where opening.kind != .passage {
                 let isDoor = opening.kind == .door
@@ -46,16 +48,17 @@ public enum HomeScene {
         for room in floor.rooms {
             // Centre lines, so floors meet under the doors without gaps.
             let outline = floor.outline(of: room, .centerline)
+            let ground = floor.elevation + room.floorBuildUp
             var mesh = MeshData()
             mesh.addTriangles(
-                outline.map { [$0.x, floor.elevation, $0.y] }, PlanGeometry.triangulate(outline),
+                outline.map { [$0.x, ground, $0.y] }, PlanGeometry.triangulate(outline),
                 normal: [0, 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
             parts.append(
                 ScenePart(
                     id: "floor-\(room.id)", floor: floor.id, role: .floor(room.type), mesh: mesh,
                     outward: nil))
             guard !room.type.isOutdoor else { continue }
-            let height = floor.elevation + room.ceilingHeight
+            let height = ground + room.finishedHeight
             var ceiling = MeshData()
             ceiling.addTriangles(
                 outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),

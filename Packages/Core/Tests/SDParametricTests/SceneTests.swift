@@ -1,5 +1,7 @@
 import Foundation
+import SDCatalog
 import SDCore
+import SDDesign
 import Testing
 
 @testable import SDParametric
@@ -175,4 +177,63 @@ func theWholeHomeFitsOnScreenFromEverySide(home: DemoHome, aspect: Double) {
                     && abs((offset * right).sum()) < depth * halfHeight * aspect
             })
     }
+}
+
+// MARK: Furniture
+
+@Test func aFingerFindsTheItemItTouches() throws {
+    let project = DemoHome.apartment.makeProject()
+    let floor = project.building.floors[0]
+    let sofa = Catalog.item("sofa-chaise-left")!.placed(on: floor.id, at: [2, 2])
+    var lamp = Catalog.item("pendant-dome")!.placed(on: floor.id, at: [2, 2])
+    lamp.elevation = 1.8
+    let places = ItemScene.places(of: [sofa, lamp], in: project.building)
+    #expect(places.count == 2)
+    var camera = OrbitCamera()
+    camera.frame(project.building.floors, aspect: 0.5)
+
+    // A point in the world, to the screen and back.
+    let goal = SIMD3<Double>(2.4, 0.3, 2.2)
+    let forward = unit(camera.target - camera.position)
+    let right = unit(cross(forward, [0, 1, 0]))
+    let offset = goal - camera.position
+    let depth = (offset * forward).sum() * tan(OrbitCamera.fieldOfViewDegrees * .pi / 360)
+    let screen = SIMD2(
+        (offset * right).sum() / depth / 0.5, (offset * cross(right, forward)).sum() / depth)
+    let ray = camera.ray(through: screen, aspect: 0.5)
+    let ground = try #require(ray.meets(height: 0.3))
+    #expect((ground - [2.4, 2.2]).length < 1e-9)
+    #expect(ItemScene.hit(ray, places)?.place.id == sofa.id)
+    #expect(ItemScene.hit(Ray(origin: [2, 5, 2], direction: [0, -1, 0]), places)?.place.id == lamp.id)
+    #expect(ItemScene.hit(Ray(origin: [9, 5, 9], direction: [0, -1, 0]), places) == nil)
+}
+
+@Test func mirroredItemsKeepTheirVolume() {
+    var item = Catalog.item("sofa-chaise-left")!.placed(on: UUID(), at: .zero)
+    let plain = FurnitureMesher.parts(item)
+    item.isMirrored = true
+    for (a, b) in zip(plain, FurnitureMesher.parts(item)) {
+        #expect(abs(a.mesh.volume - b.mesh.volume) < 1e-4)
+        #expect(a.mesh.positions[0].x == -b.mesh.positions[0].x)
+    }
+}
+
+@Test func thingsOnOutsideWallsDisappearWithThem() {
+    let project = DemoHome.studio.makeFurnishedProject()
+    let places = ItemScene.places(of: project.items, in: project.building)
+    let curtain = places.first { $0.item.shape == .curtain }
+    #expect(curtain?.outward.map { ($0 - [0, -1]).length < 1e-9 } == true)
+    #expect(places.filter { $0.item.mount == .floor }.allSatisfy { $0.outward == nil })
+}
+
+@Test func theHomeIsShownFinished() throws {
+    var building = DemoHome.studio.makeProject().building
+    building.floors[0].rooms[0].floorBuildUp = 0.08
+    building.floors[0].rooms[0].ceilingBuildUp = 0.1
+    let room = building.floors[0].rooms[0]
+    let parts = HomeScene.parts(for: building)
+    let floor = try #require(parts.first { $0.id == "floor-\(room.id)" })
+    let ceiling = try #require(parts.first { $0.id == "ceiling-\(room.id)" })
+    #expect(abs(floor.mesh.positions[0].y - 0.08) < 1e-6)
+    #expect(abs(Double(ceiling.mesh.positions[0].y) - room.ceilingHeight + 0.1) < 1e-6)
 }
