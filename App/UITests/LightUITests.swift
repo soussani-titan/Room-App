@@ -41,10 +41,7 @@ final class LightUITests: XCTestCase {
         capture("light-plan")
 
         app.buttons["3D"].tap()
-        app.buttons["Walk Through"].tap()
-        let walk = app.descendants(matching: .any)["walkthrough"].firstMatch
-        XCTAssertTrue(walk.waitForExistence(timeout: 20))
-        waitForRooms()
+        walkThrough(app)
         sleep(5)
         capture("light-morning")
         let morning = brightness()

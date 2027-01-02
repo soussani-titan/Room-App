@@ -91,9 +91,7 @@ final class HomeUITests: XCTestCase {
     func testWalkingThroughAHome() {
         let app = launch()
         openDemo("Two-Floor House", in: app)
-        app.buttons["Walk Through"].tap()
-        XCTAssertTrue(element(app, "walkthrough").waitForExistence(timeout: 20))
-        waitForRooms()
+        walkThrough(app)
         capture("walk-start")
         let stick = element(app, "walking-stick")
         let middle = stick.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
