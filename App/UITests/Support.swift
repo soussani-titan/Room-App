@@ -19,4 +19,30 @@ extension XCTestCase {
         app.buttons[title].tap()
         XCTAssertTrue(app.descendants(matching: .any)["dollhouse"].firstMatch.waitForExistence(timeout: 20))
     }
+
+    /// Waits until the walkthrough shows rooms instead of only the sky behind them. Without a
+    /// real graphics chip, the first picture can take more than ten seconds.
+    @MainActor func waitForRooms(timeout: TimeInterval = 45) {
+        let end = Date.now.addingTimeInterval(timeout)
+        while Date.now < end {
+            if shareOfSky() < 0.5 { return }
+            usleep(700_000)
+        }
+        capture("walk-blank")
+        XCTFail("The walkthrough stayed empty")
+    }
+
+    /// Of the middle of the screen, where no buttons are. The sky is the only thing in blue.
+    @MainActor private func shareOfSky() -> Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 1 }
+        let side = 12
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let context = CGContext(
+            data: &pixels, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let middle = (3..<8).flatMap { y in (0..<side).map { (y * side + $0) * 4 } }
+        let sky = middle.count { Int(pixels[$0 + 2]) > Int(pixels[$0]) + 10 }
+        return Double(sky) / Double(middle.count)
+    }
 }
