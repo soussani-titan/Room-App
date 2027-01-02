@@ -3,6 +3,8 @@
     import Observation
     import RealityKit
     import SDDiagnostics
+    // RealityKit's object capture is only there together with SwiftUI.
+    import SwiftUI
 
     /// Turns pictures of a real piece of furniture, taken while walking around it, into a 3D model.
     ///
