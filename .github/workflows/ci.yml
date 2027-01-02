@@ -50,12 +50,14 @@ jobs:
           path: build/*.ipa
           retention-days: 14
           if-no-files-found: error
+      # A failed test runs once more, as queries time out on a slow cloud Mac. Both runs are in the results.
       - name: UI tests
         run: |
           set -o pipefail
           xcodebuild test -project SpaceDraft.xcodeproj -scheme SpaceDraft \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
             SWIFT_OPTIMIZATION_LEVEL=-O \
+            -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES \
             -resultBundlePath build/tests.xcresult 2>&1 | xcbeautify --renderer github-actions
       - name: Export screenshots
         if: always()

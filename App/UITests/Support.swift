@@ -67,9 +67,10 @@ extension XCTestCase {
 
     /// Opens the walkthrough and waits until it shows rooms instead of only the sky behind them.
     ///
-    /// Without a real graphics chip, the first picture can take most of a minute. About one in six
-    /// stays empty there, although the scene is complete and running: neither a new camera nor a new
-    /// view helps, only opening it again. That is done here, and noted in the results.
+    /// Without a real graphics chip, the first picture can take most of a minute. From the third 3D
+    /// view of a launch on, some stay empty there: the scene is complete and running, but the system
+    /// logs that it has no memory for the picture ("nextDrawable returning nil because allocation
+    /// failed"). Then the app is started again, and the empty picture is kept in the results.
     @MainActor func walkThrough(_ app: XCUIApplication) {
         for attempt in 1...3 {
             app.buttons["Walk Through"].tap()
@@ -81,10 +82,13 @@ extension XCTestCase {
                 usleep(700_000)
             }
             capture("walk-blank-\(attempt)")
-            app.buttons["Close"].tap()
+            app.terminate()
+            app.launchArguments.removeAll { $0 == "--reset-for-ui-tests" }
+            app.launch()
+            app.cells.firstMatch.tap()
             XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         }
-        XCTFail("The walkthrough stayed empty three times")
+        XCTFail("The walkthrough stayed empty after three starts of the app")
     }
 
     /// Of the middle of the screen, where no buttons are. The sky is the only thing in blue.
