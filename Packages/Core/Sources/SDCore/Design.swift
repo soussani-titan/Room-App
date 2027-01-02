@@ -1,7 +1,7 @@
 import Foundation
 
 /// A piece of furniture in the home.
-public struct PlacedItem: Codable, Sendable, Equatable, Identifiable {
+public struct PlacedItem: Codable, Sendable, Hashable, Identifiable {
     public let id: UUID
     /// What it is. The catalog of an older app version may not know it.
     public var catalogID: String

@@ -15,6 +15,8 @@ public struct SimulatedScan: Sendable {
     public var heading = 0.4
     public var origin: PlanPoint = [1.3, -2.1]
     public var hasFloorShape = true
+    /// Furniture, in the plan's coordinates and with heights above the floor.
+    public var objects: [ScannedRoom.Object] = []
     public var seed: UInt64 = 1
 
     public init() {}
@@ -81,8 +83,16 @@ public struct SimulatedScan: Sendable {
                         top: floor.elevation + part.height)
                 }
             }
+            let furniture = objects.filter { PlanGeometry.contains(outline, $0.center) }.map { object in
+                var object = object
+                object.center = world(object.center)
+                object.direction = worldDirection(object.direction)
+                object.bottom += floor.elevation
+                return object
+            }
             return ScannedRoom(
-                id: room.id, walls: walls, openings: openings, floor: hasFloorShape ? outline.map(world) : [],
+                id: room.id, walls: walls, openings: openings, objects: furniture,
+                floor: hasFloorShape ? outline.map(world) : [],
                 suggestedType: room.type)
         }
     }

@@ -16,12 +16,14 @@ enum RoomOutliner {
 
     /// Floor edges shorter than this without a wall are taken as solid: pillars and niches.
     private static let shortestOpenEdge = 0.6
+    /// Nobody fits through less. The scan just didn't see this bit of wall, often in a corner.
+    private static let shortestGap = 0.4
 
     /// Edges in order, with the room on each edge's positive side. Nil when no room can be formed.
     static func outline(of room: ScannedRoom) -> [Edge]? {
         let walls = room.walls.filter { ($0.end - $0.start).length > 0.05 }
         guard !walls.isEmpty else { return nil }
-        let shape = [room.floor, chain(walls)].lazy.compactMap(cleaned).first
+        let shape = [room.floor, chain(walls), box(around: walls)].lazy.compactMap(cleaned).first
         guard let shape else { return nil }
         let roomHeight = ScannedRoom.Wall.medianHeight(walls)
 
@@ -93,14 +95,14 @@ enum RoomOutliner {
                 let from = max(range.lowerBound + offset, position)
                 let to = min(range.upperBound + offset, length)
                 guard to - from > 0.05 else { continue }
-                let isGap = from - position > 0.15
+                let isGap = from - position > shortestGap
                 if isGap { add(position, from, nil) }
                 add(isGap ? from : position, to, height)
                 position = to
             }
             if position == 0 {
                 add(0, length, nil)
-            } else if length - position > 0.15 {
+            } else if length - position > shortestGap {
                 add(position, length, nil)
             } else if position < length {
                 edges[edges.count - 1].end = end
@@ -166,6 +168,21 @@ enum RoomOutliner {
             points += isForward ? [wall.start, wall.end] : [wall.end, wall.start]
         }
         return points
+    }
+
+    /// The last resort for a few walls that don't make a shape: a rectangle along the longest one.
+    private static func box(around walls: [ScannedRoom.Wall]) -> [PlanPoint] {
+        guard let longest = walls.max(by: { $0.length < $1.length }) else { return [] }
+        let along = (longest.end - longest.start).normalized
+        let across = along.perpendicular
+        let points = walls.flatMap { [$0.start, $0.end] }
+        let (x, y) = (points.map(along.dot), points.map(across.dot))
+        guard let left = x.min(), let right = x.max(), let low = y.min(), let high = y.max(),
+            right - left > 0.7, high - low > 0.7
+        else { return [] }
+        return [[left, low], [right, low], [right, high], [left, high]].map { (corner: PlanPoint) in
+            along * corner.x + across * corner.y
+        }
     }
 
     private static func distance(_ point: PlanPoint, _ wall: ScannedRoom.Wall) -> Double {

@@ -43,8 +43,8 @@ private struct Driver {
     _ = driver.scanRoom()
     #expect(driver.flow.handle(.finishTapped) == [.stopCapture])
     #expect(driver.flow.handle(.captureEnded(nil)) == [.process(second)])
-    #expect(driver.flow.handle(.processed(second, usable: true)) == [], "The first is still being processed")
-    #expect(driver.flow.handle(.processed(first, usable: false)) == [.buildHome])
+    #expect(driver.flow.handle(.processed(second)) == [], "The first is still being processed")
+    #expect(driver.flow.handle(.lost(first, .noWalls)) == [.buildHome])
     #expect(driver.flow.readyCount == 1)
     _ = driver.flow.handle(.homeBuilt)
     #expect(driver.flow.phase == .finished)
@@ -59,6 +59,39 @@ private struct Driver {
     let actions = driver.flow.handle(.captureEnded(nil))
     #expect(actions == [.discard(first), .startCapture(driver.flow.current!.id)])
     #expect(driver.flow.parts.count == 1)
+    #expect(driver.flow.loss == nil)
+}
+
+@Test func aRoomIsKeptEvenIfNoWallWasCountedOnTheWay() {
+    for end in [ScanFlow.Event.nextRoomTapped, .finishTapped, .pauseTapped, .leftThroughDoorway] {
+        var driver = Driver()
+        _ = driver.flow.handle(.tracking(.normal))
+        let first = driver.flow.current!.id
+        _ = driver.wait(20)
+        #expect(driver.flow.handle(end) == [.stopCapture])
+        #expect(driver.flow.handle(.captureEnded(nil)).first == .process(first))
+        #expect(driver.flow.loss == nil)
+    }
+}
+
+@Test func whatIsLostIsSaid() {
+    var driver = Driver()
+    _ = driver.flow.handle(.tracking(.normal))
+    _ = driver.wait(2)
+    _ = driver.flow.handle(.nextRoomTapped)
+    _ = driver.flow.handle(.captureEnded(nil))
+    #expect(driver.flow.loss == .tooShort)
+    let second = driver.scanRoom()
+    _ = driver.flow.handle(.nextRoomTapped)
+    _ = driver.flow.handle(.captureEnded(nil))
+    _ = driver.flow.handle(.lost(second, .unreadable("x")))
+    #expect(driver.flow.loss == .unreadable("x"))
+    #expect(driver.flow.readyCount == 0)
+    let third = driver.scanRoom()
+    _ = driver.flow.handle(.finishTapped)
+    _ = driver.flow.handle(.captureEnded(nil))
+    #expect(driver.flow.handle(.processed(third)) == [.buildHome])
+    #expect(driver.flow.loss == nil)
 }
 
 @Test func doorwaysCanBeIgnored() {
@@ -131,7 +164,7 @@ private struct Driver {
     #expect(driver.flow.handle(.resumeTapped) == [], "New rooms would not line up")
     let part = driver.flow.parts[0].id
     #expect(driver.flow.handle(.finishTapped) == [])
-    #expect(driver.flow.handle(.processed(part, usable: true)) == [.buildHome])
+    #expect(driver.flow.handle(.processed(part)) == [.buildHome])
 }
 
 @Test func aShortUserPauseNeedsNoRelocation() {
@@ -147,7 +180,7 @@ private struct Driver {
     let ids = [UUID(), UUID()]
     var flow = ScanFlow(now: start, existing: ids, unprocessed: [ids[1]])
     #expect(flow.handle(.finishTapped) == [])
-    #expect(flow.handle(.processed(ids[1], usable: true)) == [.buildHome])
+    #expect(flow.handle(.processed(ids[1])) == [.buildHome])
 }
 
 @Test func interruptionsAndEarlyFinishesEndCleanly() {
@@ -158,7 +191,7 @@ private struct Driver {
     #expect(driver.flow.handle(.finishTapped) == [], "Waits for the part that is closing")
     #expect(driver.flow.handle(.captureEnded(nil)) == [.process(first)])
     #expect(driver.flow.phase == .finishing)
-    #expect(driver.flow.handle(.processed(first, usable: true)) == [.buildHome])
+    #expect(driver.flow.handle(.processed(first)) == [.buildHome])
 
     var untouched = Driver()
     #expect(untouched.flow.handle(.finishTapped) == [.buildHome])

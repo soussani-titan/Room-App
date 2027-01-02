@@ -209,3 +209,22 @@ func driftingScansKeepRoomSizesAndLayout(demo: DemoHome, seed: Int) throws {
     #expect(!walls.isEmpty)
     for wall in walls { #expect(abs(wall.thickness - 0.3) < 0.01, "\(wall.start) to \(wall.end)") }
 }
+
+/// A phone often misses the last bit of a wall at a corner that sticks into the room.
+@Test(arguments: [0.0, 0.1, 0.17, 0.24])
+func anUnseenBitOfWallKeepsCornersSquare(missing: Double) throws {
+    let floor = try FloorBuilder().build(
+        name: "", rooms: [.init("Room", .living, [[0, 0], [9, 0], [9, 3], [6, 3], [6, 5], [0, 5]])])
+    var scans = SimulatedScan().rooms(of: floor)
+    for index in scans[0].walls.indices {
+        let wall = scans[0].walls[index]
+        scans[0].walls[index].start += (wall.end - wall.start).normalized * missing
+    }
+    let result = HomeAssembler().assemble(scans)
+    #expect(result.issues.isEmpty)
+    for wall in result.building.floors[0].walls {
+        #expect(wall.kind == .solid)
+        #expect(min(abs(wall.direction.x), abs(wall.direction.y)) < 1e-6)
+    }
+    #expect(abs(result.building.area - floor.area(of: floor.rooms[0])) < 0.05)
+}

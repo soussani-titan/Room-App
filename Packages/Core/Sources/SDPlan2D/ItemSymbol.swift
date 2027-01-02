@@ -203,6 +203,10 @@ struct ItemSymbol {
                 let (a, b) = (Double(index) / Double(folds), Double(index + 1) / Double(folds))
                 stroke(a, index % 2 == 0 ? 0 : 1, b, index % 2 == 0 ? 1 : 0)
             }
+        case .piano(let style): piano(style)
+        case .fireplace:
+            box(0...1, 0...1)
+            box(0.22...0.78, 0.35...1, filled: false)
         case .vase, .clock: ellipse(width: w, depth: d)
         case .television(let stand):
             if stand == .none { box(0...1, 0...1) } else { box(0...1, 0.4...0.6) }
@@ -249,6 +253,18 @@ struct ItemSymbol {
             box(0.02...0.98, fold...0.99, round: 0.03)
             stroke(0.02, min(fold + 0.25 / d, 0.95), 0.98, min(fold + 0.25 / d, 0.95))
         }
+    }
+
+    private mutating func piano(_ style: Shape.PianoStyle) {
+        guard style == .grand else {
+            box(0...1, 0...1)
+            let keys = 1 - min(0.15 / d, 0.45)
+            box(0.03...0.97, keys...0.98, filled: false)
+            return
+        }
+        let corners = Shape.grandPiano(w, d).map { PlanPoint($0.x, $0.y) }
+        shapes.append(.polygon(corners, fill: fill, stroke: line))
+        box(0.04...0.96, 1 - 0.17 / d...1 - 0.02 / d, filled: false)
     }
 
     private mutating func basins(_ count: Int) {
