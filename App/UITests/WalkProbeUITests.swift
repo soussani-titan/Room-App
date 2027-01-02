@@ -21,10 +21,10 @@ final class WalkProbeUITests: XCTestCase {
         return nil
     }
 
-    func testFirst() { run() }
-    func testSecond() { run() }
+    func testFirst() { probe() }
+    func testSecond() { probe() }
 
-    private func run() {
+    private func probe() {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]
         app.launch()
