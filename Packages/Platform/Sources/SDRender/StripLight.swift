@@ -22,7 +22,7 @@ enum StripLight {
             isReady(material(tint, texture))
         }
         var clear = UnlitMaterial(color: UIColor(tint))
-        clear.blending = .transparent(opacity: 0)
+        clear.blending = .transparent(opacity: 0.0)
         return clear
     }
 
