@@ -296,18 +296,24 @@ extension ShoppingList.Unit {
 
     /// "4.2 l", "21 m²" or "3 pcs".
     public func text(_ amount: Double, _ units: UnitSystem) -> String {
-        "\(ShoppingList.number(amount * factor(units))) \(symbol(units))"
+        let number = ShoppingList.number(amount * factor(units))
+        return "\(number) \(self == .piece && number == "1" ? "pc" : symbol(units))"
     }
 }
 
 extension ShoppingList {
     /// Reads "1299", "1.299,50" and "1,299.50". The last mark is the decimal one.
-    public static func parse(_ text: String) -> Double? {
+    /// - Parameter isPrice: no price has three decimals, so "1,299" is more than a thousand. A pack of
+    ///   flooring with 2.131 m² is not.
+    public static func parse(_ text: String, isPrice: Bool = false) -> Double? {
         let text = text.filter { $0.isNumber || $0 == "." || $0 == "," }
         guard text.contains(where: \.isNumber) else { return nil }
         guard let last = text.lastIndex(where: { $0 == "." || $0 == "," }) else { return Double(text) }
         let whole = text[..<last].filter(\.isNumber)
         let rest = text[text.index(after: last)...]
+        if isPrice, rest.count == 3, let whole = Double(whole), whole > 0 {
+            return Double(text.filter(\.isNumber))
+        }
         return Double("\(whole.isEmpty ? "0" : whole).\(rest.isEmpty ? "0" : rest)")
     }
 

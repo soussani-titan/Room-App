@@ -129,7 +129,7 @@ struct CompareScreen: View {
             .lineLimit(2)
             line("Furniture", comparison) { $0.pieces.formatted() }
             line("Free Floor", comparison) { units.area($0.freeFloor) }
-            line("Places Without Enough Space", comparison) { $0.problems.formatted() }
+            line("Tight Places", comparison) { $0.problems.formatted() }
         }
         .padding(.vertical, 4)
     }

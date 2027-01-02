@@ -124,6 +124,13 @@ struct ShoppingTests {
         ] {
             #expect(ShoppingList.parse(text) == value, "\(text)")
         }
+        #expect(ShoppingList.parse("1,299", isPrice: true) == 1299)
+        #expect(ShoppingList.parse("1.299", isPrice: true) == 1299)
+        #expect(ShoppingList.parse("1.299,5", isPrice: true) == 1299.5)
+        #expect(ShoppingList.parse("0.125", isPrice: true) == 0.125)
+        #expect(ShoppingList.parse("2.131") == 2.131)
+        #expect(ShoppingList.Unit.piece.text(1, .metric) == "1 pc")
+        #expect(ShoppingList.Unit.piece.text(3, .metric) == "3 pcs")
         #expect(ShoppingList.parse("") == nil)
         #expect(ShoppingList.parse(".") == nil)
     }

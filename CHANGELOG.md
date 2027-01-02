@@ -6,6 +6,7 @@ Small things that add up.
 
 - A scan now finds north by itself: it reads the compass all the while you walk through your home, so one radiator doesn't turn the sun. Check it under **North**, which also lets you correct it.
 - With **Reduce Motion** turned on in the phone's settings, panels appear without sliding.
+- A price typed as 1,299 or 1.299 is now a thousand, not 1.30.
 
 ## 0.8.1
 

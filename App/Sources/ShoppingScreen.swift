@@ -133,13 +133,17 @@ struct ShoppingScreen: View {
                 LabeledContent("Coats of Paint", value: shopping.coats, format: .number)
             }
             Stepper(value: coverage, in: 4...16, step: 1) {
-                LabeledContent("One Liter Covers", value: units.area(shopping.coverage))
+                if units == .metric {
+                    LabeledContent("One Liter Covers", value: units.area(shopping.coverage))
+                } else {
+                    LabeledContent("One Gallon Covers", value: units.area(shopping.coverage * 3.785411784))
+                }
             }
         } header: {
             Text("Paint")
         } footer: {
             Text(
-                "The can says how much one liter covers. Bare plaster drinks more, and needs a primer first.")
+                "The can says how much it covers. Bare plaster drinks more, and needs a primer first.")
         }
     }
 
@@ -292,7 +296,7 @@ private struct ShoppingLineView: View {
     private var note: Shopping.Note? {
         guard let line else { return nil }
         let factor = line.unit.factor(units)
-        let price = ShoppingList.parse(price)
+        let price = ShoppingList.parse(price, isPrice: true)
         let pack = ShoppingList.parse(pack).flatMap { $0 > 0 ? $0 / factor : nil }
         let link = link.trimmingCharacters(in: .whitespacesAndNewlines)
         return .init(
