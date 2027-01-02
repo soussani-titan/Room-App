@@ -142,17 +142,12 @@ struct DesignPicker: View {
 }
 
 extension View {
-    /// Says which design is shown, and lets you choose another one from the title.
-    func designTitle(_ session: ProjectSession?, onManage: @escaping () -> Void) -> some View {
+    /// Says which design is shown.
+    ///
+    /// The title has no menu of its own: it takes so much space that iOS hides the buttons next to it.
+    func designTitle(_ session: ProjectSession?) -> some View {
         let project = session?.project
         let name = project.flatMap { $0.hasVariants ? $0.design($0.activeDesign)?.name : nil }
-        return navigationTitle(project?.name ?? "")
-            .navigationSubtitle(name ?? "")
-            .toolbarTitleMenu {
-                if let session, !session.project.building.isEmpty {
-                    DesignPicker(session: session)
-                    Button("Designs", systemImage: "square.on.square", action: onManage)
-                }
-            }
+        return navigationTitle(project?.name ?? "").navigationSubtitle(name ?? "")
     }
 }
