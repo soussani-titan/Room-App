@@ -82,6 +82,8 @@ final class PlanUITests: XCTestCase {
         bedroom.tap()
         app.buttons["More"].tap()
         app.buttons["Divide Room"].tap()
+        XCTAssertTrue(app.buttons["Open, Without a Wall"].waitForExistence(timeout: 5))
+        app.buttons["With a Wall"].tap()
         XCTAssertTrue(text(app, containing: "New Room").waitForExistence(timeout: 5))
         sleep(1)
         capture("plan-divided")

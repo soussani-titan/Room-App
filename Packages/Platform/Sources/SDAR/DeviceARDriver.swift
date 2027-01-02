@@ -12,15 +12,28 @@
     /// shadows.
     @MainActor
     final class DeviceARDriver: NSObject, ARDriver {
-        var view: UIView { arView }
+        let view = UIView()
         let showsPhoto = true
 
         private let arView = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
         private let world = AnchorEntity(world: SIMD3<Float>.zero)
+        private let feed = CameraFeed()
+        private let feedInput: CameraFeed.Input
         private var usesMap = false
+        /// When to compare the screen with the camera, as the time of a frame.
+        private var nextCheck: TimeInterval?
+        private var checksLeft = 0
+        private var blackPictures = 0
 
         override init() {
+            feedInput = feed.input
             super.init()
+            for part in [feed, arView] as [UIView] {
+                part.frame = view.bounds
+                part.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                view.addSubview(part)
+            }
+            arView.environment.background = .cameraFeed()
             arView.scene.addAnchor(world)
             arView.session.delegate = self
         }
@@ -34,7 +47,8 @@
             if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
                 configuration.sceneReconstruction = .mesh
             }
-            if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+            // People are cut out of RealityKit's own picture, so they need that.
+            if !feed.isOn, ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
                 configuration.frameSemantics.insert(.personSegmentationWithDepth)
             }
             if let worldMap {
@@ -46,6 +60,7 @@
                 }
             }
             usesMap = configuration.initialWorldMap != nil
+            (nextCheck, checksLeft, blackPictures) = (nil, 5, 0)
             arView.session.run(configuration, options: [.resetTracking, .removeExistingAnchors])
         }
 
@@ -59,10 +74,66 @@
 
         func expect(_ corner: PlanPoint?) {}
 
+        // MARK: The camera picture
+
+        func setSimplePicture(_ isOn: Bool) {
+            guard feed.isOn != isOn else { return }
+            usePicture(own: isOn)
+        }
+
+        private func usePicture(own isOwn: Bool) {
+            feed.isOn = isOwn
+            arView.isOpaque = !isOwn
+            arView.backgroundColor = isOwn ? .clear : .black
+            arView.environment.background = isOwn ? .color(.clear) : .cameraFeed()
+            if let configuration = arView.session.configuration as? ARWorldTrackingConfiguration {
+                if isOwn {
+                    configuration.frameSemantics.remove(.personSegmentationWithDepth)
+                } else if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) {
+                    configuration.frameSemantics.insert(.personSegmentationWithDepth)
+                }
+                // Tracking goes on, and so does everything that was found.
+                configuration.initialWorldMap = nil
+                arView.session.run(configuration)
+            }
+            Log.info(.ar, "Camera picture: \(isOwn ? "own" : "RealityKit")")
+        }
+
+        /// Looks a few times after the start whether the picture on the screen is black although the
+        /// camera sees something, and if so draws the picture itself.
+        private func checkPicture(_ frame: ARFrame) {
+            guard !feed.isOn, checksLeft > 0 else { return }
+            guard let time = nextCheck else {
+                nextCheck = frame.timestamp + 1
+                return
+            }
+            guard frame.timestamp > time, view.window != nil else { return }
+            nextCheck = frame.timestamp + 1
+            checksLeft -= 1
+            let camera = PictureCheck.darkness(of: frame.capturedImage)
+            arView.snapshot(saveToHDR: false) { [weak self] image in
+                let screen = image.flatMap(PictureCheck.darkness)
+                Task { @MainActor in self?.judge(screen: screen, camera: camera) }
+            }
+        }
+
+        private func judge(screen: Double?, camera: Double) {
+            guard !feed.isOn else { return }
+            let isBlack = screen.map { PictureCheck.isBlack(screen: $0, camera: camera) } ?? false
+            Log.info(
+                .ar,
+                "Picture check: screen \(screen.map { Int($0 * 100) } ?? -1)% dark, camera \(Int(camera * 100))%"
+            )
+            blackPictures = isBlack ? blackPictures + 1 : 0
+            // Once can be a picture that wasn't there yet.
+            if blackPictures >= 2 { usePicture(own: true) }
+        }
+
         // MARK: What the camera sees
 
         func reading() -> ARReading {
             guard let frame = arView.session.currentFrame else { return ARReading(tracking: .starting) }
+            checkPicture(frame)
             let tracking: ARReading.Tracking =
                 switch frame.camera.trackingState {
                 case .normal: .good
@@ -221,6 +292,10 @@
     extension DeviceARDriver: ARSessionDelegate {
         /// After a call or another app, the home should be where it was.
         nonisolated func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { true }
+
+        nonisolated func session(_ session: ARSession, didUpdate frame: ARFrame) {
+            feedInput.show(frame.capturedImage, at: frame.timestamp)
+        }
 
         nonisolated func session(_ session: ARSession, didFailWithError error: any Error) {
             Log.error(.ar, "AR session failed: \(error)")

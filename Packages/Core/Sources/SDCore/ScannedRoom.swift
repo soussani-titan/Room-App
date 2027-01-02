@@ -54,10 +54,23 @@ public struct ScannedRoom: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
-    /// Furniture or a fixture, kept for later use as a placeholder.
+    /// A part of the room with a use of its own, for example the kitchen in a living room.
+    public struct Area: Codable, Sendable, Equatable {
+        public var type: RoomType
+        public var center: PlanPoint
+
+        public init(type: RoomType, center: PlanPoint) {
+            self.type = type
+            self.center = center
+        }
+    }
+
+    /// Furniture or a fixture.
     public struct Object: Codable, Sendable, Equatable, Identifiable {
         public let id: UUID
         public var category: String
+        /// More exactly, for example "shelf" for storage or "swivel" for a chair.
+        public var kind: String?
         public var center: PlanPoint
         public var direction: PlanPoint
         /// Width, height, depth.
@@ -66,11 +79,12 @@ public struct ScannedRoom: Codable, Sendable, Equatable, Identifiable {
         public var confidence: Confidence
 
         public init(
-            id: UUID, category: String, center: PlanPoint, direction: PlanPoint, size: SIMD3<Double>,
-            bottom: Double, confidence: Confidence
+            id: UUID = UUID(), category: String, kind: String? = nil, center: PlanPoint,
+            direction: PlanPoint, size: SIMD3<Double>, bottom: Double, confidence: Confidence = .high
         ) {
             self.id = id
             self.category = category
+            self.kind = kind
             self.center = center
             self.direction = direction
             self.size = size
@@ -87,10 +101,12 @@ public struct ScannedRoom: Codable, Sendable, Equatable, Identifiable {
     /// The floor's corners in order. Empty when RoomPlan found no floor.
     public var floor: [PlanPoint]
     public var suggestedType: RoomType?
+    /// Nil for scans from before 0.5.7.
+    public var areas: [Area]?
 
     public init(
         id: UUID = UUID(), walls: [Wall], openings: [Opening] = [], objects: [Object] = [],
-        floor: [PlanPoint] = [], suggestedType: RoomType? = nil
+        floor: [PlanPoint] = [], suggestedType: RoomType? = nil, areas: [Area]? = nil
     ) {
         self.id = id
         self.walls = walls
@@ -98,6 +114,7 @@ public struct ScannedRoom: Codable, Sendable, Equatable, Identifiable {
         self.objects = objects
         self.floor = floor
         self.suggestedType = suggestedType
+        self.areas = areas
     }
 
     /// Height of the floor in world coordinates.

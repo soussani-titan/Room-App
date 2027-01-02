@@ -1,14 +1,28 @@
 # Changelog
 
-## 0.5.7
+## 0.5.8
 
-See your home at any time of day.
+Light at any time of day, lowered ceilings and a bathroom planner.
 
 - **Light**, in the walkthrough: choose the day and the time. The sun stands where it really stands then, comes in through the windows and throws shadows.
 - Every room is as bright as its windows make it. A hallway without a window is darker than the living room, and your eyes get used to it as you walk.
 - Lamps really light the room, from what you placed: pendants, spots, floor and table lamps. Rooms without one get a plain bulb. They come on by themselves when it gets dark, or when you say so.
 - **Set North**, in the **...** menu of the plan: drag the arrow, or let the compass do it. Plans and PDFs then show a north arrow.
 - Switching the design in the walkthrough now shows at once.
+- **Plan Bathroom**, in the **...** menu: choose the room, a shower, a tub or both, the toilet, one or two washbasins, and the app finds layouts that fit. Showers stand in a corner or fill a niche. Keep the toilet at the wall with the drain. Each layout lists the places that are tight.
+- **Lowered ceilings**, in **Walls and Floors** under **Ceiling**: the whole room or a strip along the walls you choose, with an LED strip if you like. Plans, wall views and the lists show them, and the space check knows when something tall no longer fits below.
+
+## 0.5.7
+
+Scans that stay, furniture that is found, and the camera in AR.
+
+- **Scanned rooms are kept.** The app decided by what the scanner reported on the way whether a room was worth keeping. When that was missing, every room was thrown away without a word. Now only the finished result counts. If something does go wrong, the screen says what, the raw scan is kept, and **Continue Scan** tries again.
+- While scanning you see what was found so far: walls, doors, windows and furniture.
+- **Furniture from the scan** is in your plan: wardrobes, cabinets high and low, shelves, fridge, cooker, oven, dishwasher, washing machine, sink, toilet, bathtub, sofa, chairs, tables, beds, TV and fireplace. Each has the size, height and angle it has in your home. Leave it out with one switch.
+- The scanner doesn't know every kind of furniture, a piano for example, and takes it for a cabinet or a table. **Change to Something Else**, in the **...** menu on the card of a piece, makes it what it is. New in the catalog: pianos and a fireplace.
+- **Open spaces become separate areas.** A kitchen that is open to the living room and a hallway without a door get their own name, floor and size, with a dashed line between them instead of a wall. Drag the line to move it. On the card of a room, **Divide Room** now also works without a wall.
+- Walls next to a corner that sticks into the room could come out slanted. They are straight now.
+- **AR no longer stays black.** When the camera picture is missing although the camera works, the app notices within a few seconds and draws it by another way. You can also switch that on yourself: **...**, then **Fix Black Camera Picture**.
 
 ## 0.5.6
 

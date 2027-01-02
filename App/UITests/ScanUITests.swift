@@ -5,6 +5,39 @@ import XCTest
 final class ScanUITests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
+    /// RoomPlan may report nothing while it scans. The rooms must be there all the same.
+    func testRoomsAreKeptWithoutLiveUpdates() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES", "-simulatesSilentScan",
+            "YES",
+        ]
+        app.launch()
+        app.navigationBars.buttons["New Project"].tap()
+        app.buttons["New Home"].tap()
+        let alert = app.alerts["New Project"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.textFields.firstMatch.typeText("Silent")
+        alert.buttons["Create"].tap()
+        app.buttons["Scan Home"].tap()
+        XCTAssertTrue(app.buttons["Next Room"].waitForExistence(timeout: 20))
+        app.buttons["Next Room"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["scan-loss"].firstMatch.waitForExistence(timeout: 10))
+        capture("scan-too-short")
+        sleep(7)
+        app.buttons["Next Room"].tap()
+        XCTAssertTrue(text(app, containing: "1 room done").waitForExistence(timeout: 20))
+        sleep(7)
+        app.buttons["Finish"].tap()
+        XCTAssertTrue(app.buttons["Open Home"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.switches["Add Furniture to the Plan"].exists)
+        capture("scan-furniture")
+        app.buttons["Open Home"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["dollhouse"].firstMatch.waitForExistence(timeout: 20))
+        sleep(3)
+        capture("scan-furnished-home")
+    }
+
     func testAScanSurvivesAKillAndBecomesAHome() {
         let app = XCUIApplication()
         app.launchArguments = ["--reset-for-ui-tests", "-units", "metric", "-hasSeenOnboarding", "YES"]

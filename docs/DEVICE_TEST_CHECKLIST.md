@@ -1,13 +1,27 @@
-# Device checklist: 0.5.7
+# Device checklist: 0.5.8
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
 
-## New in 0.5.7: light (5 minutes)
+## New in 0.5.8: light, ceilings and bathroom (10 minutes)
 
 1. Plan > **...** > **Set North** > **Use Compass**. Does a compass button appear at all in LiveContainer? Hold the phone flat and turn until the plan lies like your home. Does the arrow agree with the Compass app, give or take 10°?
 2. Walk through at the time it is now. Does the sun come in through the same windows as in reality?
 3. **Light** > move the time slider slowly. Is it smooth? Is the room too dark or too bright at noon and at night?
 4. At night, go from a room with a lamp into the next one. Do your eyes "get used to it", or does it flicker?
+5. **Walls and Floors** > **Ceiling** > **Lowered Part** > **Along the Walls**, with an LED strip. Walk through at night. Does the light look like a real strip?
+6. **Plan Bathroom** in your real bathroom, with the toilet where the drain is. Would a plumber build one of the layouts? What is missing?
+
+## New in 0.5.7: scans, furniture and the camera (15 minutes)
+
+- [ ] Scan one room for about a minute. Does the line **Found** fill with walls, doors and furniture?
+- [ ] Tap **Next Room**. Does it say "1 room done" after a few seconds?
+- [ ] Scan a second room and tap **Finish**. Are both there? If not, note the orange text and send **Settings, Share Diagnostics**.
+- [ ] Look at **Furniture Found**, then open the home. Is each piece where it stands, as high and wide as it is, and facing the right way? Note what is missing or wrong.
+- [ ] Scan an open kitchen and living room in one go. Does a dashed line divide them, and where?
+- [ ] Change a piece to something else from its card.
+- [ ] Open AR. Is the camera picture there? If it is black at first, how many seconds does it take to appear?
+- [ ] If it stays black: **...**, **Fix Black Camera Picture**. Does that help? Does furniture still sit in the right place, upright and with the phone on its side?
+- [ ] Do the same right after a scan, without closing the app.
 
 ## New in 0.5.6: does it fit? (10 minutes)
 

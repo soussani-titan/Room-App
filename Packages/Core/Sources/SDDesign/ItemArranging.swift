@@ -104,6 +104,23 @@ public enum ItemArranging {
         return contacts.restore(changed, in: around)
     }
 
+    /// Makes an item something else in the same place, for example when a scan took a piano for a
+    /// cabinet. It keeps the size as far as the new kind comes in it.
+    public static func replace(_ item: PlacedItem, with kind: CatalogItem, in floor: Floor) -> PlacedItem {
+        let around = Surroundings(floor, [])
+        let contacts = WallContacts(of: item, in: around)
+        var changed = kind.placed(on: item.floor, at: item.position)
+        changed = PlacedItem(
+            id: item.id, catalogID: kind.id, floor: item.floor, position: item.position,
+            elevation: changed.elevation, angle: item.angle, size: kind.clamped(item.size), group: item.group)
+        // What hangs or stands on something stays at its height.
+        if kind.mount != .floor, kind.mount != .ceiling, item.elevation > 0 {
+            changed.elevation = item.elevation
+        }
+        changed.position -= item.front * ((item.size.z - changed.size.z) / 2)
+        return contacts.restore(changed, in: around)
+    }
+
     /// Turns items around their common middle, with what stands on them. An item on its own stays
     /// out of the walls.
     public static func turn(

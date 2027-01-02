@@ -65,6 +65,7 @@ public final class FitController {
 
     public func start() {
         guard watch == nil else { return }
+        driver.setSimplePicture(UserDefaults.standard.bool(forKey: "simpleCameraPicture"))
         driver.start(worldMap: nil)
         driver.setHidesBehindRealThings(true)
         watch = Task { [weak self] in

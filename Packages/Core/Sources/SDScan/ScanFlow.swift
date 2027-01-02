@@ -56,7 +56,8 @@ public struct ScanFlow: Sendable, Equatable {
         case leftThroughDoorway
         case clock(Date)
         case captureEnded(Problem?)
-        case processed(UUID, usable: Bool)
+        case processed(UUID)
+        case lost(UUID, Loss)
         case interrupted
         case nextRoomTapped
         case pauseTapped
@@ -67,6 +68,14 @@ public struct ScanFlow: Sendable, Equatable {
         case homeBuilt
         /// There is no saved map to find the earlier rooms with.
         case positionLost
+    }
+
+    /// Why a part didn't become a room. Always shown: nobody should walk on and find nothing later.
+    public enum Loss: Sendable, Equatable {
+        case tooShort
+        case noWalls
+        /// What RoomPlan said about it.
+        case unreadable(String)
     }
 
     public enum Action: Sendable, Equatable {
@@ -92,24 +101,28 @@ public struct ScanFlow: Sendable, Equatable {
         /// Share of the time in which tracking was good, from 0 to 1.
         public var goodTracking: Double { seconds > 0 ? 1 - min(poorSeconds / seconds, 1) : 1 }
         var poorSeconds = 0.0
-        /// Closed through no fault of the user before it had enough walls.
-        var isWorthKeeping: Bool { walls >= 3 && seconds >= ScanFlow.shortestPart }
+        /// Only the finished scan knows what was found. The walls counted on the way may be missing,
+        /// so they can save a short part but never cost a long one.
+        var isWorthKeeping: Bool { walls >= 3 || seconds >= ScanFlow.shortestPart }
     }
 
     /// Apple advises against scans longer than five minutes.
     static let longPart = 240.0
     static let longestPart = 480.0
-    static let shortestPart = 10.0
+    static let shortestPart = 5.0
 
     public private(set) var phase: Phase
     public private(set) var parts: [Part] = []
     public private(set) var tracking = Tracking.unavailable
     public private(set) var heat = Heat.normal
+    /// Of the last part, until the next one works out.
+    public private(set) var loss: Loss?
     /// Start a new part when a doorway is crossed.
     public var splitsAtDoorways = true
 
     private var now: Date
     private var poorSince: Date?
+    private var endsAtDoorway = false
 
     /// - Parameters:
     ///   - existing: parts kept from an earlier session.
@@ -143,7 +156,10 @@ public struct ScanFlow: Sendable, Equatable {
         case .roomChanged(let walls):
             if phase == .scanning { parts[parts.count - 1].walls = walls }
         case .leftThroughDoorway:
-            if phase == .scanning, splitsAtDoorways { return close(.scan) }
+            if phase == .scanning, splitsAtDoorways {
+                endsAtDoorway = true
+                return close(.scan)
+            }
         case .nextRoomTapped:
             if phase == .scanning { return close(.scan) }
         case .pauseTapped:
@@ -156,9 +172,16 @@ public struct ScanFlow: Sendable, Equatable {
             return finish()
         case .captureEnded(let problem):
             return captureEnded(problem)
-        case .processed(let id, let usable):
+        case .processed(let id):
             if let index = parts.firstIndex(where: { $0.id == id }) {
-                parts[index].status = usable ? .ready : .failed
+                parts[index].status = .ready
+                loss = nil
+            }
+            return buildIfReady()
+        case .lost(let id, let reason):
+            if let index = parts.firstIndex(where: { $0.id == id }) {
+                parts[index].status = .failed
+                loss = reason
             }
             return buildIfReady()
         case .removeTapped(let id):
@@ -187,6 +210,7 @@ public struct ScanFlow: Sendable, Equatable {
         let part = Part(id: UUID(), status: .scanning, startedAt: now)
         parts.append(part)
         phase = .scanning
+        endsAtDoorway = false
         return [.startCapture(part.id)]
     }
 
@@ -244,6 +268,8 @@ public struct ScanFlow: Sendable, Equatable {
         } else {
             parts.remove(at: index)
             actions = [.discard(part.id)]
+            // Nobody misses a hallway they only crossed.
+            if phase != .closing(next: .scan) || !endsAtDoorway { loss = .tooShort }
         }
         let next: Next =
             if case .closing(let next) = phase { next } else { .pause(.problem(problem ?? .other)) }

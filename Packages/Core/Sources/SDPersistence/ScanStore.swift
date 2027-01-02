@@ -41,8 +41,13 @@ public struct ScanStore: Sendable {
         public var home: Building?
         /// The user started over, so the next scan replaces the home instead of adding to it.
         public var isForNewHome: Bool
+        /// The furniture that came from the scan, as it was placed. Nil for homes from before 0.5.7.
+        public var items: [PlacedItem]?
 
-        public init(parts: Set<UUID>, home: Building?, isForNewHome: Bool = false) {
+        public init(
+            parts: Set<UUID>, home: Building?, isForNewHome: Bool = false, items: [PlacedItem]? = nil
+        ) {
+            self.items = items
             self.parts = parts
             self.home = home
             self.isForNewHome = isForNewHome
@@ -93,13 +98,19 @@ public struct ScanStore: Sendable {
     /// Call before processing starts, so a failure there can be retried later.
     public func saveRaw(_ data: Data, for part: PartInfo) throws {
         try Self.write(data, to: file("raw.json", part.id))
-        // Last: a folder counts as a part only once this exists.
+        try saveInfo(part)
+    }
+
+    /// For a part whose raw data can't be saved. It still counts once its room is there.
+    public func saveInfo(_ part: PartInfo) throws {
+        // After the raw data: a folder counts as a part only once this exists.
         try Self.write(JSONEncoder().encode(part), to: file("part.json", part.id))
         try? FileManager.default.removeItem(at: finishedURL)
     }
 
-    public func saveRoom(_ room: ScannedRoom, captured: Data, for part: UUID) throws {
-        try Self.write(captured, to: file("captured.json", part))
+    /// - Parameter captured: RoomPlan's own room, which only lining up with other rooms needs.
+    public func saveRoom(_ room: ScannedRoom, captured: Data?, for part: UUID) throws {
+        if let captured { try Self.write(captured, to: file("captured.json", part)) }
         try Self.write(JSONEncoder().encode(room), to: file("room.json", part))
     }
 
@@ -118,8 +129,8 @@ public struct ScanStore: Sendable {
         for url in [worldMapURL, designMapURL, designInfoURL, finishedURL] {
             try? FileManager.default.removeItem(at: url)
         }
-        try Self.write(
-            JSONEncoder().encode(Built(parts: [], home: nil, isForNewHome: true)), to: builtURL)
+        let old = Built(parts: [], home: nil, isForNewHome: true, items: built?.items)
+        try Self.write(JSONEncoder().encode(old), to: builtURL)
     }
 
     public func discard(_ part: UUID) {

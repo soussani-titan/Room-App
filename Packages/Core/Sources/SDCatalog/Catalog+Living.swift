@@ -114,7 +114,31 @@ extension Catalog {
         CatalogItem(
             "speaker", "Floor Speaker", .electronics, [.living], .box, cm(20, 28, 95), [.body: P.blackWood],
             words: "audio hifi"),
+
+        // Pianos and fires
+        CatalogItem(
+            "piano-upright", "Upright Piano", .decor, [.living, .office], .piano(.upright), cm(150, 60, 122),
+            piano(P.blackWood), styles: [.classic], words: "music instrument keys"),
+        CatalogItem(
+            "piano-upright-walnut", "Walnut Upright Piano", .decor, [.living, .office], .piano(.upright),
+            cm(148, 58, 115), piano(P.walnut), styles: [.classic, .scandinavian],
+            words: "music instrument keys"),
+        CatalogItem(
+            "piano-grand", "Grand Piano", .decor, [.living], .piano(.grand), cm(150, 180, 102),
+            piano(P.blackWood), styles: [.classic], words: "music instrument keys baby", flex: .some),
+        CatalogItem(
+            "piano-digital", "Digital Piano", .electronics, [.living, .office, .kids, .bedroom],
+            .piano(.digital), cm(138, 42, 82), piano(P.blackWood), styles: [.modern],
+            words: "music instrument keyboard electric"),
+        CatalogItem(
+            "fireplace", "Fireplace", .heating, [.living], .fireplace, cm(130, 40, 115),
+            [.body: P.cream, .top: P.marble, .screen: P.darkStone, .accent: P.walnut], styles: [.classic],
+            words: "fire chimney mantel wood", flex: .much),
     ]
+
+    private static func piano(_ wood: Finish) -> [Slot: Finish] {
+        [.body: wood, .front: wood, .legs: P.blackWood, .metal: P.brass, .accent: P.whitePlastic]
+    }
 
     private static let tvFinish: [Slot: Finish] = [.body: P.plastic, .screen: P.screen, .metal: P.black]
 

@@ -1,3 +1,4 @@
+import Foundation
 import SDCore
 
 /// How an item is built. The size comes separately, so one shape fits many sizes.
@@ -48,6 +49,8 @@ public enum Shape: Sendable, Hashable {
     case lounger
     case grill
     case planter
+    case piano(PianoStyle)
+    case fireplace
     case box
 
     public struct Sofa: Sendable, Hashable {
@@ -67,6 +70,8 @@ public enum Shape: Sendable, Hashable {
     }
 
     public enum Side: Sendable, Hashable { case left, right }
+
+    public enum PianoStyle: Sendable, Hashable { case upright, grand, digital }
 
     public struct Bed: Sendable, Hashable {
         public enum Headboard: Sendable, Hashable { case none, panel, upholstered, slats }
@@ -124,4 +129,23 @@ public enum Shape: Sendable, Hashable {
     }
 
     public enum Plant: Sendable, Hashable { case ficus, palm, snake, succulent, hanging }
+}
+
+extension Shape {
+    /// The lid of a grand piano from above, around its middle: straight on the side of the low notes,
+    /// with the keys at the front.
+    public static func grandPiano(_ w: Double, _ d: Double) -> [SIMD2<Double>] {
+        func point(_ x: Double, _ y: Double) -> SIMD2<Double> { [(x - 0.5) * w, (y - 0.5) * d] }
+        /// From the corner behind the keys along the curved side to the tail.
+        let side = (0...12).map { step -> SIMD2<Double> in
+            let t = Double(step) / 12
+            let bend = t * t * (3 - 2 * t)
+            return point(1 - 0.48 * bend, 0.68 - 0.52 * t)
+        }
+        let tail = (1...8).map { step -> SIMD2<Double> in
+            let angle = Double(step) / 8 * .pi / 2
+            return point(0.26 + 0.26 * cos(angle), 0.16 - 0.16 * sin(angle))
+        }
+        return [point(0, 0.06), point(0, 1), point(1, 1)].reversed() + side + tail + [point(0.05, 0)]
+    }
 }

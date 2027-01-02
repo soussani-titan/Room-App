@@ -91,11 +91,9 @@ struct ProjectView: View {
         .fullScreenCover(item: $scan, onDismiss: refreshScanState) { request in
             if let session {
                 ScanScreen(
-                    store: session.scan, home: session.project.building,
-                    isFurnished: session.project.designs.contains { !$0.items.isEmpty },
-                    replacing: request.room
+                    store: session.scan, project: session.project, replacing: request.room
                 ) {
-                    session.finishScan(with: $0, $1)
+                    session.finishScan(with: $0, $1, addsFurniture: $2)
                     let floors = session.project.building.floors
                     if !floors.contains(where: { $0.id == visibleFloor }) { visibleFloor = floors.first?.id }
                 }

@@ -27,6 +27,8 @@ protocol ARDriver: AnyObject {
     func triangles(near point: PlanPoint, reach: Double) -> [SIMD3<Double>]
     /// Hides furniture behind real things. People are always in front of what is behind them.
     func setHidesBehindRealThings(_ isOn: Bool)
+    /// Draws the camera picture without RealityKit, for phones on which that stays black.
+    func setSimplePicture(_ isOn: Bool)
     /// The corner the user is asked to point at next.
     func expect(_ corner: PlanPoint?)
 }

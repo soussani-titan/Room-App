@@ -25,9 +25,25 @@ public protocol CaptureDriver: AnyObject {
 }
 
 public enum CaptureEvent {
-    case roomChanged(walls: Int, doorways: [DoorwayWatcher.Doorway])
+    case roomChanged(Seen, doorways: [DoorwayWatcher.Doorway])
     case plainWalls(Bool)
     case ended(CapturedPart, ScanFlow.Problem?)
+}
+
+/// What was recognized in the current room so far.
+public struct Seen: Sendable, Equatable {
+    public var walls = 0
+    public var doors = 0
+    public var windows = 0
+    /// RoomPlan's categories, such as "sofa", and how many there are.
+    public var furniture: [String: Int] = [:]
+
+    public init(walls: Int = 0, doors: Int = 0, windows: Int = 0, furniture: [String: Int] = [:]) {
+        self.walls = walls
+        self.doors = doors
+        self.windows = windows
+        self.furniture = furniture
+    }
 }
 
 /// Raw scan data that knows how to save and process itself.

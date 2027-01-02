@@ -71,7 +71,7 @@ final class OpeningUITests: XCTestCase {
         app.buttons["3D"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 10))
         app.buttons["Walk Through"].tap()
-        sleep(15)
+        waitForRooms()
         capture("opening-walk")
     }
 }

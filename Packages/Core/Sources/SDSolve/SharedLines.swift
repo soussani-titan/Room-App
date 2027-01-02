@@ -69,10 +69,12 @@ struct SharedLines {
             let count = (room + 1 < roomStarts.count ? roomStarts[room + 1] : faces.count) - start
             func following(_ steps: Int) -> Int { start + (index - start + steps) % count }
             let next = following(1)
-            let other = count > 4 && faces[next].edge.length <= Self.step ? following(2) : next
-            let (a, b) = (faces[index].edge, faces[other].edge)
-            if other != index, abs(a.direction.cross(b.direction)) < 0.035, a.direction.dot(b.direction) > 0 {
-                parent[root(other)] = root(index)
+            let others = count > 4 && faces[next].edge.length <= Self.step ? [next, following(2)] : [next]
+            for other in others where other != index {
+                let (a, b) = (faces[index].edge, faces[other].edge)
+                if abs(a.direction.cross(b.direction)) < 0.035, a.direction.dot(b.direction) > 0 {
+                    parent[root(other)] = root(index)
+                }
             }
         }
 

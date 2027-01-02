@@ -82,6 +82,8 @@ extension Shaper {
         case .lounger: lounger(w, h, d)
         case .grill: grill(w, h, d)
         case .planter: planter(w, h, d)
+        case .piano(let style): piano(style, w, h, d)
+        case .fireplace: fireplace(w, h, d)
         case .box: box(.body, -w / 2...w / 2, 0...h, -d / 2...d / 2)
         }
     }
