@@ -191,7 +191,7 @@ struct SurfacesScreen: View {
 
     // MARK: Amounts
 
-    private var rows: [[Table.Cell]] {
+    private var rows: [[SDExport.Table.Cell]] {
         var project = session.project
         project.building.floors = [floor]
         for edit in draft.edits { project.apply(edit, at: .now) }
