@@ -28,10 +28,12 @@ final class ARUITests: XCTestCase {
         sleep(1)
         set.tap()
         XCTAssertTrue(app.buttons["Set Second Point"].waitForExistence(timeout: 5))
-        front(app, "Done").tap()
+        tap(front(app, "Done")) { !app.buttons["Set Second Point"].exists }
 
         front(app, "Add Furniture").tap()
-        text(app, containing: "Two-Seat Sofa").tap()
+        let sofa = text(app, containing: "Two-Seat Sofa")
+        XCTAssertTrue(sofa.waitForExistence(timeout: 20))
+        sofa.tap()
         app.buttons["Add to Home"].tap()
         XCTAssertTrue(app.buttons["Duplicate"].waitForExistence(timeout: 10))
         sleep(2)

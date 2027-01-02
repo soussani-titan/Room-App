@@ -29,6 +29,29 @@ extension XCTestCase {
         XCTAssertTrue(element.exists, "Not in the list")
     }
 
+    /// iOS ignores touches while a screen slides in, which takes long without a real graphics chip.
+    /// A tap that did nothing is repeated, and noted in the results.
+    @MainActor func tap(_ button: XCUIElement, until isDone: () -> Bool) {
+        for attempt in 1...3 {
+            if button.exists { button.tap() }
+            let end = Date.now.addingTimeInterval(10)
+            while Date.now < end {
+                if isDone() { return }
+                usleep(300_000)
+            }
+            let note = XCTAttachment(string: "Tap \(attempt) did nothing: \(button)")
+            note.name = "lost-tap"
+            note.lifetime = .keepAlways
+            add(note)
+        }
+        XCTFail("Three taps did nothing: \(button)")
+    }
+
+    @MainActor func openPlan(of app: XCUIApplication) {
+        let plan = app.descendants(matching: .any)["plan"].firstMatch
+        tap(app.buttons["Plan"]) { plan.exists }
+    }
+
     @MainActor func openDemo(_ title: String, in app: XCUIApplication) {
         app.navigationBars.buttons["New Project"].tap()
         app.buttons[title].tap()

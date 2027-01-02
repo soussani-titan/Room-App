@@ -54,8 +54,7 @@ final class KitchenUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit Kitchen"].waitForExistence(timeout: 20))
         sleep(3)
         capture("kitchen-3d")
-        app.buttons["Plan"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["plan"].firstMatch.waitForExistence(timeout: 10))
+        openPlan(of: app)
         sleep(2)
         capture("kitchen-plan")
     }
