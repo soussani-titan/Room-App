@@ -210,9 +210,11 @@ public struct FitCheck: Sendable {
         if let moved = free(box, local) { return .movesTo(moved) }
         /// Between what is on both sides of the middle. Infinite where nothing has been seen.
         func room(_ places: [Double]) -> ClosedRange<Double> {
-            let (low, high) = (places.filter { $0 <= 0 }.sorted(by: >), places.filter { $0 > 0 }.sorted())
-            return (low.count < Self.proof ? -.infinity : low[Self.proof - 1])...(high.count < Self.proof
-                ? .infinity : high[Self.proof - 1])
+            func end(_ distances: [Double]) -> Double {
+                let near = distances.sorted()
+                return near.count < Self.proof ? .infinity : near[Self.proof - 1]
+            }
+            return -end(places.filter { $0 <= 0 }.map(-))...end(places.filter { $0 > 0 })
         }
         func isIn(_ place: Double, _ range: ClosedRange<Double>, _ half: Double) -> Bool {
             abs(place) < Self.inner(half) && place > range.lowerBound + Self.margin
@@ -221,9 +223,8 @@ public struct FitCheck: Sendable {
         // A wall across the box would count as an end of its depth as well. So each way is measured
         // only as far as the other one is free.
         let strip = min(0.15, box.size.x / 2, box.size.z / 2)
-        let (across, along) = (
-            room(level.filter { abs($0.z) < strip }.map(\.x)), room(level.filter { abs($0.x) < strip }.map(\.z))
-        )
+        let across = room(level.filter { abs($0.z) < strip }.map(\.x))
+        let along = room(level.filter { abs($0.x) < strip }.map(\.z))
         let wide = room(level.filter { isIn($0.z, along, box.size.z / 2) }.map(\.x))
         let deep = room(level.filter { isIn($0.x, across, box.size.x / 2) }.map(\.z))
         let (width, depth) = (wide.upperBound - wide.lowerBound, deep.upperBound - deep.lowerBound)
