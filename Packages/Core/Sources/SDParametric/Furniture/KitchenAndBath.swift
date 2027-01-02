@@ -449,6 +449,9 @@ extension Shaper {
         box(.basin, -w / 2...w / 2, 0...tray, -d / 2...d / 2, round: front == .walkIn ? 0.002 : 0.006)
         cylinder(.metal, y: tray - 0.002...tray + 0.003, radius: 0.045)
         let glass = h - 0.1
+        // Where hands are, unless it was made very low.
+        let handle = min(0.95, h * 0.45)...min(1.2, h * 0.57)
+        let mixer = min(1.05, h * 0.5)
         /// A pane in the front, with a frame above and a post at each end.
         func pane(_ from: Double, _ to: Double, posts: [Double]) {
             box(.glass, from...to, tray...glass, d / 2 - 0.012...d / 2 - 0.004, round: 0)
@@ -464,14 +467,14 @@ extension Shaper {
             pane(w * 0.03, w / 2 - 0.014, posts: [w / 2 - 0.014])
             box(.metal, w / 2 - 0.016...w / 2, glass...glass + 0.02, -d / 2...d / 2, round: 0.002)
             box(.metal, -w / 2...w / 2, glass...glass + 0.02, d / 2 - 0.016...d / 2, round: 0.002)
-            box(.handles, w * 0.07...w * 0.08, 0.95...1.2, d / 2 - 0.02...d / 2, round: 0.003)
+            box(.handles, w * 0.07...w * 0.08, handle, d / 2 - 0.02...d / 2, round: 0.003)
         case .niche:
             // A door of 60 cm is enough.
             let split = max(w / 2 - 0.62, -w / 2 + 0.02)
             if split > -w / 2 + 0.05 { pane(-w / 2, split - 0.004, posts: [-w / 2 + 0.006]) }
             pane(split + 0.004, w / 2 - 0.014, posts: [w / 2 - 0.014])
             box(.metal, -w / 2...w / 2, glass...glass + 0.02, d / 2 - 0.016...d / 2, round: 0.002)
-            box(.handles, split + 0.04...split + 0.05, 0.95...1.2, d / 2 - 0.02...d / 2, round: 0.003)
+            box(.handles, split + 0.04...split + 0.05, handle, d / 2 - 0.02...d / 2, round: 0.003)
         case .walkIn:
             let end = max(w / 2 - 0.55, 0)
             pane(-w / 2, end, posts: [-w / 2 + 0.006])
@@ -484,11 +487,11 @@ extension Shaper {
         let z = -d / 2 + 0.03
         tube(
             .metal,
-            [[0, 1.05, z], [0, h - 0.03, z], [0, h - 0.012, z + 0.05], [0, h - 0.012, -d * 0.12]],
+            [[0, mixer, z], [0, h - 0.03, z], [0, h - 0.012, z + 0.05], [0, h - 0.012, -d * 0.12]],
             radius: 0.01)
         cylinder(.metal, z: -d * 0.12, y: h - 0.05...h - 0.035, radius: min(0.11, d * 0.12), segments: 32)
         rod(.metal, [0, h - 0.04, -d * 0.12], [0, h - 0.012, -d * 0.12], radius: 0.01)
-        box(.metal, -0.13...0.13, 1.03...1.07, z - 0.025...z + 0.02, round: 0.012)
+        box(.metal, -0.13...0.13, mixer - 0.02...mixer + 0.02, z - 0.025...z + 0.02, round: 0.012)
     }
 
     // MARK: Heating and cooling

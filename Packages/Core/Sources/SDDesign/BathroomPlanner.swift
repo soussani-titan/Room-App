@@ -125,6 +125,7 @@ public struct BathroomPlanner: Sendable {
             guard !layouts.contains(state.plan.places) else { continue }
             var plan = finish(state)
             let findings = DesignChecker.findings(on: alone, fixed + plan.items)
+            plan.findings = findings
             plan.cost += findings.reduce(0) { sum, finding in
                 switch finding.severity {
                 case .problem: sum + 3
@@ -144,15 +145,14 @@ public struct BathroomPlanner: Sendable {
         return chosen
     }
 
-    /// The same things half a step further aren't worth a look.
+    /// The same things half a step further, or the same without one of them, aren't worth a look.
     private static func isAnother(_ plan: BathroomPlan, than other: BathroomPlan) -> Bool {
-        plan.missing != other.missing
-            || plan.items.contains { item in
-                item.shape != .towelRadiator && item.catalogID != mirror
-                    && !other.items.contains {
-                        $0.catalogID == item.catalogID && ($0.position - item.position).length < 0.5
-                    }
-            }
+        plan.items.contains { item in
+            item.shape != .towelRadiator && item.catalogID != mirror
+                && !other.items.contains {
+                    $0.catalogID == item.catalogID && ($0.position - item.position).length < 0.5
+                }
+        }
     }
 
     /// Large things first. What stays in the room already isn't needed again.

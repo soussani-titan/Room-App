@@ -62,6 +62,7 @@ struct ProjectView: View {
         case wall(Room.ID, Wall.ID?)
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
+        case bathroom(Room.ID)
         case cabinet(PlacedItem.ID)
         case surfaces(Room.ID)
         var id: String { "\(self)" }
@@ -257,7 +258,8 @@ struct ProjectView: View {
                     WallSheet(
                         floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
-            case .designs, .space, .north, .kitchen, .builtIn, .cabinet, .surfaces: planner(sheet, session)
+            case .designs, .space, .north, .kitchen, .bathroom, .builtIn, .cabinet, .surfaces:
+                planner(sheet, session)
             }
         }
     }
@@ -278,6 +280,10 @@ struct ProjectView: View {
                 }
             }
         case .kitchen(let room, let id): kitchenScreen(session, room, id)
+        case .bathroom(let room):
+            if let floor = session.floor(with: room) {
+                BathroomScreen(session: session, floor: floor, room: room)
+            }
         case .builtIn(let kind, let room):
             if let floor = session.floor(with: room) {
                 BuiltInScreen(session: session, floor: floor, start: .new(kind), room: room, onDone: select)
@@ -400,6 +406,8 @@ extension ProjectView {
             select(placed)
         } onPlanKitchen: {
             planKitchen(session, in: $0)
+        } onPlanBathroom: {
+            planBathroom(session, in: $0)
         } onBuild: {
             build(session, $0, in: $1)
         }
@@ -581,6 +589,10 @@ extension ProjectView {
                 planKitchen(session, in: chosenRoom(session))
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            Button("Plan Bathroom", systemImage: "shower") {
+                planBathroom(session, in: chosenRoom(session))
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Menu("Build to Measure", systemImage: "ruler") {
                 ForEach(BuiltIn.allCases) { kind in
                     Button(Catalog.item(kind.catalogID)?.name ?? "") {
@@ -613,6 +625,16 @@ extension ProjectView {
             let room = floor.rooms.first(where: { $0.id == room }) ?? KitchenPlanner.room(in: floor)
         else { return }
         sheet = .kitchen(room.id, session.project.kitchens.first { $0.room == room.id }?.id)
+    }
+
+    private func planBathroom(_ session: ProjectSession, in room: Room.ID?) {
+        guard let floor = planFloor(session.project.building) else { return }
+        // A chosen living room is no bathroom, but a storage room may become one.
+        let chosen = floor.rooms.first {
+            $0.id == room && [.bathroom, .toilet, .storage, .other].contains($0.type)
+        }
+        guard let room = chosen ?? BathroomPlanner.room(in: floor) ?? floor.rooms.first else { return }
+        sheet = .bathroom(room.id)
     }
 
     private func build(_ session: ProjectSession, _ kind: BuiltIn, in room: Room.ID?) {

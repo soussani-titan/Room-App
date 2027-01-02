@@ -12,6 +12,7 @@ struct CatalogView: View {
     var buttonTitle: LocalizedStringKey = "Add to Home"
     let onAdd: (CatalogItem, Room.ID?) -> Void
     var onPlanKitchen: ((Room.ID?) -> Void)?
+    var onPlanBathroom: ((Room.ID?) -> Void)?
     /// Opens the editor for what is built to measure, instead of adding it as it is.
     var onBuild: ((BuiltIn, Room.ID?) -> Void)?
 
@@ -40,15 +41,10 @@ struct CatalogView: View {
             let items = items
             ScrollView {
                 if let onPlanKitchen, filter.category == .kitchen, !rooms.isEmpty {
-                    Button {
-                        onPlanKitchen(room)
-                    } label: {
-                        Label("Plan a Fitted Kitchen", systemImage: "cooktop").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
-                    .padding(.horizontal)
-                    .padding(.bottom, 4)
+                    planButton("Plan a Fitted Kitchen", "cooktop") { onPlanKitchen(room) }
+                }
+                if let onPlanBathroom, filter.category == .bathroom, !rooms.isEmpty {
+                    planButton("Plan a Bathroom", "shower") { onPlanBathroom(room) }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     ForEach(items) { item in
@@ -169,6 +165,18 @@ struct CatalogView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func planButton(
+        _ title: LocalizedStringKey, _ image: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: image).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .padding(.horizontal)
+        .padding(.bottom, 4)
     }
 
     private func cell(_ item: CatalogItem) -> some View {

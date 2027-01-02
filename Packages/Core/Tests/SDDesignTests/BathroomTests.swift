@@ -41,8 +41,10 @@ func usualBathroomsHaveSpaceForEverything(size: (Double, Double, Double)) throws
     // Every other plan is really another one.
     for (index, plan) in plans.enumerated() {
         for other in plans.dropFirst(index + 1) {
-            let moved = plan.items.filter { item in
-                !other.items.contains { ($0.position - item.position).length < 0.5 }
+            let moved = other.items.filter { item in
+                !plan.items.contains {
+                    $0.catalogID == item.catalogID && ($0.position - item.position).length < 0.5
+                }
             }
             #expect(!moved.isEmpty)
         }
@@ -59,6 +61,18 @@ func usualBathroomsHaveSpaceForEverything(size: (Double, Double, Double)) throws
         let toilet = plan.items.first { $0.catalogID == "toilet-wall" }
         let side = try #require(floor.side(edge.wall, edge.side, .finished))
         if let toilet { #expect(toilet.front.dot(side.inward) > 0.99) }
+    }
+}
+
+@Test func anOldToiletShowsWhereTheDrainIs() throws {
+    let (floor, room) = try bathroom(2.4, 3.2, door: 1.2)
+    #expect(BathroomWishes(for: room, in: floor).toiletWall == nil)
+    for side in floor.sides(of: room, .finished) {
+        var toilet = try #require(Catalog.item("toilet")).placed(on: floor.id, at: .zero)
+        toilet.position = (side.start + side.end) / 2 + side.inward * (toilet.size.z / 2)
+        toilet.angle = atan2(-side.inward.x, side.inward.y)
+        let wishes = BathroomWishes(for: room, in: floor, among: [toilet])
+        #expect(wishes.toiletWall.map(side.edges.contains) == true)
     }
 }
 

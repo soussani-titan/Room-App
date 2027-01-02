@@ -39,8 +39,8 @@ public struct BathroomWishes: Sendable, Hashable {
         basin == .vanity ? [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4] : [0.4, 0.5, 0.6, 0.7]
     }
 
-    /// What usually fits a room.
-    public init(for room: Room, in floor: Floor) {
+    /// What usually fits a room. A toilet that is there already shows where the drain is.
+    public init(for room: Room, in floor: Floor, among items: [PlacedItem] = []) {
         let area = floor.area(of: room, .finished)
         if room.type == .toilet || area < 2.5 {
             basin = .washbasin
@@ -56,6 +56,18 @@ public struct BathroomWishes: Sendable, Hashable {
             shower = Tray(1.2, 0.9)
             tub = area > 9 ? 1.7 : nil
         }
+        let old = items.first { item in
+            guard case .toilet = item.shape else { return false }
+            return item.floor == floor.id && floor.room(at: item.position)?.id == room.id
+        }
+        if let old {
+            func distance(_ side: RoomSide) -> Double {
+                PlanGeometry.distance(from: old.position, toSegment: side.start, side.end)
+            }
+            toiletWall =
+                floor.sides(of: room, .finished).filter { $0.inward.dot(old.front) > 0.9 }
+                .min { distance($0) < distance($1) }?.edges.first
+        }
     }
 }
 
@@ -66,6 +78,8 @@ public struct BathroomPlan: Sendable, Equatable {
     public internal(set) var items: [PlacedItem] = []
     /// What there was no space for.
     public internal(set) var missing: [Piece] = []
+    /// What the space check says about it, with everything that stays in the room.
+    public internal(set) var findings: [Finding] = []
     var cost = 0.0
     /// Where the pieces with pipes are, which is what makes one plan another one.
     var places: [Piece: Place] = [:]
