@@ -77,7 +77,6 @@ struct CoveringPicker: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(LocalizedStringKey(item.name)))
                         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
                         .id(item.id)

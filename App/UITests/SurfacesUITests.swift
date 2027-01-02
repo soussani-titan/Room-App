@@ -28,8 +28,8 @@ final class SurfacesUITests: XCTestCase {
         app.segmentedControls.buttons["Floor"].tap()
         sleep(3)
         capture("surfaces-floor")
-        let herringbone = app.buttons["Oak Herringbone"]
-        let swatches = app.buttons["Natural Oak Planks"]
+        let herringbone = app.buttons["Oak Herringbone"].firstMatch
+        let swatches = app.buttons["Natural Oak Planks"].firstMatch
         XCTAssertTrue(swatches.waitForExistence(timeout: 10))
         for _ in 0..<4 where !herringbone.exists || !herringbone.isHittable { swipe(app) }
         herringbone.tap()
