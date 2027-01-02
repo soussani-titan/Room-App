@@ -1,0 +1,97 @@
+import Foundation
+import SDCore
+
+/// What AR shows besides furniture.
+public enum HomeOverlay {
+    /// The walls as they stand today. Drawn invisibly, they hide furniture in other rooms.
+    public static func bareWalls(of floor: Floor) -> [MeshData] {
+        let footprints = WallFootprint.all(in: floor)
+        return floor.walls.compactMap { wall in
+            footprints[wall.id].map { WallMesher.mesh(wall, footprint: $0, elevation: floor.elevation) }
+        }
+    }
+
+    public static func bareFloors(of floor: Floor) -> [MeshData] {
+        floor.rooms.map { room in
+            let outline = floor.outline(of: room, .centerline)
+            var mesh = MeshData()
+            mesh.addTriangles(
+                outline.map { [$0.x, floor.elevation, $0.y] }, PlanGeometry.triangulate(outline),
+                normal: [0, 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+            return mesh
+        }
+    }
+
+    /// Lines along every edge of the bare rooms, to compare with the real ones.
+    public static func edges(of floor: Floor, thickness: Double = 0.008) -> MeshData {
+        var mesh = MeshData()
+        func line(_ a: PlanPoint, _ low: Double, _ b: PlanPoint, _ high: Double) {
+            mesh.addBar(
+                from: [a.x, floor.elevation + low, a.y], to: [b.x, floor.elevation + high, b.y],
+                thickness: thickness)
+        }
+        for room in floor.rooms {
+            let outline = PlanGeometry.removingStraightPoints(floor.outline(of: room))
+            for (index, corner) in outline.enumerated() {
+                let next = outline[(index + 1) % outline.count]
+                line(corner, 0, next, 0)
+                guard !room.type.isOutdoor else { continue }
+                line(corner, room.ceilingHeight, next, room.ceilingHeight)
+                line(corner, 0, corner, room.ceilingHeight)
+            }
+            for edge in room.boundary {
+                guard let wall = floor.wall(edge.wall), wall.kind == .solid else { continue }
+                let face = wall.faceShift(edge.side, finished: false)
+                for opening in wall.openings {
+                    let (from, to) = (opening.range.lowerBound, opening.range.upperBound)
+                    let (a, b) = (
+                        wall.start + wall.direction * from + face, wall.start + wall.direction * to + face
+                    )
+                    let (low, high) = (opening.sill, opening.sill + opening.height)
+                    line(a, low, a, high)
+                    line(b, low, b, high)
+                    line(a, high, b, high)
+                    if low > 0 { line(a, low, b, low) }
+                }
+            }
+        }
+        return mesh
+    }
+
+    /// A measured line with a dot at each end.
+    public static func ruler(from start: SIMD3<Double>, to end: SIMD3<Double>) -> MeshData {
+        var mesh = MeshData()
+        mesh.addBar(from: start, to: end, thickness: 0.006)
+        for point in [start, end] {
+            mesh.addBar(from: point - [0, 0.01, 0], to: point + [0, 0.01, 0], thickness: 0.02)
+        }
+        return mesh
+    }
+}
+
+extension MeshData {
+    /// A square rod between two points.
+    mutating func addBar(from start: SIMD3<Double>, to end: SIMD3<Double>, thickness: Double) {
+        let way = end - start
+        guard length(way) > 1e-6 else { return }
+        let along = unit(way)
+        let side = unit(cross(along, abs(along.y) > 0.9 ? [1, 0, 0] : [0, 1, 0]))
+        let up = cross(side, along)
+        let half = thickness / 2
+        for (normal, across) in [(side, up), (-side, up), (up, side), (-up, side)] {
+            let middle = normal * half
+            addPolygon(
+                [
+                    start + middle - across * half, end + middle - across * half,
+                    end + middle + across * half, start + middle + across * half,
+                ], normal: normal, uAxis: along, vAxis: across)
+        }
+        for (point, normal) in [(start, -along), (end, along)] {
+            addPolygon(
+                [
+                    point - side * half - up * half, point + side * half - up * half,
+                    point + side * half + up * half, point - side * half + up * half,
+                ], normal: normal, uAxis: side, vAxis: up)
+        }
+    }
+}

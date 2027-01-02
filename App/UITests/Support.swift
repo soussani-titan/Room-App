@@ -14,6 +14,13 @@ extension XCTestCase {
             .matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
     }
 
+    /// A button of the screen in front. The one behind may have buttons with the same name.
+    @MainActor func front(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        let all = app.buttons.matching(NSPredicate(format: "label == %@", name))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10))
+        return all.allElementsBoundByIndex.first(where: \.isHittable) ?? all.firstMatch
+    }
+
     @MainActor func openDemo(_ title: String, in app: XCUIApplication) {
         app.navigationBars.buttons["New Project"].tap()
         app.buttons[title].tap()

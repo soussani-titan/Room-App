@@ -111,6 +111,8 @@ final class FurnitureRenderer {
         ItemScene.hit(ray, shown.values.filter { $0.entity.isEnabled }.map(\.place))
     }
 
+    var boxes: [MeshData] { shown.values.filter { $0.entity.isEnabled }.map { ItemScene.box($0.place) } }
+
     // MARK: Meshes
 
     private func mesh(for item: PlacedItem) -> Mesh? {

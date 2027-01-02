@@ -6,8 +6,8 @@ import UIKit
 
 /// Keeps RealityKit entities in step with the model, touching only what changed.
 @MainActor
-final class HomeRenderer {
-    let root = Entity()
+package final class HomeRenderer {
+    package let root = Entity()
     private let home = Entity()
     private let furniture = FurnitureRenderer()
     private let camera = PerspectiveCamera()
@@ -17,14 +17,29 @@ final class HomeRenderer {
     private var shown: [String: (part: ScenePart, entity: ModelEntity)] = [:]
     private var materials: [String: any RealityKit.Material] = [:]
 
-    enum Style { case fromOutside, walkingThrough }
+    package enum Style {
+        case fromOutside, walkingThrough
+        /// The camera and the light are the real ones.
+        case overReality
+    }
+
+    /// Hides everything but furniture.
+    package var showsShell: Bool {
+        get { home.isEnabled }
+        set { home.isEnabled = newValue }
+    }
+    package var showsFurniture: Bool {
+        get { furniture.root.isEnabled }
+        set { furniture.root.isEnabled = newValue }
+    }
 
     private let style: Style
 
-    init(_ style: Style) {
+    package init(_ style: Style) {
         self.style = style
         root.addChild(home)
         root.addChild(furniture.root)
+        guard style != .overReality else { return }
         camera.camera.fieldOfViewInDegrees = Float(
             style == .fromOutside ? OrbitCamera.fieldOfViewDegrees : Walker.fieldOfViewDegrees)
         camera.camera.near = 0.05
@@ -59,7 +74,7 @@ final class HomeRenderer {
     }
 
     /// - Parameter selection: items that get a frame around them.
-    func show(_ building: Building, _ items: [PlacedItem], selection: Set<PlacedItem.ID> = []) {
+    package func show(_ building: Building, _ items: [PlacedItem], selection: Set<PlacedItem.ID> = []) {
         furniture.show(items, in: building, selection: selection)
         guard building != self.building else { return }
         self.building = building
@@ -94,9 +109,17 @@ final class HomeRenderer {
     }
 
     /// The visible item under a point of the screen, and where it was touched.
-    func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? { furniture.item(along: ray) }
+    package func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? {
+        furniture.item(along: ray)
+    }
 
-    private static func resource(_ mesh: MeshData, name: String) throws -> MeshResource {
+    /// The visible point along a line of sight, pulled to corners and edges nearby.
+    func point(along ray: Ray) -> SIMD3<Double>? {
+        let surfaces = shown.values.filter { $0.entity.isEnabled && $0.part.role != .glass }.map(\.part.mesh)
+        return PointSnapper.hit(ray, surfaces + furniture.boxes, reach: 0.02)
+    }
+
+    package static func resource(_ mesh: MeshData, name: String) throws -> MeshResource {
         var descriptor = MeshDescriptor(name: name)
         descriptor.positions = MeshBuffers.Positions(mesh.positions)
         descriptor.normals = MeshBuffers.Normals(mesh.normals)

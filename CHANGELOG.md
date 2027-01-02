@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+Your design in the real home.
+
+- **View in Your Home**: stand in the room and see the furniture in place, in its real size, through the camera.
+- The app recognizes your walls by itself and lines the design up with them. When more than one place would fit, it asks. You can also aim at two or more corners by hand, which always works.
+- It shows how well the walls fit, and corrects small drift while you walk.
+- After the first time, the phone remembers the place and finds it faster.
+- Add, move, turn and change furniture right there. Everything is saved in the same project.
+- Three looks: only the furniture, the finished home with new floors and walls, or just the edges of the rooms.
+- Real things in front hide furniture behind them, on phones with LiDAR. You can turn this off.
+- Measure in the real room, and in the 3D view: length, and how much of it is across and up.
+
 ## 0.4.0
 
 Furnish your home.

@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// A drag with an exact number of fingers. SwiftUI's DragGesture can't tell them apart.
-struct TouchPan: UIGestureRecognizerRepresentable {
-    enum Phase {
+package struct TouchPan: UIGestureRecognizerRepresentable {
+    package enum Phase {
         /// Where the finger first touched.
         case began(CGPoint)
         /// Where the finger is now, and its movement since the last call, in points.
@@ -15,21 +15,21 @@ struct TouchPan: UIGestureRecognizerRepresentable {
     let touches: ClosedRange<Int>
     let onChange: (Phase) -> Void
 
-    init(touches: ClosedRange<Int>, onChange: @escaping (Phase) -> Void) {
+    package init(touches: ClosedRange<Int>, onChange: @escaping (Phase) -> Void) {
         self.touches = touches
         self.onChange = onChange
     }
 
     /// Only for movement, in points since the last call.
-    init(touches: ClosedRange<Int>, onMove: @escaping (CGSize) -> Void) {
+    package init(touches: ClosedRange<Int>, onMove: @escaping (CGSize) -> Void) {
         self.init(touches: touches) { phase in
             if case .moved(_, let movement) = phase { onMove(movement) }
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
+    package func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
 
-    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    package func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer = UIPanGestureRecognizer()
         recognizer.minimumNumberOfTouches = touches.lowerBound
         recognizer.maximumNumberOfTouches = touches.upperBound
@@ -37,7 +37,7 @@ struct TouchPan: UIGestureRecognizerRepresentable {
         return recognizer
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+    package func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         let location = context.converter.localLocation
         let moved = recognizer.translation(in: recognizer.view)
         switch recognizer.state {
@@ -72,8 +72,8 @@ struct PinchZoom: UIGestureRecognizerRepresentable {
 }
 
 /// Two fingers turning, in radians since they started. Clockwise is positive.
-struct Twist: UIGestureRecognizerRepresentable {
-    enum Phase {
+package struct Twist: UIGestureRecognizerRepresentable {
+    package enum Phase {
         case began(CGPoint)
         case turned(Double)
         case ended
@@ -82,15 +82,18 @@ struct Twist: UIGestureRecognizerRepresentable {
 
     let onChange: (Phase) -> Void
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
+    package init(onChange: @escaping (Phase) -> Void) { self.onChange = onChange }
 
-    func makeUIGestureRecognizer(context: Context) -> UIRotationGestureRecognizer {
+    package func makeCoordinator(converter: CoordinateSpaceConverter) -> SimultaneousGestures { .init() }
+
+    package func makeUIGestureRecognizer(context: Context) -> UIRotationGestureRecognizer {
         let recognizer = UIRotationGestureRecognizer()
         recognizer.delegate = context.coordinator
         return recognizer
     }
 
-    func handleUIGestureRecognizerAction(_ recognizer: UIRotationGestureRecognizer, context: Context) {
+    package func handleUIGestureRecognizerAction(_ recognizer: UIRotationGestureRecognizer, context: Context)
+    {
         switch recognizer.state {
         case .began: onChange(.began(context.converter.localLocation))
         case .changed: onChange(.turned(recognizer.rotation))
@@ -102,8 +105,8 @@ struct Twist: UIGestureRecognizerRepresentable {
 }
 
 /// Lets two fingers slide and zoom at once.
-final class SimultaneousGestures: NSObject, UIGestureRecognizerDelegate {
-    func gestureRecognizer(
+package final class SimultaneousGestures: NSObject, UIGestureRecognizerDelegate {
+    package func gestureRecognizer(
         _ gestureRecognizer: UIGestureRecognizer,
         shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool {

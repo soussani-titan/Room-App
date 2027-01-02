@@ -7,7 +7,7 @@ import os
 /// Never log names, geometry, location or file contents.
 public enum Log {
     public enum Category: String, Sendable {
-        case app, storage, capture, render, lab
+        case app, storage, capture, render, ar, lab
     }
 
     private static let store: LogStore? = {

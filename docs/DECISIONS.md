@@ -39,3 +39,8 @@ Short ADRs. Evidence is in PLAN.md §1.
 | 33 | An item keeps its position, not a link to its wall. When walls move, whatever stood within 3 cm of one is put back against it | No broken links after rescans, splits and joins, and undo needs nothing special | Accepted |
 | 34 | A home with furniture is never rebuilt from all scans | The walls would move under the furniture. Extends 24 | Accepted |
 | 35 | Undo stores the whole content but writes the smallest edit that reaches it | Undo can't drift from what was there, and the journal stays small | Accepted |
+| 36 | AR uses `ARView`; the other 3D views keep RealityView | ARView is not deprecated, lets us own the session (world maps, planes, mesh), and has people and mesh occlusion and grounding shadows built in. Apple's forum has open reports of RealityView losing the camera picture after an earlier 3D view | Accepted; replaces 3 for AR |
+| 37 | The design is placed by recognizing walls. A saved world map only speeds it up, and is given up on after 12 seconds | Plaster, paint and furniture change what a map remembers, but not where the walls are. The plan is the better map | Accepted |
+| 38 | The app places the design by itself only when a single position fits the walls it has seen. Otherwise it asks, or takes corners by hand | Rooms repeat and are symmetric. A design turned by 180° looks plausible and is useless | Accepted |
+| 39 | Walls of the plan hide what is in other rooms, even where the phone has not seen the wall yet | Without this you see the whole home's furniture through the walls until LiDAR has covered them | Accepted |
+| 40 | The world map for AR is saved when leaving AR, apart from the scan's maps | It knows the room as it looks now, and a bad one can't harm the scan | Accepted |

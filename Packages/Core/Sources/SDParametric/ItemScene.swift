@@ -104,6 +104,30 @@ public enum ItemScene {
         return near <= far ? near : nil
     }
 
+    /// The box an item takes up, to measure to.
+    public static func box(_ place: ItemPlace) -> MeshData {
+        var mesh = MeshData()
+        let item = place.item
+        func corner(_ x: Double, _ y: Double, _ z: Double) -> SIMD3<Double> {
+            let flat = item.along * (x * item.size.x / 2) + item.front * (z * item.size.z / 2)
+            return place.base + [flat.x, y * item.size.y, flat.y]
+        }
+        func flat(_ vector: PlanPoint) -> SIMD3<Double> { [vector.x, 0, vector.y] }
+        let (along, front, up) = (flat(item.along), flat(item.front), SIMD3<Double>(0, 1, 0))
+        for side in [-1.0, 1] {
+            mesh.addPolygon(
+                [corner(side, 0, -1), corner(side, 0, 1), corner(side, 1, 1), corner(side, 1, -1)],
+                normal: along * side, uAxis: front, vAxis: up)
+            mesh.addPolygon(
+                [corner(-1, 0, side), corner(1, 0, side), corner(1, 1, side), corner(-1, 1, side)],
+                normal: front * side, uAxis: along, vAxis: up)
+        }
+        mesh.addPolygon(
+            [corner(-1, 1, -1), corner(1, 1, -1), corner(1, 1, 1), corner(-1, 1, 1)], normal: up,
+            uAxis: along, vAxis: front)
+        return mesh
+    }
+
     /// The edges of a box around an item, to show that it is selected.
     public static func frame(_ size: SIMD3<Double>) -> MeshData {
         let margin = 0.015
@@ -123,16 +147,36 @@ public enum ItemScene {
     }
 }
 
+extension Ray {
+    /// The line of sight through a point on the screen.
+    /// - Parameters:
+    ///   - point: from -1 to 1, to the right and up.
+    ///   - fieldOfView: from bottom to top, in degrees.
+    public init(
+        from eye: SIMD3<Double>, towards target: SIMD3<Double>, through point: SIMD2<Double>, aspect: Double,
+        fieldOfView: Double
+    ) {
+        let forward = unit(target - eye)
+        let right = unit(cross(forward, [0, 1, 0]))
+        let up = cross(right, forward)
+        let height = tan(fieldOfView * .pi / 360)
+        self.init(
+            origin: eye,
+            direction: unit(forward + right * (point.x * height * aspect) + up * (point.y * height)))
+    }
+
+    /// The same line in a home's own coordinates.
+    public func onPlan(_ placement: HomePlacement) -> Ray {
+        Ray(origin: placement.toPlan(origin), direction: placement.directionToPlan(direction))
+    }
+}
+
 extension OrbitCamera {
     /// The line of sight through a point on the screen.
     /// - Parameter point: from -1 to 1, to the right and up.
     public func ray(through point: SIMD2<Double>, aspect: Double) -> Ray {
-        let forward = unit(target - position)
-        let right = unit(cross(forward, [0, 1, 0]))
-        let up = cross(right, forward)
-        let height = tan(Self.fieldOfViewDegrees * .pi / 360)
-        return Ray(
-            origin: position,
-            direction: unit(forward + right * (point.x * height * aspect) + up * (point.y * height)))
+        Ray(
+            from: position, towards: target, through: point, aspect: aspect,
+            fieldOfView: Self.fieldOfViewDegrees)
     }
 }
