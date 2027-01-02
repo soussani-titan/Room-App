@@ -47,9 +47,15 @@ extension Floor {
     /// Metres of a room's outline without a wall between it and one of the other rooms.
     public func openLength(of id: Room.ID, to others: Set<Room.ID>) -> Double {
         guard let room = rooms.first(where: { $0.id == id }) else { return 0 }
-        let neighbours = rooms.filter { $0.id != id && others.contains($0.id) }
-        let shared = Set(neighbours.flatMap(\.boundary).map(\.wall))
-        return room.boundary.compactMap { shared.contains($0.wall) ? wall($0.wall) : nil }
-            .filter { $0.kind == .open }.reduce(0) { $0 + ($1.end - $1.start).length }
+        var shared: Set<Wall.ID> = []
+        for other in rooms where other.id != id && others.contains(other.id) {
+            shared.formUnion(other.boundary.map(\.wall))
+        }
+        var length = 0.0
+        for edge in room.boundary where shared.contains(edge.wall) {
+            guard let wall = wall(edge.wall), wall.kind == .open else { continue }
+            length += (wall.end - wall.start).length
+        }
+        return length
     }
 }
