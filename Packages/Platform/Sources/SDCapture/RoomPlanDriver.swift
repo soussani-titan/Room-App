@@ -1,5 +1,6 @@
 #if canImport(RoomPlan) && !targetEnvironment(simulator)
     import ARKit
+    import CoreMotion
     import RoomPlan
     import SDCore
     import SDDiagnostics
@@ -15,6 +16,7 @@
         public var view: UIView { captureView }
 
         private let arSession = ARSession()
+        private let motion = CMMotionManager()
         private let captureView: RoomCaptureView
         private let presentation = NoPresentation()
         /// RoomPlan's running result. If processing the raw data fails, the room is made from this.
@@ -43,6 +45,10 @@
                 }
             }
             arSession.run(configuration, options: [.resetTracking, .removeExistingAnchors])
+            if CMMotionManager.availableAttitudeReferenceFrames().contains(.xMagneticNorthZVertical) {
+                motion.deviceMotionUpdateInterval = 0.1
+                motion.startDeviceMotionUpdates(using: .xMagneticNorthZVertical)
+            }
         }
 
         public func startCapture() {
@@ -55,6 +61,7 @@
 
         public func endTracking() {
             onEvent = nil
+            motion.stopDeviceMotionUpdates()
             captureView.captureSession.stop(pauseARSession: true)
             arSession.pause()
         }
@@ -70,7 +77,26 @@
                 case .limited: .limited
                 case .notAvailable: .unavailable
                 }
-            return CaptureReading(tracking: tracking, position: [Double(position.x), Double(position.z)])
+            return CaptureReading(
+                tracking: tracking, position: [Double(position.x), Double(position.z)],
+                north: north(frame.camera.transform))
+        }
+
+        private func north(_ camera: simd_float4x4) -> Double? {
+            guard let motion = motion.deviceMotion,
+                [.medium, .high].contains(motion.magneticField.accuracy)
+            else { return nil }
+            func direction(_ column: SIMD4<Float>) -> SIMD3<Double> {
+                [Double(column.x), Double(column.y), Double(column.z)]
+            }
+            // The first column of the attitude is where north is, seen from the phone.
+            let attitude = motion.attitude.rotationMatrix
+            return NorthFinder.north(
+                [attitude.m11, attitude.m21, attitude.m31],
+                down: [motion.gravity.x, motion.gravity.y, motion.gravity.z],
+                camera: (
+                    direction(camera.columns.0), direction(camera.columns.1), direction(camera.columns.2)
+                ))
         }
 
         public func saveWorldMap(to store: ScanStore) {

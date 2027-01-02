@@ -38,8 +38,8 @@ struct WalkScreen: View {
                 }
             }
             .padding()
-            .animation(.default, value: room)
-            .animation(.snappy, value: showsLight)
+            .softly(value: room)
+            .softly(value: showsLight)
         }
         .overlay(alignment: .bottomTrailing) {
             Button("Take a Photo", systemImage: "camera") {

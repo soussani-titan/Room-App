@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2
+
+Small things that add up.
+
+- A scan now finds north by itself: it reads the compass all the while you walk through your home, so one radiator doesn't turn the sun. Check it under **North**, which also lets you correct it.
+- With **Reduce Motion** turned on in the phone's settings, panels appear without sliding.
+
 ## 0.8.1
 
 Scan a piece you own.

@@ -42,8 +42,8 @@ struct FitScreen: View {
                 UIApplication.shared.isIdleTimerDisabled = false
                 controller.stop()
             }
-            .animation(.snappy, value: controller.isPlaced)
-            .animation(.snappy, value: controller.trouble)
+            .softly(value: controller.isPlaced)
+            .softly(value: controller.trouble)
             .sensoryFeedback(trigger: controller.result?.verdict) { _, now in
                 switch now {
                 case .fits: .success

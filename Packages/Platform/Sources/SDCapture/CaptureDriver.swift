@@ -54,9 +54,12 @@ public struct CapturedPart: Sendable {
 public struct CaptureReading {
     public var tracking: ScanFlow.Tracking
     public var position: PlanPoint?
+    /// Where the compass says north is, as an angle in the scan.
+    public var north: Double?
 
-    public init(tracking: ScanFlow.Tracking, position: PlanPoint? = nil) {
+    public init(tracking: ScanFlow.Tracking, position: PlanPoint? = nil, north: Double? = nil) {
         self.tracking = tracking
         self.position = position
+        self.north = north
     }
 }

@@ -225,6 +225,15 @@ private func openFlatScans(_ floor: Floor, hasAreas: Bool = false) -> [ScannedRo
     #expect(same.assembly.building.floors[0].rooms.contains { $0.name == "My Living Room" })
     #expect(same.assembly.building.roomCount == 4)
 
+    // North from the compass, turned like the plan. What the user said stays.
+    let frame = try #require(first.assembly.building.floors[0].scanFrame)
+    let found = ScannedHome(.init(home: Building()), old: [], new: scans, north: 1)
+    #expect(found.assembly.building.site == Site(north: 1 - frame.angle))
+    home.site = Site(north: 2)
+    let kept = ScannedHome(.init(home: home, built: home), old: scans, new: [], north: 1)
+    #expect(kept.assembly.building.site?.north == 2)
+    home.site = nil
+
     // The sofa was moved and a plant added. Both stay, and so does the bedroom.
     var items = first.furniture
     let sofa = try #require(items.firstIndex { $0.catalogID == "sofa-3" })

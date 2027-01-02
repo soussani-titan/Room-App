@@ -1,6 +1,10 @@
-# Device checklist: 0.8.1
+# Device checklist: 0.8.2
 
 If you have time for only one thing, do the home scan below. AR was tried on a phone once, in 0.4.1: the picture was black at times and adding furniture stuttered. Section 0.5.7 is about whether that is gone.
+
+## New in 0.8.2: north from the scan (1 minute)
+
+1. After a new scan, open the plan. There is an arrow for north if the compass was sure enough. Compare it with the compass app, standing at a window. How far is it off?
 
 ## New in 0.8.1: scan your own piece (10 minutes)
 

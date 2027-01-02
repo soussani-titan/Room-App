@@ -67,9 +67,9 @@ struct ARScreen: View {
                 controller.stop()
             }
             .onChange(of: session.project.items) { editor.refresh(for: session.project.items) }
-            .animation(.snappy, value: phase)
-            .animation(.snappy, value: editor.selection)
-            .animation(.snappy, value: controller.trouble)
+            .softly(value: phase)
+            .softly(value: editor.selection)
+            .softly(value: controller.trouble)
             .sensoryFeedback(.success, trigger: phase) { $1 == .placed }
         }
     }

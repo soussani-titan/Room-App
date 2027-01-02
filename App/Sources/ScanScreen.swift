@@ -108,7 +108,7 @@ struct ScanScreen: View {
             Color.clear.frame(width: 44, height: 44)
         }
         .padding()
-        .animation(.default, value: message(controller))
+        .softly(value: message(controller))
     }
 
     private func panel(_ controller: ScanController) -> some View {

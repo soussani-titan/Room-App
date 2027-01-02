@@ -31,6 +31,7 @@ public struct PlanCanvas: View {
     private let wells: [StairWell]
 
     @Environment(\.units) private var units
+    @Environment(\.accessibilityReduceMotion) private var isCalm
     @State private var viewport = PlanViewport()
     @State private var isDragging = false
     @State private var itemDrag: ItemDrag?
@@ -133,7 +134,7 @@ public struct PlanCanvas: View {
                     selection: editor.selection, items: itemEditor.selection, bottom: margins.bottom)
             ) {
                 if !isDragging, itemDrag == nil, let point = selectedPoint {
-                    withAnimation { viewport.reveal(point, margins: edges) }
+                    withAnimation(isCalm ? nil : .default) { viewport.reveal(point, margins: edges) }
                 }
             }
             .sensoryFeedback(.alignment, trigger: editor.snaps + itemEditor.snaps)

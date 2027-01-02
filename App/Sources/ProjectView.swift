@@ -432,9 +432,9 @@ struct ProjectView: View {
             }
         }
         .padding(.bottom, 8)
-        .animation(.snappy, value: editor.selection)
-        .animation(.snappy, value: itemEditor.selection)
-        .animation(.snappy, value: session.notice)
+        .softly(value: editor.selection)
+        .softly(value: itemEditor.selection)
+        .softly(value: session.notice)
     }
 }
 
