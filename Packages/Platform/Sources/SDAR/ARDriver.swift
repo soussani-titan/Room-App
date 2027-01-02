@@ -23,7 +23,9 @@ protocol ARDriver: AnyObject {
     func ray(through point: CGPoint) -> Ray?
     /// The nearest real surface behind a point of the view.
     func surface(at point: CGPoint) -> ARSurface?
-    /// Hides furniture behind real things and people.
+    /// What LiDAR has found near a point: the corners of triangles, three for each, in world coordinates.
+    func triangles(near point: PlanPoint, reach: Double) -> [SIMD3<Double>]
+    /// Hides furniture behind real things. People are always in front of what is behind them.
     func setHidesBehindRealThings(_ isOn: Bool)
     /// The corner the user is asked to point at next.
     func expect(_ corner: PlanPoint?)
@@ -38,6 +40,17 @@ struct ARReading {
     }
 
     var tracking: Tracking
+
+    var trouble: ARController.Trouble? {
+        switch tracking {
+        case .good: nil
+        case .starting: .starting
+        case .searching: .searchingMap
+        case .tooFast: .tooFast
+        case .tooDark: .tooDark
+        case .lost: .lost
+        }
+    }
     /// Nil until the camera has a position.
     var sight: PlacementGuide.Sight?
 }

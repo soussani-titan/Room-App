@@ -12,7 +12,13 @@ public enum Edit: Codable, Sendable, Equatable {
     case replaceFloor(Floor)
     /// Adds, changes and removes furniture of the design being shown.
     case changeItems([PlacedItem], removed: [PlacedItem.ID])
+    /// Builds a kitchen in place of an earlier version of it. Without a plan, it is removed.
+    case setKitchen(Kitchen.ID, Kitchen?, [PlacedItem])
+    /// Covers the surfaces of a room. Nil leaves them as they are.
+    case setSurfaces(Room.ID, RoomSurfaces?)
     case replaceDesigns([Design], active: Design.ID)
+    /// Shows another design.
+    case showDesign(Design.ID)
 }
 
 extension Project {
@@ -42,10 +48,28 @@ extension Project {
                 }
             }
             self.items = items
+        case .setKitchen(let id, let kitchen, let pieces):
+            guard let index = designs.firstIndex(where: { $0.id == activeDesign }) else { break }
+            designs[index].items = designs[index].items.filter { $0.group != id } + pieces
+            let others = (designs[index].kitchens ?? []).filter { $0.id != id }
+            let all = others + (kitchen.map { [$0] } ?? [])
+            designs[index].kitchens = all.isEmpty ? nil : all
+        case .setSurfaces(let room, let surfaces):
+            guard let index = designs.firstIndex(where: { $0.id == activeDesign }) else { break }
+            var all = designs[index].surfaces ?? []
+            let place = all.firstIndex { $0.id == room }
+            if let surfaces, !surfaces.isPlain {
+                if let place { all[place] = surfaces } else { all.append(surfaces) }
+            } else if let place {
+                all.remove(at: place)
+            }
+            designs[index].surfaces = all.isEmpty ? nil : all
         case .replaceDesigns(let designs, let active):
             guard let first = designs.first else { break }
             self.designs = designs
             activeDesign = designs.contains { $0.id == active } ? active : first.id
+        case .showDesign(let id):
+            if designs.contains(where: { $0.id == id }) { activeDesign = id }
         }
         revision += 1
         modifiedAt = date

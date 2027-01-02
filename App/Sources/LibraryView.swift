@@ -1,3 +1,4 @@
+import SDAR
 import SDCore
 import SDUIKit
 import SwiftUI
@@ -25,6 +26,7 @@ struct LibraryView: View {
     @State private var renaming: Project?
     @State private var name = ""
     @State private var showsSettings = false
+    @State private var checksFit = false
     @State private var choosesFile = false
     @State private var exported: ExportedFile?
 
@@ -60,6 +62,11 @@ struct LibraryView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { showsSettings = true }
                 }
+                if FitController.isSupported {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Does It Fit?", systemImage: "arkit") { checksFit = true }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("New Project", systemImage: "plus") {
                         Button("New Home", systemImage: "camera.metering.matrix") { startNaming() }
@@ -70,6 +77,7 @@ struct LibraryView: View {
             }
         }
         .onChange(of: path) { if path.isEmpty { model.reload() } }
+        .fullScreenCover(isPresented: $checksFit) { FitScreen() }
         .sheet(isPresented: $showsSettings) { SettingsView() }
         .sheet(item: $exported) { ShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
         .onOpenURL(perform: open)

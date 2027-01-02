@@ -15,6 +15,8 @@ import SDSolve
 final class ProjectSession {
     private(set) var project: Project
     private(set) var saveFailed = false
+    /// Goes up with every change.
+    private(set) var revision = 0
     /// Something the user should know about the last edit. Shown for a moment.
     var notice: Notice?
 
@@ -99,12 +101,14 @@ final class ProjectSession {
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
 
-    /// Makes one change. Furniture stays with the walls it stands against.
+    /// Makes one change. Furniture and coverings stay with their walls.
     func apply(_ edit: Edit) {
         let old = project.building
         change {
             record(edit)
-            if project.building != old, let follow = project.furnitureFollowing(old) { record(follow) }
+            guard project.building != old else { return }
+            if let follow = project.furnitureFollowing(old) { record(follow) }
+            project.surfacesFollowing(old).forEach(record)
         }
     }
 
@@ -133,6 +137,10 @@ final class ProjectSession {
     }
 
     func floor(_ id: Floor.ID) -> Floor? { project.building.floors.first { $0.id == id } }
+
+    func floor(with room: Room.ID) -> Floor? {
+        project.building.floors.first { $0.rooms.contains { $0.id == room } }
+    }
 
     /// Saves a changed floor, and says so when the change made a tape measure useless.
     func commit(_ floor: Floor) {
@@ -167,14 +175,21 @@ final class ProjectSession {
     func deleteRoom(_ id: Room.ID, on floorID: Floor.ID) {
         guard var floor = floor(floorID), let room = floor.rooms.first(where: { $0.id == id }) else { return }
         let outline = floor.outline(of: room, .centerline)
-        let inside = project.items.filter {
-            $0.floor == floorID && PlanGeometry.contains(outline, $0.position)
-        }
         guard floor.deleteRoom(id) else {
             notice = .init(text: "This room can't be deleted.", isWarning: true)
             return
         }
-        apply([.replaceFloor(floor), .changeItems([], removed: inside.map(\.id))])
+        let furniture = project.deletingItems {
+            $0.floor == floorID && PlanGeometry.contains(outline, $0.position)
+        }
+        apply([.replaceFloor(floor)] + (furniture.map { [$0] } ?? []))
+    }
+
+    /// Shows another design. Nothing of the home changes, so this is no step for undo. Undo shows the
+    /// design again in which it changes something.
+    func show(_ design: Design.ID) {
+        guard design != project.activeDesign, project.design(design) != nil else { return }
+        record(.showDesign(design))
     }
 
     // MARK: Furniture
@@ -196,7 +211,10 @@ final class ProjectSession {
         guard let room = floor.rooms.first(where: { $0.id == room }) ?? spots.room(for: item) else {
             return nil
         }
-        let placed = spots.place(item, in: room)
+        let fitted = BuiltIn(catalogID: item.id).flatMap {
+            BuiltInDraft($0, floor, room, among: project.items.filter { $0.floor == floorID })?.item
+        }
+        let placed = fitted ?? spots.place(item, in: room)
         apply(.changeItems([placed], removed: []))
         return placed
     }
@@ -204,7 +222,9 @@ final class ProjectSession {
     /// Adds an item where the user looks, or close by where it belongs.
     func add(_ item: CatalogItem, at spot: PlanPoint?, in room: Room.ID?, on floorID: Floor.ID) -> PlacedItem?
     {
-        guard let spot, item.mount == .floor, let floor = floor(floorID), floor.room(at: spot) != nil else {
+        guard let spot, item.mount == .floor, BuiltIn(catalogID: item.id) == nil, let floor = floor(floorID),
+            floor.room(at: spot) != nil
+        else {
             return add(item, in: room, on: floorID)
         }
         let snapper = ItemSnapper(Surroundings(floor, project.items))
@@ -248,6 +268,7 @@ final class ProjectSession {
 
     private func record(_ edit: Edit) {
         project.apply(edit, at: .now)
+        revision += 1
         do {
             try store.append(edit, to: project)
         } catch {

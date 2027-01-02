@@ -1,9 +1,14 @@
+import Foundation
 import SDCore
 
 /// One drawable piece of the home. Renderers redraw only the parts that changed.
 public struct ScenePart: Sendable, Equatable, Identifiable {
     public enum Role: Sendable, Equatable {
-        case exteriorWall, interiorWall, door, glass
+        case exteriorWall, interiorWall, glass
+        /// A door, which stands open for whoever walks through.
+        case leaf(Finish)
+        /// Frames, handles and boards of doors and windows.
+        case fitting(Finish)
         case floor(RoomType)
         /// Only for views from inside.
         case ceiling
@@ -15,66 +20,186 @@ public struct ScenePart: Sendable, Equatable, Identifiable {
     public let mesh: MeshData
     /// The outdoor direction, for exterior walls and what is set in them.
     public let outward: PlanPoint?
+    /// What a design puts on it. Then the texture coordinates of the mesh count repeats of its picture.
+    public var covering: Covering?
+    /// Parts of the same wall share this.
+    public var owner: String
+    /// The wall or the room it belongs to.
+    public var wall: Wall.ID?
+    public var room: Room.ID?
 }
 
 /// The home as it will be, with plaster, tiles and screed on.
 public enum HomeScene {
-    public static func parts(for building: Building) -> [ScenePart] { building.floors.flatMap(parts) }
+    public static func parts(for building: Building, surfaces: [RoomSurfaces] = []) -> [ScenePart] {
+        let surfaces = Dictionary(surfaces.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        return building.floors.flatMap { parts(for: $0, surfaces) }
+    }
 
-    private static func parts(for floor: Floor) -> [ScenePart] {
+    private static func parts(for floor: Floor, _ surfaces: [Room.ID: RoomSurfaces]) -> [ScenePart] {
         let footprints = WallFootprint.all(in: floor, finished: true)
         let exterior = floor.facades()
+        /// The coverings of every side of a wall, and where their patterns start.
+        var sides: [Room.Edge: (covering: WallCovering, origin: SIMD3<Double>)] = [:]
+        for room in floor.rooms {
+            guard let chosen = surfaces[room.id] else { continue }
+            // Where another wall joins from behind, a straight side has two walls, but tiles run on.
+            for side in floor.sides(of: room, .finished) {
+                for edge in side.edges where !chosen.covering(of: edge).isPlain {
+                    sides[edge] = (
+                        chosen.covering(of: edge),
+                        [side.start.x, floor.elevation + room.floorBuildUp, side.start.y]
+                    )
+                }
+            }
+        }
         var parts: [ScenePart] = []
         for wall in floor.walls {
             guard let footprint = footprints[wall.id] else { continue }
             let outward = exterior[wall.id].map { wall.normal($0) }
+            let (id, role) = ("wall-\(wall.id)", outward == nil ? ScenePart.Role.interiorWall : .exteriorWall)
+            var zones: [(zone: WallMesher.Zone, covering: Covering, origin: SIMD3<Double>)] = []
+            for side in [Wall.Side.positive, .negative] {
+                guard let (covering, origin) = sides[.init(wall: wall.id, side: side)] else { continue }
+                let split =
+                    covering.lower == nil
+                    ? 0 : min(max(origin.y - floor.elevation + covering.height, 0), wall.height)
+                if let lower = covering.lower, split > 0 {
+                    zones.append((.init(side: side, heights: 0...split), lower, origin))
+                }
+                if let upper = covering.upper, split < wall.height {
+                    zones.append((.init(side: side, heights: split...wall.height), upper, origin))
+                }
+            }
+            let (body, covered) = WallMesher.meshes(
+                wall, footprint: footprint, elevation: floor.elevation, finished: true,
+                zones: zones.map(\.zone))
             parts.append(
                 ScenePart(
-                    id: "wall-\(wall.id)", floor: floor.id,
-                    role: outward == nil ? .interiorWall : .exteriorWall,
-                    mesh: WallMesher.mesh(
-                        wall, footprint: footprint, elevation: floor.elevation, finished: true),
-                    outward: outward))
-            for opening in wall.openings where opening.kind != .passage {
-                let isDoor = opening.kind == .door
+                    id: id, floor: floor.id, role: role, mesh: body, outward: outward, owner: id,
+                    wall: wall.id))
+            for (index, (zone, covering, origin)) in zones.enumerated() where !covered[index].isEmpty {
+                let right = toTheRight(along: wall.normal(zone.side))
                 parts.append(
                     ScenePart(
-                        id: "opening-\(opening.id)", floor: floor.id, role: isDoor ? .door : .glass,
-                        mesh: WallMesher.panel(
-                            opening, in: wall, thickness: isDoor ? 0.04 : 0.02, elevation: floor.elevation),
-                        outward: outward))
+                        id: "\(id)-\(index)", floor: floor.id, role: role,
+                        mesh: covered[index].mapped(
+                            for: covering, from: origin,
+                            uAxis: [right.x, 0, right.y], vAxis: [0, 1, 0]), outward: outward,
+                        covering: covering, owner: id, wall: wall.id))
+            }
+            for opening in wall.openings {
+                parts += fittings(of: opening, in: wall, of: floor, outside: exterior[wall.id])
             }
         }
         for room in floor.rooms {
-            // Centre lines, so floors meet under the doors without gaps.
-            let outline = floor.outline(of: room, .centerline)
             let ground = floor.elevation + room.floorBuildUp
-            var mesh = MeshData()
-            mesh.addTriangles(
-                outline.map { [$0.x, ground, $0.y] }, PlanGeometry.triangulate(outline),
-                normal: [0, 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+            let chosen = surfaces[room.id]
             parts.append(
-                ScenePart(
-                    id: "floor-\(room.id)", floor: floor.id, role: .floor(room.type), mesh: mesh,
-                    outward: nil))
+                level(
+                    "floor-\(room.id)", room, floor, role: .floor(room.type), height: ground,
+                    covering: chosen?.floor))
             guard !room.type.isOutdoor else { continue }
-            let height = ground + room.finishedHeight
-            var ceiling = MeshData()
-            ceiling.addTriangles(
-                outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
-                normal: [0, -1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
             parts.append(
-                ScenePart(
-                    id: "ceiling-\(room.id)", floor: floor.id, role: .ceiling, mesh: ceiling, outward: nil))
+                level(
+                    "ceiling-\(room.id)", room, floor, role: .ceiling, height: ground + room.finishedHeight,
+                    covering: chosen?.ceiling))
         }
         return parts
+    }
+
+    private static func fittings(
+        of opening: Opening, in wall: Wall, of floor: Floor, outside: Wall.Side?
+    ) -> [ScenePart] {
+        let id = "opening-\(opening.id)"
+        let parts = OpeningMesher.parts(opening, in: wall, of: floor, outside: outside)
+        return parts.enumerated().map { index, part in
+            let role: ScenePart.Role =
+                part.isLeaf
+                ? .leaf(part.finish) : part.finish.material == .glass ? .glass : .fitting(part.finish)
+            return ScenePart(
+                id: index == 0 ? id : "\(id)-\(index)", floor: floor.id, role: role, mesh: part.mesh,
+                outward: outside.map { wall.normal($0) }, owner: id)
+        }
+    }
+
+    /// For whoever looks at a wall that faces them.
+    private static func toTheRight(along normal: PlanPoint) -> PlanPoint { [normal.y, -normal.x] }
+
+    /// A floor or a ceiling.
+    private static func level(
+        _ id: String, _ room: Room, _ floor: Floor, role: ScenePart.Role, height: Double, covering: Covering?
+    ) -> ScenePart {
+        // Centre lines, so floors meet under the doors without gaps.
+        let outline = floor.outline(of: room, .centerline)
+        var mesh = MeshData()
+        mesh.addTriangles(
+            outline.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(outline),
+            normal: [0, role == .ceiling ? -1 : 1, 0], uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+        if let covering {
+            // Along the longest wall, starting in a corner.
+            let inside = floor.outline(of: room, .finished)
+            let sides = zip(inside, inside.dropFirst() + inside.prefix(1)).map { $1 - $0 }
+            var along = (sides.max { $0.length < $1.length } ?? [1, 0]).normalized
+            if along.x < -1e-9 || (abs(along.x) < 1e-9 && along.y < 0) { along = -along }
+            let across: PlanPoint = [along.y, -along.x]
+            let corner =
+                along * (inside.map { $0.dot(along) }.min() ?? 0)
+                + across * (inside.map { $0.dot(across) }.min() ?? 0)
+            mesh = mesh.mapped(
+                for: covering, from: [corner.x, height, corner.y], uAxis: [along.x, 0, along.y],
+                vAxis: [across.x, 0, across.y])
+        }
+        return ScenePart(
+            id: id, floor: floor.id, role: role, mesh: mesh, outward: nil, covering: covering, owner: id,
+            room: room.id)
     }
 
     /// Hides ceilings, and exterior walls that stand between the camera and the rooms.
     /// - Parameter towardCamera: plan direction from the home to the camera.
     public static func isCutAway(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
         if part.role == .ceiling { return true }
+        return isInFront(part, towardCamera: towardCamera)
+    }
+
+    private static func isInFront(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
         guard let outward = part.outward else { return false }
         return outward.dot(towardCamera.normalized) > 0.1
+    }
+
+    /// The same for a camera below the home that looks up at the ceilings.
+    public static func isCutAwayFromBelow(_ part: ScenePart, towardCamera: PlanPoint) -> Bool {
+        if case .floor = part.role { return true }
+        return isInFront(part, towardCamera: towardCamera)
+    }
+
+    /// The surface of a room along a line of sight.
+    /// - Parameter parts: what is visible.
+    public static func surface(along ray: Ray, _ parts: [ScenePart], in building: Building) -> RoomSurface? {
+        var best: (distance: Double, part: ScenePart, normal: SIMD3<Double>)?
+        for part in parts where part.role != .glass {
+            guard let hit = PointSnapper.surface(ray, part.mesh), hit.distance < best?.distance ?? .infinity
+            else { continue }
+            best = (hit.distance, part, hit.normal)
+        }
+        guard let (_, part, normal) = best, let floor = building.floors.first(where: { $0.id == part.floor })
+        else { return nil }
+        if let room = part.room { return .init(room: room, place: part.role == .ceiling ? .ceiling : .floor) }
+        guard let wall = part.wall.flatMap(floor.wall) else { return nil }
+        let facing = wall.normal(.positive).dot([normal.x, normal.z])
+        // Not its top, nor the sides of a window.
+        guard abs(facing) > 0.7 else { return nil }
+        let edge = Room.Edge(wall: wall.id, side: facing > 0 ? .positive : .negative)
+        return floor.rooms.first { $0.boundary.contains(edge) }.map { .init(room: $0.id, place: .wall(edge)) }
+    }
+}
+
+extension MeshData {
+    fileprivate func mapped(
+        for covering: Covering, from origin: SIMD3<Double>, uAxis: SIMD3<Double>, vAxis: SIMD3<Double>
+    ) -> MeshData {
+        mapped(
+            from: origin, uAxis: uAxis, vAxis: vAxis, angle: covering.angle * .pi / 180,
+            size: CoveringTexture.size(of: covering) ?? [1, 1])
     }
 }

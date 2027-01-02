@@ -67,6 +67,8 @@ extension Shaper {
         case .microwave: microwave(w, h, d)
         case .washer: washer(w, h, d)
         case .kitchenSink(let bowls): kitchenSink(bowls, w, h, d)
+        case .insetSink(let bowls): insetSink(bowls, w, h, d)
+        case .worktop(let worktop): self.worktop(worktop, w, h, d)
         case .toilet(let isWallHung): toilet(isWallHung, w, h, d)
         case .bidet: bidet(w, h, d)
         case .washbasin(let hasTap): washbasin(hasTap, w, h, d)

@@ -24,6 +24,7 @@ public struct PlanCanvas: View {
     private let items: [PlacedItem]
     @Binding private var itemEditor: ItemEditor
     private let onEditItems: ([PlacedItem]) -> Void
+    private let findings: [Finding]
 
     @Environment(\.units) private var units
     @State private var viewport = PlanViewport()
@@ -42,12 +43,14 @@ public struct PlanCanvas: View {
 
     /// - Parameter underlay: the floor below, shown faintly.
     /// - Parameter margins: space taken by controls. The plan is centred in the rest.
+    /// - Parameter findings: places to mark.
     /// - Parameter onEdit: called with the changed floor when a drag ends.
     /// - Parameter onEditItems: the same for furniture.
     public init(
         floor: Floor, editor: Binding<PlanEditor>, options: Options, underlay: Floor? = nil,
         margins: EdgeInsets, onEdit: @escaping (Floor) -> Void, items: [PlacedItem],
-        itemEditor: Binding<ItemEditor>, onEditItems: @escaping ([PlacedItem]) -> Void
+        itemEditor: Binding<ItemEditor>, findings: [Finding] = [],
+        onEditItems: @escaping ([PlacedItem]) -> Void
     ) {
         self.floor = floor
         _editor = editor
@@ -58,6 +61,7 @@ public struct PlanCanvas: View {
         self.items = options.showsFurniture ? items.filter { $0.floor == floor.id && !$0.isHidden } : []
         _itemEditor = itemEditor
         self.onEditItems = onEditItems
+        self.findings = findings
     }
 
     private var planOptions: FloorPlan.Options {
@@ -77,9 +81,12 @@ public struct PlanCanvas: View {
             let plan = FloorPlan.drawing(of: shown, planOptions)
             let marks = editor.marks(in: shown, units: units)
             let itemMarks = itemEditor.marks(for: items, in: shown, scale: viewport.scale, units: units)
+            let places = findings.drawing(on: shown.id)
             let view = viewport
             Canvas { context, _ in
-                for item in plan.items + marks.items + itemMarks.items { context.draw(item.shape, view) }
+                for item in plan.items + places.items + marks.items + itemMarks.items {
+                    context.draw(item.shape, view)
+                }
             }
             .contentShape(.rect)
             .gesture(

@@ -86,11 +86,17 @@ One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data
 | SVG, DXF R12 | Pure, snapshot-tested as text |
 | PDF, PNG, on-screen plan | Core Graphics, same display list |
 
-`SDExport` holds the USDZ, OBJ/MTL, GLB, CSV and XLSX writers, with one shared zip writer. CI on macOS additionally loads each generated USDZ in RealityKit.
+`SDExport` holds everything that leaves the app:
+
+- `ExportModel` turns a project into named parts with plain materials. `USDWriter`, `OBJWriter` and `GLBWriter` write it. The 3D view uses the same material table.
+- `Schedules` makes `Table`s of rooms, openings and furniture, for PDF, CSV and XLSX alike.
+- `ExportPlan` is what the user chose: parts in order, paper, scale, rooms. It knows which parts a home has something for, and what to warn about.
+- `DocumentLayout` turns a project and a plan into pages. A page is a drawing in points. `PagePainter` (SDPlatformExport) paints it into a PDF or a picture.
+- One zip writer serves USDZ, OBJ, XLSX and backups.
+
+Set `EXPORT_SAMPLES` to a folder when running the Core tests to keep the files and look at them.
 
 On screen, `PlanCanvas` draws the list and turns touches into calls to `PlanEditor` (SDDesign), a value type that owns selection, dragging, snapping and the ruler. It only changes a preview; the floor is saved when the finger lifts.
-
-Export Studio is a pure planner (project + preset -> suggested sections + warnings) with a SwiftUI front end, so "suggest a kitchen section only if a kitchen exists" is unit-tested.
 
 ## 8. Furniture (SDCatalog, SDDesign)
 
@@ -102,6 +108,65 @@ Export Studio is a pure planner (project + preset -> suggested sections + warnin
 - `ItemEditor` is the furniture counterpart of `PlanEditor`, and the plan and the 3D view share it. Items change in a preview and are saved when the finger lifts.
 - `ItemFollower` puts furniture back against its wall after the walls changed.
 
+### Kitchens
+
+`Kitchen` (SDCore) is a plan: rows along walls or free in the room, each a list of units with a width, plus wishes and style. Its pieces are ordinary `PlacedItem`s in one group whose ID is the kitchen's. They carry their own cabinet or worktop in `joinery`, so AR, plans and exports need to know nothing about kitchens.
+
+- `KitchenSite` finds lines along the walls and what is free on them: no doors, door swings, low windows or pillars.
+- `KitchenFiller` fills those lines in steps of 5 cm with a beam search. It works in whole millimetres, and a filler panel takes the rest. The same input always gives the same plan; a seed gives the alternatives.
+- `KitchenPlanner` tries walls and ways to go around corners, and keeps the cheapest plan. `WallUnits` hangs the wall cabinets, and `KitchenEditor` changes single units.
+- `KitchenBuilder` turns the plan into pieces with IDs that stay the same when it is changed.
+- `KitchenDraft` is the planner screen's state with its own undo. The app changes it in the background.
+- `KitchenElevation` (SDPlan2D) draws the front view for the screen and the exports.
+
+### Furniture built to measure
+
+A piece is a `PlacedItem` whose `joinery` is a `Cabinet`: columns and rows with a fill, and doors in front of them.
+
+- `BuiltIn` (SDCatalog) has the kinds and how each starts out.
+- `CabinetEditor` changes columns and rows. Widths always add up to the piece, heights to what is inside it.
+- `BuiltInDraft` finds free stretches of wall, moves and fits the piece there, and has its own undo. It opens any cabinet of the catalog that stands on the floor.
+- `CabinetElevation` (SDPlan2D) draws the front view for the screen and the exports.
+
+### Walls, floors and ceilings
+
+`RoomSurfaces` (SDCore) says what covers each surface of a room. It belongs to the design, not to the building, so walls can move without losing their paint. A `Covering` is a kind with colours and real sizes.
+
+- `Coverings` (SDCatalog) has the ones to start from, and the share of offcuts for each kind.
+- `CoveringTexture` (SDParametric) computes the picture of one repeat, together with its size in metres. There are no image files. The 3D view, the swatches and the exports use the same pictures.
+- `WallMesher` cuts a wall's face into zones, one per room and covering. Texture coordinates are metres along the wall, so tiles are never stretched and run on across walls in one line.
+- `SurfacesDraft` (SDDesign) is the screen's state with its own undo.
+- `Project.surfacesFollowing` moves coverings to the new edges when a room's outline changes.
+- `Schedules.finishes` adds up areas without openings.
+
+### Doors and windows
+
+- `Opening.Style` (SDCore) says what a door, window or passage looks like. It is optional: `shownStyle` falls back to the usual one, which depends on the kind and the width. `Floor.swing(of:in:)` is the single place that decides which way a door opens or slides.
+- `OpeningMesher` (SDParametric) builds them in 3D, `OpeningSymbol` (SDPlan2D) draws them from above and from the front. Leaves are parts of their own, so the walkthrough can hide them.
+- `DoorCheck` turns hinged leaves, both halves of double ones, and slides sliding ones along their wall. `KitchenSite` keeps the same wall free.
+- `ItemSpots.dressing(_:for:)` gives a curtain or blind the size of its window.
+
+### Designs
+
+A `Project` has one `Building` and several `Design`s; one of them is shown. `Project.items`, `kitchens` and `surfaces` are those of the design being shown.
+
+- A copy keeps the identity of its pieces, so `DesignComparison` can tell moved from replaced.
+- Changes to walls and rooms go through all designs (`furnitureFollowing`, `surfacesFollowing`, `deletingItems`).
+- `Edit.showDesign` is saved like any edit, but isn't put on the undo stack.
+
+### Space check
+
+`DesignChecker` (SDDesign) looks at one room at a time and returns `Finding`s: what, where, how much space there is and how much is wanted. A finding never blocks anything.
+
+- `Solid` is the shape an item takes up at floor level, in the air or flat on the ground. Chairs and rugs are soft: they can be pushed aside or walked on.
+- `Surveyor` measures free space with rays from an item's front, side or back.
+- `WalkwayCheck` finds the widest way from the doors to each thing on a 4 cm grid, and the narrowest place on it.
+- `Guidance` has every limit with its source.
+- `ItemSpots` asks the same checker, so what the app places by itself is free of trouble.
+- `SDExport` depends on `SDDesign` for the report.
+
+Set `CHECKS` to a folder when running the tests to see the demo homes with their marks.
+
 ## 9. AR (SDSolve, SDAR)
 
 `HomePlacement` maps the plan into the AR world: a position, a turn and the height of the ground. Everything AR shows hangs on it.
@@ -110,6 +175,10 @@ Export Studio is a pure planner (project + preset -> suggested sections + warnin
 - `PlacementGuide` (SDSolve) is the state machine: looking, asking, pointing at corners, placed. Once placed, it follows drift in small steps and notices when a saved map put the home in the wrong place. Both are pure and tested with made-up walks through the demo homes.
 - `ARDriver` (SDAR) is the thin part that needs a phone: session, planes, rays, world map. `SimulatedARDriver` plays a bare home somewhere else and turned, so UI tests can go through the whole flow.
 - `DesignOverlay` shows the design in one of three looks. Invisible walls from the plan hide what is in other rooms.
+
+### Does it fit?
+
+`FitController` (SDAR) aims a `FitBox` at the real floor, and `FitBox.snapped(to:)` (SDSolve) puts it against the walls ARKit has found. About twice a second, `FitCheck` turns the LiDAR triangles around it into points 3 cm apart, off the main actor, and counts what is inside the box and how far the next surface is on each side. Places without seen floor are never called free. Nothing here needs a project.
 
 ## 10. Persistence (SDPersistence)
 

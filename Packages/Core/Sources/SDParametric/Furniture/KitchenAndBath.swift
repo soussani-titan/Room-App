@@ -233,6 +233,57 @@ extension Shaper {
         box(slot, left...x.upperBound, y, depth, round: 0)
     }
 
+    mutating func worktop(_ worktop: Shape.Worktop, _ w: Double, _ h: Double, _ d: Double) {
+        let holes = worktop.holes.map { hole in
+            (
+                x: hole.x.lowerBound - w / 2...hole.x.upperBound - w / 2,
+                z: hole.z.lowerBound - d / 2...hole.z.upperBound - d / 2
+            )
+        }.filter { $0.x.lowerBound > -w / 2 && $0.x.upperBound < w / 2 }
+        var left = -w / 2
+        for hole in holes {
+            let (back, front) = (max(hole.z.lowerBound, -d / 2), min(hole.z.upperBound, d / 2))
+            guard hole.x.lowerBound > left, back < front else { continue }
+            box(.top, left...hole.x.lowerBound, 0...h, -d / 2...d / 2, round: 0.001)
+            if back > -d / 2 { box(.top, hole.x, 0...h, -d / 2...back, round: 0.001) }
+            if front < d / 2 { box(.top, hole.x, 0...h, front...d / 2, round: 0.001) }
+            left = hole.x.upperBound
+        }
+        box(.top, left...w / 2, 0...h, -d / 2...d / 2, round: 0.001)
+    }
+
+    /// Hangs in a hole: the rim lies on the worktop, the bowls are below, and the tap is above.
+    mutating func insetSink(_ bowls: Int, _ w: Double, _ h: Double, _ d: Double) {
+        let tapHeight = min(0.32, h * 0.62)
+        let rim = h - tapHeight
+        let back = -d / 2 + 0.075
+        let wall = 0.014
+        let wide = (w - wall * Double(bowls + 1)) / Double(bowls)
+        let depth = back...d / 2 - wall
+        let top = rim - 0.002...rim
+        box(.basin, -w / 2...w / 2, top, -d / 2...back, round: 0.0005)
+        box(.basin, -w / 2...w / 2, top, depth.upperBound...d / 2, round: 0.0005)
+        for index in 0...bowls {
+            let x = -w / 2 + Double(index) * (wide + wall)
+            box(.basin, x...x + wall, top, depth, round: 0.0005)
+        }
+        for index in 0..<bowls {
+            let x = -w / 2 + wall + Double(index) * (wide + wall)
+            let span = x...x + wide
+            let tall = 0...rim
+            let side = 0.003
+            box(.basin, span.lowerBound - side...span.lowerBound, tall, depth, round: 0)
+            box(.basin, span.upperBound...span.upperBound + side, tall, depth, round: 0)
+            box(.basin, span, tall, depth.lowerBound - side...depth.lowerBound, round: 0)
+            box(.basin, span, tall, depth.upperBound...depth.upperBound + side, round: 0)
+            box(.basin, span, 0...0.004, depth, round: 0)
+            cylinder(
+                .metal, x: x + wide / 2, z: (depth.lowerBound + depth.upperBound) / 2, y: 0.002...0.007,
+                radius: 0.04)
+        }
+        tap([0, rim, -d / 2 + 0.035], height: tapHeight, reach: min(0.2, d * 0.42))
+    }
+
     mutating func kitchenSink(_ bowls: Int, _ w: Double, _ h: Double, _ d: Double) {
         let counter = min(0.9, h * 0.75)
         let top = 0.038

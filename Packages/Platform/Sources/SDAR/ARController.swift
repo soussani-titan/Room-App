@@ -45,8 +45,11 @@ public final class ARController {
     public private(set) var corners: [PlanPoint] = []
     public private(set) var nextCorner: PlanPoint?
     public var isMeasuring = false { didSet { if !isMeasuring { clearRuler() } } }
-    public var hidesBehindRealThings = true {
-        didSet { driver.setHidesBehindRealThings(hidesBehindRealThings) }
+    public var hidesBehindRealThings = true { didSet { updateHiding() } }
+    /// Finished walls and floors are where the real ones are. If those hid what is behind them, they
+    /// would show through in patches. People still do.
+    @ObservationIgnored var showsFinish = false {
+        didSet { if showsFinish != oldValue { updateHiding() } }
     }
     /// Keeps the home still while furniture is being moved.
     @ObservationIgnored public var isBusy = false
@@ -94,7 +97,7 @@ public final class ARController {
         }
         usesMap = map != nil
         driver.start(worldMap: map)
-        driver.setHidesBehindRealThings(hidesBehindRealThings)
+        updateHiding()
         watch = Task { [weak self] in
             var tick = 0
             while !Task.isCancelled {
@@ -105,6 +108,10 @@ public final class ARController {
                 if tick % 5 == 0 { look() }
             }
         }
+    }
+
+    private func updateHiding() {
+        driver.setHidesBehindRealThings(hidesBehindRealThings && !showsFinish)
     }
 
     /// Remembers where the home is, so the next time is quicker.
@@ -124,15 +131,7 @@ public final class ARController {
 
     private func look() {
         let reading = driver.reading()
-        let trouble: Trouble? =
-            switch reading.tracking {
-            case .good: nil
-            case .starting: .starting
-            case .searching: .searchingMap
-            case .tooFast: .tooFast
-            case .tooDark: .tooDark
-            case .lost: .lost
-            }
+        let trouble = reading.trouble
         if trouble != self.trouble { self.trouble = trouble }
         if reading.tracking == .searching {
             let since = searchingSince ?? .now
@@ -220,7 +219,9 @@ public final class ARController {
         let isPointing = tracker.phase == .pointing
         // A corner of a room counts at any height, so only walls matter.
         let around = isPointing ? surface.around.filter { abs($0.normal.y) < 0.2 } : surface.around
-        target = PointSnapper.snap(surface.point, to: around, reach: isPointing ? 0.12 : 0.04)
+        let point = PointSnapper.snap(surface.point, to: around, reach: isPointing ? 0.12 : 0.04)
+        // Every change draws the whole screen again, ten times a second.
+        if target.map({ (($0 - point) * ($0 - point)).sum() > 1e-6 }) ?? true { target = point }
         if isMeasuring { rulerOverlay.show(from: ruler.start, to: ruler.end ?? target) }
     }
 

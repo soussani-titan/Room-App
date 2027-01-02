@@ -52,9 +52,43 @@ public struct ItemSpots: Sendable {
     private func withPartner(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
         let outline = around.floor.outline(of: room, .finished)
         let others = around.items.filter { around.room(at: $0.position)?.id == room.id }
-        return ItemPartners.places(for: item, among: others, around.faces(of: room.id)).first {
-            // A chair's seat goes under the table.
+        // A chair's seat goes under the table.
+        let places = ItemPartners.places(for: item, among: others, around.faces(of: room.id)).filter {
             isFree($0, outline, tucksIn: true)
+        }
+        return best(of: places, in: room)
+    }
+
+    // MARK: Comfort
+
+    /// The first place that leaves enough space around it and to get there, or the one that is least bad.
+    /// - Parameter places: the nicest first.
+    private func best(of places: [PlacedItem], in room: Room) -> PlacedItem? {
+        guard let first = places.first, places.count > 1, first.mount == .floor, !first.isSoft,
+            !first.isLight
+        else { return places.first }
+        let before = trouble(around.items, room)
+        var tried: [(item: PlacedItem, trouble: Double)] = []
+        for place in places where tried.count < 24 {
+            // A few centimetres to the side it's the same.
+            let isNew = tried.allSatisfy {
+                ($0.item.position - place.position).length > 0.35 || abs($0.item.front.dot(place.front)) < 0.9
+            }
+            guard isNew else { continue }
+            let trouble = trouble(around.items + [place], room) - before
+            if trouble <= 0 { return place }
+            tried.append((place, trouble))
+        }
+        return tried.min { $0.trouble < $1.trouble }?.item
+    }
+
+    private func trouble(_ items: [PlacedItem], _ room: Room) -> Double {
+        DesignChecker.findings(in: room, on: around.floor, items).reduce(0) { sum, finding in
+            switch finding.severity {
+            case .problem: sum + 1
+            case .tight: sum + 0.2
+            case .hint: sum + 0.05
+            }
         }
     }
 
@@ -68,7 +102,7 @@ public struct ItemSpots: Sendable {
             around.room(at: other.position)?.id == room.id && belongTogether(item, other)
         }
         let outline = around.floor.outline(of: room, .finished)
-        var best: (item: PlacedItem, cost: Double)?
+        var found: [(item: PlacedItem, cost: Double)] = []
         for face in around.faces(of: room.id) {
             let (low, high) = (face.range.lowerBound, face.range.upperBound)
             let last = high - low - item.size.x
@@ -94,10 +128,10 @@ public struct ItemSpots: Sendable {
                 if let near = related.map({ edgeDistance(candidate, $0) }).min() {
                     cost = near * 3 + cost / 10
                 }
-                if cost < best?.cost ?? .infinity { best = (candidate, cost) }
+                found.append((candidate, cost))
             }
         }
-        return best?.item
+        return best(of: found.sorted { $0.cost < $1.cost }.map(\.item), in: room)
     }
 
     private func edgeDistance(_ a: PlacedItem, _ b: PlacedItem) -> Double {
@@ -122,29 +156,71 @@ public struct ItemSpots: Sendable {
     private func atWindow(_ item: PlacedItem, _ room: Room) -> PlacedItem? {
         for face in around.faces(of: room.id) {
             for hole in face.holes where hole.opening.kind == .window {
-                var item = item
-                let opening = hole.opening
-                switch item.shape {
-                case .curtain:
-                    let top = min(opening.sill + opening.height + 0.15, room.finishedHeight)
-                    item.size = clamped(item, [opening.width + 0.4, top, item.size.z])
-                    item.elevation = max(top - item.size.y, 0)
-                case .blind:
-                    item.size = clamped(item, [opening.width + 0.05, opening.height + 0.1, item.size.z])
-                    item.elevation = opening.sill + opening.height + 0.05 - item.size.y
-                default:
-                    guard opening.sill > item.elevation + 0.2 else { continue }
-                    item.size = clamped(
-                        item,
-                        [item.size.x, min(item.size.y, opening.sill - item.elevation - 0.08), item.size.z])
+                guard let item = fitted(item, to: hole, in: face, room), !isTaken(item) else { continue }
+                return item
+            }
+        }
+        return nil
+    }
+
+    private func isTaken(_ item: PlacedItem) -> Bool {
+        around.items.contains {
+            $0.catalogItem?.isForWindows == true && $0.overlaps(item) && $0.heights.overlaps(item.heights)
+        }
+    }
+
+    /// Nil when it doesn't fit under the window.
+    private func fitted(
+        _ item: PlacedItem, to hole: Surroundings.Hole, in face: Surroundings.Face, _ room: Room
+    ) -> PlacedItem? {
+        var item = item
+        let opening = hole.opening
+        switch item.shape {
+        case .curtain:
+            let top = min(opening.sill + opening.height + 0.15, room.finishedHeight)
+            item.size = clamped(item, [opening.width + 0.4, top, item.size.z])
+            item.elevation = max(top - item.size.y, 0)
+        case .blind:
+            item.size = clamped(item, [opening.width + 0.05, opening.height + 0.1, item.size.z])
+            item.elevation = opening.sill + opening.height + 0.05 - item.size.y
+        default:
+            guard opening.sill > item.elevation + 0.2 else { return nil }
+            item.size = clamped(
+                item, [item.size.x, min(item.size.y, opening.sill - item.elevation - 0.08), item.size.z])
+        }
+        item.angle = face.angle
+        item.position = face.point(at: hole.center) + face.normal * (item.size.z / 2)
+        return item
+    }
+
+    // MARK: Curtains and blinds
+
+    /// A curtain or a blind in the right size for a window. Nil when no room is at the window.
+    public func dressing(_ item: CatalogItem, for window: Opening.ID) -> PlacedItem? {
+        guard let (face, hole, room) = place(of: window) else { return nil }
+        let new = item.placed(on: around.floor.id, at: face.point(at: hole.center))
+        return fitted(new, to: hole, in: face, room).map(around.settled)
+    }
+
+    /// The curtains and blinds that hang at a window.
+    public func dressings(at window: Opening.ID) -> [PlacedItem] {
+        guard let (face, hole, _) = place(of: window) else { return [] }
+        return around.items.filter { item in
+            guard item.catalogItem?.hangsAtWindows == true, item.front.dot(face.normal) > 0.99 else {
+                return false
+            }
+            let depth = face.normal.dot(item.position - face.point(at: hole.center))
+            return depth > -0.05 && depth < 0.3
+                && abs(face.place(of: item.position) - hole.center) < (hole.opening.width + item.size.x) / 2
+        }
+    }
+
+    private func place(of window: Opening.ID) -> (Surroundings.Face, Surroundings.Hole, Room)? {
+        for room in around.floor.rooms {
+            for face in around.faces(of: room.id) {
+                if let hole = face.holes.first(where: { $0.opening.id == window }) {
+                    return (face, hole, room)
                 }
-                item.angle = face.angle
-                item.position = face.point(at: hole.center) + face.normal * (item.size.z / 2)
-                let isTaken = around.items.contains {
-                    $0.catalogItem?.isForWindows == true && $0.overlaps(item)
-                        && $0.heights.overlaps(item.heights)
-                }
-                if !isTaken { return item }
             }
         }
         return nil
@@ -217,7 +293,7 @@ public struct ItemSpots: Sendable {
                 middle + Double($0) * Self.step
             }
         }
-        var best: (item: PlacedItem, cost: Double)?
+        var found: [(item: PlacedItem, cost: Double)] = []
         for turn in [0, Double.pi / 2] {
             var candidate = item
             candidate.angle = base + turn
@@ -225,12 +301,12 @@ public struct ItemSpots: Sendable {
                 for y in steps(bounds.min.y, middle.y, bounds.max.y) {
                     candidate.position = [x, y]
                     let cost = (candidate.position - middle).length + (turn > 0 ? 0.05 : 0)
-                    guard cost < best?.cost ?? .infinity, isFree(candidate, outline, others) else { continue }
-                    best = (candidate, cost)
+                    guard isFree(candidate, outline, others) else { continue }
+                    found.append((candidate, cost))
                 }
             }
         }
-        return best?.item
+        return best(of: found.sorted { $0.cost < $1.cost }.map(\.item), in: room)
     }
 
     // MARK: Checks

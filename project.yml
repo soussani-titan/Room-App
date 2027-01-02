@@ -8,6 +8,9 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
+    # Texts are collected into Localizable.xcstrings, ready to translate.
+    SWIFT_EMIT_LOC_STRINGS: "YES"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: "YES"
     # CI overrides these three on the command line.
     MARKETING_VERSION: "0.0.0"
     CURRENT_PROJECT_VERSION: "1"

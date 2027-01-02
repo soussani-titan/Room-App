@@ -11,6 +11,18 @@ public enum HomeOverlay {
         }
     }
 
+    /// Flat shapes just above the finished floor, to mark places in 3D. Seen from above only.
+    public static func patches(_ shapes: [[PlanPoint]], on floor: Floor) -> MeshData {
+        var mesh = MeshData()
+        for shape in shapes where shape.count > 2 {
+            let height = floor.elevation + (floor.room(at: shape[0])?.floorBuildUp ?? 0) + 0.03
+            mesh.addTriangles(
+                shape.map { [$0.x, height, $0.y] }, PlanGeometry.triangulate(shape), normal: [0, 1, 0],
+                uAxis: [1, 0, 0], vAxis: [0, 0, 1])
+        }
+        return mesh
+    }
+
     public static func bareFloors(of floor: Floor) -> [MeshData] {
         floor.rooms.map { room in
             let outline = floor.outline(of: room, .centerline)
@@ -54,6 +66,35 @@ public enum HomeOverlay {
                     if low > 0 { line(a, low, b, low) }
                 }
             }
+        }
+        return mesh
+    }
+
+    /// A frame around a surface of a room, to show that it is chosen.
+    public static func frame(
+        _ place: RoomSurface.Place, of room: Room, in floor: Floor, thickness: Double = 0.025
+    ) -> MeshData {
+        var mesh = MeshData()
+        let sides = floor.sides(of: room, .finished)
+        let low = floor.elevation + room.floorBuildUp + thickness / 2
+        let high = floor.elevation + room.ceilingHeight - room.ceilingBuildUp - thickness / 2
+        func line(_ a: PlanPoint, _ from: Double, _ b: PlanPoint, _ to: Double) {
+            mesh.addBar(from: [a.x, from, a.y], to: [b.x, to, b.y], thickness: thickness)
+        }
+        func wall(_ side: RoomSide, _ heights: [Double]) {
+            let inward = side.inward * (thickness / 2)
+            let along = side.direction * (thickness / 2)
+            let (a, b) = (side.start + inward + along, side.end + inward - along)
+            for height in heights { line(a, height, b, height) }
+            guard heights.count > 1 else { return }
+            line(a, low, a, high)
+            line(b, low, b, high)
+        }
+        switch place {
+        case .wall(let edge):
+            if let side = sides.first(where: { $0.edges.contains(edge) }) { wall(side, [low, high]) }
+        case .floor: for side in sides { wall(side, [low]) }
+        case .ceiling: for side in sides { wall(side, [high]) }
         }
         return mesh
     }

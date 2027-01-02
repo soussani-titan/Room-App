@@ -122,7 +122,7 @@ func textNeverCoversText(demo: DemoHome, scale: Double) {
         let wall = try #require(floor.wall(edge.wall))
         for door in wall.openings where door.kind == .door {
             doors += 1
-            #expect(FloorPlan.guessedSwing(of: door, in: wall, floor).opensTo != edge.side)
+            #expect(floor.swing(of: door, in: wall).opensTo != edge.side)
         }
     }
     #expect(doors == 4)

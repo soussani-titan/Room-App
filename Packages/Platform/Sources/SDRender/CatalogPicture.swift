@@ -47,16 +47,9 @@ actor CatalogPictures {
 
     private static func draw(_ item: CatalogItem, side: Int) -> CGImage? {
         let portrait = Portrait(camera: .fitting(item.mount), side: side, hasShadow: item.mount == .floor)
-        let picture = portrait.draw(
-            FurnitureMesher.parts(item.shape, size: item.size), size: item.size, finishes: item.finishes)
-        guard let data = CGDataProvider(data: Data(picture.pixels) as CFData),
-            let space = CGColorSpace(name: CGColorSpace.sRGB)
-        else { return nil }
-        return CGImage(
-            width: picture.width, height: picture.height, bitsPerComponent: 8, bitsPerPixel: 32,
-            bytesPerRow: picture.width * 4, space: space,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: data,
-            decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        return portrait.draw(
+            FurnitureMesher.parts(item.shape, size: item.size), size: item.size, finishes: item.finishes
+        ).image
     }
 
     private static func read(_ file: URL) -> CGImage? {
@@ -71,6 +64,18 @@ actor CatalogPictures {
         else { return }
         CGImageDestinationAddImage(target, image, nil)
         CGImageDestinationFinalize(target)
+    }
+}
+
+extension Picture {
+    var image: CGImage? {
+        guard let data = CGDataProvider(data: Data(pixels) as CFData),
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+            space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }
 

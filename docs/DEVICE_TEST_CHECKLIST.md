@@ -1,6 +1,87 @@
-# Device checklist: 0.4.1
+# Device checklist: 0.5.6
 
 If you have time for only one thing, do the home scan below. Nothing in AR has run on a real phone yet, so section 0.4.1 matters as much.
+
+## New in 0.5.6: does it fit? (10 minutes)
+
+Only a phone can answer these. The numbers decide how much the app may promise.
+
+1. First screen > **Does It Fit?** Point at the floor in front of a free stretch of wall. Does the box stand still, flat on the floor, with its back to the wall?
+2. Measure a real gap between two things with a tape, for example between a cabinet and a wall. Enter a width 10 cm smaller, aim into the gap and tap **Put It Here**. Write down what the app says for Left and Right, and what the tape says.
+3. Enter a width 10 cm larger than the gap. Does it say **Too wide**, and how many centimetres is the number off?
+4. Put it where something stands. Is **Move There** sensible?
+5. Choose a real sofa or cabinet of yours from the catalog or by size, and put it next to the real one. Is it the same size?
+
+## New in 0.5.5: doors and windows (5 minutes)
+
+1. Plan > tap a door > **Style**. Choose a leaf, **Sliding** and a color. Does the picture follow without delay?
+2. Turn on **Use for All Inside Doors** and tap **Done**. Look at the 3D view and walk through: do the doors look right, and is the front door unchanged?
+3. Tap a window > **Curtains and Blinds** > **Venetian Blind**. Does it fit the window in 3D?
+4. Compare one real door and window with their picture. What is missing to make them look like yours?
+
+## New in 0.5.4: designs (5 minutes)
+
+1. Open your furnished home. Tap its name at the top > **Designs** > **Copy Design 1**.
+2. Move a few big pieces in the copy. Then **Designs** > **Compare**. Is the difference easy to see on the small plans? Choose one room.
+3. Open AR, and switch between the designs at the bottom while you stand in the room. Is the change immediate? Does everything stay in place?
+
+Report: step 3.
+
+## New in 0.5.3: space check (5 minutes)
+
+1. Put your real furniture into one room of your scanned home, about where it stands.
+2. **...** > **Space Check**. Measure two of the places it names with a tape. Is the space right within 3 cm?
+3. Is there a place that bothers you every day, but isn't in the list? Or one in the list that is fine in real life?
+4. Switch on **Show on Plan and in 3D**, close the screen and drag something. Do the marks follow without the picture getting stuck?
+5. Push a sofa into another piece. Does it turn red?
+
+Report: step 3 above all. The limits are general advice, and I can change them.
+
+## New in 0.5.2: walls and floors (5 minutes)
+
+1. Open your scanned home. **...** > **Walls and Floors**. Tap a wall in the picture. Is the right one chosen?
+2. Choose **Tiles**, and enter the size and joint of tiles you have at home. Turn **Two Parts** on and set the height where yours end.
+3. **Done**, then look at that wall in **AR**, in the finished look. Count the tiles in one meter, real and drawn. Do they match?
+4. **Floor** > **Wood** > **Oak Herringbone**, then **Walk Through**. Is the picture sharp when you look down? Does it stutter when you turn?
+5. Close and reopen the home. How long until the patterns are there?
+6. Compare **In This Room** with what you know: the floor area in your contract, or the boxes of tiles you once bought.
+
+Report: steps 3 and 4.
+
+## New in 0.5.1: built-in furniture (5 minutes)
+
+1. Measure an alcove, or the free wall where a wardrobe could go, with a tape: width at the bottom, in the middle and at the top, and the height.
+2. **...** > **Build to Measure** > **Built-In Wardrobe**, in that room. Does it choose the right wall? Compare **Width** and **Height** with your tape.
+3. **Inside**: tap a drawer and a shelf. Are they big enough for your finger? Enter a height of 30 cm.
+4. **Look Inside** and **Show Doors**. How long does the picture take?
+5. **Add**, then look at it in AR. Does it end at the walls?
+6. Select a bookcase or dresser from the catalog, and tap **Customize**.
+
+Report: steps 2 and 5.
+
+## New in 0.5.0: kitchen planner (10 minutes)
+
+Use your scanned kitchen, after its tape measures. Or a demo home.
+
+1. **...** > **Plan Kitchen**. How long until the first picture appears? Would you build it like this? What would a kitchen maker do differently?
+2. **Another Layout** a few times. Does each one make sense?
+3. **Layout**: choose other walls, then an island or a peninsula. Is there really enough space to walk around it in your room?
+4. **Cabinets**: tap a narrow cabinet. Can you hit it with your finger? Move it, split it, and change its type.
+5. **Look**: change fronts and worktop. Does the picture follow quickly?
+6. **Add**, then look at it in **3D** and in **AR**. Stand at the real wall: are the cabinets where the plan says, and is the worktop at the right height?
+7. If you have a kitchen now: compare the widths of its cabinets with what the app suggests for the same wall.
+
+Report: steps 1, 3 and 6 above all.
+
+## New in 0.4.2: export (5 minutes)
+
+1. Open your home > **...** > **Export** > **Design Book**. Do the small pictures appear quickly? Hold and drag a part to another place.
+2. **Create**. Look through the pages. Is anything cut off, too small to read, or missing?
+3. **Share** > Save to Files, and send it to someone. In LiveContainer, **does the share sheet open and save?**
+4. **3D and CAD** > Create, then tap the USDZ. Does it open, and does the AR tab show your home standing on the table?
+5. If you can print: print a plan at 100 % and measure the small ruler at its foot. Is 2 m at 1:50 exactly 4 cm?
+
+Report: steps 3 and 4 above all.
 
 ## New in 0.4.1: your design in the real home (15 minutes)
 
@@ -14,7 +95,7 @@ You need a home you scanned or drew to size, with some furniture in it. Be in th
 6. **...** > **Place Again With Corners**. Aim at the marked corners. Was it clear which corner was meant?
 7. **Measure** something you can check with a tape, once along a wall and once in height. Write down both numbers.
 8. Close AR and open it again in the same room. Is it faster the second time?
-9. **...** > **Finished Home**: do floor and walls sit on the real ones?
+9. **...** > **Finished Home**: do floor and walls sit on the real ones, without flickering?
 
 Report: steps 1, 2, 3 and 7 above all, plus Settings > Prepare Diagnostics.
 

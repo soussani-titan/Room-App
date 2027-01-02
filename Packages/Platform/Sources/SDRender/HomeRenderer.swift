@@ -1,6 +1,7 @@
 import RealityKit
 import SDCatalog
 import SDCore
+import SDDesign
 import SDParametric
 import UIKit
 
@@ -14,6 +15,13 @@ package final class HomeRenderer {
     /// What one sees outside the windows.
     private let ground = ModelEntity()
     private var building: Building?
+    private var surfaces: [RoomSurfaces] = []
+    /// Around a surface that is chosen.
+    private let frame = Entity()
+    private var framed: RoomSurface?
+    /// Places on the floor where something is wrong.
+    private let patches = ModelEntity()
+    private var marked: [Finding] = []
     private var shown: [String: (part: ScenePart, entity: ModelEntity)] = [:]
     private var materials: [String: any RealityKit.Material] = [:]
 
@@ -39,6 +47,8 @@ package final class HomeRenderer {
         self.style = style
         root.addChild(home)
         root.addChild(furniture.root)
+        root.addChild(frame)
+        root.addChild(patches)
         guard style != .overReality else { return }
         camera.camera.fieldOfViewInDegrees = Float(
             style == .fromOutside ? OrbitCamera.fieldOfViewDegrees : Walker.fieldOfViewDegrees)
@@ -73,13 +83,26 @@ package final class HomeRenderer {
         camera.look(at: SIMD3<Float>(walker.gaze), from: SIMD3<Float>(walker.eye), relativeTo: nil)
     }
 
-    /// - Parameter selection: items that get a frame around them.
-    package func show(_ building: Building, _ items: [PlacedItem], selection: Set<PlacedItem.ID> = []) {
-        furniture.show(items, in: building, selection: selection)
-        guard building != self.building else { return }
+    /// - Parameters:
+    ///   - selection: items that get a frame around them.
+    ///   - wrong: those of them that can't stand where they are.
+    ///   - framed: a surface that gets one.
+    package func show(
+        _ building: Building, _ items: [PlacedItem], surfaces: [RoomSurfaces],
+        selection: Set<PlacedItem.ID> = [], wrong: Set<PlacedItem.ID> = [], framed: RoomSurface? = nil
+    ) {
+        furniture.show(items, in: building, selection: selection, wrong: wrong)
+        if framed != self.framed || building != self.building {
+            self.framed = framed
+            // A new entity each time. A model given to one that is in the scene already stayed invisible.
+            frame.children.removeAll()
+            if let model = Self.frame(framed, in: building) { frame.addChild(model) }
+        }
+        guard building != self.building || surfaces != self.surfaces else { return }
         self.building = building
+        self.surfaces = surfaces
         ground.position.y = Float(min(building.floors.map(\.elevation).min() ?? 0, 0)) - 0.03
-        let parts = HomeScene.parts(for: building)
+        let parts = HomeScene.parts(for: building, surfaces: surfaces)
         let current = Set(parts.map(\.id))
         for (id, item) in shown where !current.contains(id) {
             item.entity.removeFromParent()
@@ -89,12 +112,36 @@ package final class HomeRenderer {
             shown[part.id]?.entity.removeFromParent()
             shown[part.id] = nil
             guard let mesh = try? Self.resource(part.mesh, name: part.id) else { continue }
-            let entity = ModelEntity(mesh: mesh, materials: [material(for: part.role)])
+            let entity = ModelEntity(mesh: mesh, materials: [material(for: part)])
             // Whoever walks through finds every door open.
-            entity.isEnabled = style == .fromOutside || part.role != .door
+            if style != .fromOutside, case .leaf = part.role { entity.isEnabled = false }
             home.addChild(entity)
             shown[part.id] = (part, entity)
         }
+    }
+
+    /// Marks places on the floor of everything that is shown.
+    func mark(_ findings: [Finding], in building: Building) {
+        guard findings != marked else { return }
+        marked = findings
+        var material = UnlitMaterial(color: .systemRed)
+        material.blending = .transparent(opacity: 0.4)
+        let meshes = building.floors.map { floor in
+            HomeOverlay.patches(findings.filter { $0.floor == floor.id }.flatMap(\.marks), on: floor)
+        }.filter { !$0.isEmpty }
+        patches.model = (try? FurnitureRenderer.resource(meshes)).map { mesh in
+            ModelComponent(mesh: mesh, materials: meshes.map { _ in material })
+        }
+    }
+
+    private static func frame(_ surface: RoomSurface?, in building: Building) -> ModelEntity? {
+        guard let surface,
+            let floor = building.floors.first(where: { $0.rooms.contains { $0.id == surface.room } }),
+            let room = floor.rooms.first(where: { $0.id == surface.room }),
+            let mesh = try? resource(HomeOverlay.frame(surface.place, of: room, in: floor), name: "frame")
+        else { return nil }
+        return ModelEntity(
+            mesh: mesh, materials: [UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)])
     }
 
     func look(from orbit: OrbitCamera, visibleFloor: Floor.ID?) {
@@ -104,13 +151,22 @@ package final class HomeRenderer {
         for (part, entity) in shown.values {
             entity.isEnabled =
                 (visibleFloor == nil || part.floor == visibleFloor)
-                && !HomeScene.isCutAway(part, towardCamera: orbit.towardCamera)
+                && !(orbit.looksUp
+                    ? HomeScene.isCutAwayFromBelow(part, towardCamera: orbit.towardCamera)
+                    : HomeScene.isCutAway(part, towardCamera: orbit.towardCamera))
         }
     }
 
     /// The visible item under a point of the screen, and where it was touched.
     package func item(along ray: Ray) -> (place: ItemPlace, point: SIMD3<Double>)? {
         furniture.item(along: ray)
+    }
+
+    /// The visible surface of a room along a line of sight.
+    func surface(along ray: Ray) -> RoomSurface? {
+        guard let building else { return nil }
+        return HomeScene.surface(
+            along: ray, shown.values.filter(\.entity.isEnabled).map(\.part), in: building)
     }
 
     /// The visible point along a line of sight, pulled to corners and edges nearby.
@@ -128,35 +184,27 @@ package final class HomeRenderer {
         return try MeshResource.generate(from: [descriptor])
     }
 
-    private func material(for role: ScenePart.Role) -> any RealityKit.Material {
+    private func material(for part: ScenePart) -> any RealityKit.Material {
+        if let covering = part.covering { return material(for: covering) }
+        let role = part.role
         let key = "\(role)"
         if let material = materials[key] { return material }
-        var material = PhysicallyBasedMaterial()
-        material.metallic = 0.0
-        material.roughness = 0.85
-        switch role {
-        case .exteriorWall: material.baseColor = .init(tint: UIColor(white: 0.9, alpha: 1))
-        case .interiorWall: material.baseColor = .init(tint: UIColor(white: 0.95, alpha: 1))
-        case .door:
-            material.baseColor = .init(tint: UIColor(red: 0.62, green: 0.46, blue: 0.32, alpha: 1))
-            material.roughness = 0.5
-        case .glass:
-            material.baseColor = .init(tint: UIColor(red: 0.6, green: 0.78, blue: 0.85, alpha: 1))
-            material.roughness = 0.1
-            material.blending = .transparent(opacity: 0.35)
-        case .ceiling: material.baseColor = .init(tint: UIColor(white: 0.97, alpha: 1))
-        case .floor(let type): material.baseColor = .init(tint: Self.floorColor(type))
-        }
+        let material = role.finish.rendered
         materials[key] = material
         return material
     }
 
-    private static func floorColor(_ type: RoomType) -> UIColor {
-        switch type {
-        case .kitchen, .bathroom, .toilet, .laundry: UIColor(red: 0.72, green: 0.78, blue: 0.8, alpha: 1)
-        case .hallway, .storage: UIColor(red: 0.74, green: 0.68, blue: 0.6, alpha: 1)
-        case .balcony: UIColor(red: 0.68, green: 0.7, blue: 0.66, alpha: 1)
-        case .living, .bedroom, .office, .kids, .other: UIColor(red: 0.78, green: 0.62, blue: 0.45, alpha: 1)
+    /// A single colour at first when its picture has to be drawn.
+    private func material(for covering: Covering) -> any RealityKit.Material {
+        guard CoveringTexture.size(of: covering) != nil else { return covering.rendered(nil) }
+        if let texture = CoveringTextures.shared.existing(covering) { return covering.rendered(texture) }
+        Task { [weak self] in
+            guard let texture = await CoveringTextures.shared.texture(covering), let self else { return }
+            let material = covering.rendered(texture)
+            for (part, entity) in shown.values where part.covering == covering {
+                entity.model?.materials = [material]
+            }
         }
+        return covering.rendered(nil)
     }
 }

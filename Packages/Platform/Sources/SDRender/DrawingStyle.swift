@@ -46,8 +46,7 @@ extension GraphicsContext {
             var path = Path()
             path.addLines(corners.map(place))
             path.closeSubpath()
-            // What is selected must stay visible underneath.
-            if let fill { self.fill(path, with: .color(fill.color.opacity(fill == .selection ? 0.35 : 1))) }
+            if let fill { self.fill(path, with: .color(fill.color.opacity(fill.fillOpacity))) }
             if let line { stroke(path, line) }
         case .line(let a, let b, let line):
             stroke(Path { $0.addLines([place(a), place(b)]) }, line)

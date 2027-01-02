@@ -66,8 +66,38 @@ extension Floor {
         else { return false }
         opening.center = place
         if opening.kind != .door { opening.swing = nil }
+        if opening.kind != wall.openings[position].kind { opening.style = nil }
         walls[index].openings[position] = opening
         return true
+    }
+
+    /// Openings that usually look the same: all windows, all doors inside the home, or all that lead outside.
+    public func openings(like id: Opening.ID) -> [Opening.ID] {
+        func isInside(_ wall: Wall) -> Bool {
+            Wall.Side.allCases.allSatisfy { side in
+                rooms.contains { $0.boundary.contains(.init(wall: wall.id, side: side)) }
+            }
+        }
+        guard let wall = wall(containing: id), let kind = opening(id)?.kind else { return [] }
+        return walls.filter { kind == .window || isInside($0) == isInside(wall) }.flatMap(\.openings)
+            .filter { $0.kind == kind }.map(\.id)
+    }
+
+    /// Changes what an opening looks like, and on request all others like it. Those keep what depends
+    /// on their place and size: the way a door opens and the parts of a window.
+    public mutating func setStyle(_ style: Opening.Style, of id: Opening.ID, andOthers: Bool = false) {
+        let chosen = andOthers ? Set(openings(like: id)) : [id]
+        for wall in walls.indices {
+            for index in walls[wall].openings.indices where chosen.contains(walls[wall].openings[index].id) {
+                let opening = walls[wall].openings[index]
+                var new = style
+                if opening.id != id {
+                    new.motion = opening.shownStyle.motion
+                    new.sashes = opening.shownStyle.sashes
+                }
+                walls[wall].openings[index].style = new == opening.standardStyle ? nil : new
+            }
+        }
     }
 
     public mutating func removeOpening(_ id: Opening.ID) {

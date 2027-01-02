@@ -31,3 +31,10 @@ extension Floor.SidePosition {
         }
     }
 }
+
+extension Floor {
+    /// Which side of a room a wall is on.
+    public func title(of wall: Room.Edge, in room: Room) -> LocalizedStringKey {
+        sides(of: room).first { $0.edges.contains(wall) }.map { Self.position(of: $0).title } ?? "Wall"
+    }
+}

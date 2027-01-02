@@ -83,7 +83,8 @@ public enum ItemArranging {
             var copy = PlacedItem(
                 catalogID: item.catalogID, floor: item.floor, position: item.position + shift,
                 elevation: item.elevation, angle: item.angle, size: item.size, colors: item.colors,
-                isMirrored: item.isMirrored)
+                isMirrored: item.isMirrored, joinery: item.joinery)
+            copy.materials = item.materials
             if let group = item.group {
                 copy.group = groups[group] ?? UUID()
                 groups[group] = copy.group

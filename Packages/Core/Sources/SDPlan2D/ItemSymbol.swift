@@ -144,6 +144,15 @@ struct ItemSymbol {
                 box(x + 0.02...x + width - 0.02, 0.2...0.88, round: 0.05, filled: false)
             }
             ellipse(0.5, 0.12, width: 0.04, depth: 0.04, filled: false)
+        case .insetSink(let bowls):
+            for index in 0..<max(bowls, 1) {
+                let width = 1 / Double(max(bowls, 1))
+                box(
+                    width * Double(index) + 0.02...width * Double(index + 1) - 0.02, 0.16...0.98,
+                    round: 0.04)
+            }
+            ellipse(0.5, 0.08, width: 0.04, depth: 0.04, filled: false)
+        case .worktop: box(0...1, 0...1)
         case .hood:
             box(0...1, 0...1)
             cross()

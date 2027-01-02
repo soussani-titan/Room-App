@@ -14,6 +14,7 @@ final class FurnitureRenderer {
     private var items: [PlacedItem] = []
     private var shown: [PlacedItem.ID: Shown] = [:]
     private var frames: [PlacedItem.ID: ModelEntity] = [:]
+    private var wrong: Set<PlacedItem.ID> = []
     private var meshes: [MeshKey: Mesh] = [:]
     private var materials: [Finish: any RealityKit.Material] = [:]
 
@@ -40,13 +41,18 @@ final class FurnitureRenderer {
         let slots: [Slot]
     }
 
-    func show(_ items: [PlacedItem], in building: Building, selection: Set<PlacedItem.ID>) {
+    func show(
+        _ items: [PlacedItem], in building: Building, selection: Set<PlacedItem.ID>, wrong: Set<PlacedItem.ID>
+    ) {
         if items != self.items || building != self.building {
             self.items = items
             self.building = building
             update(ItemScene.places(of: items, in: building))
         }
-        for (id, frame) in frames where !selection.contains(id) || shown[id] == nil {
+        let changed = wrong.symmetricDifference(self.wrong)
+        self.wrong = wrong
+        for (id, frame) in frames
+        where !selection.contains(id) || shown[id] == nil || changed.contains(id) {
             frame.removeFromParent()
             frames[id] = nil
         }
@@ -55,8 +61,8 @@ final class FurnitureRenderer {
                 continue
             }
             guard let mesh = try? Self.resource([ItemScene.frame(item.size)]) else { continue }
-            let frame = ModelEntity(
-                mesh: mesh, materials: [UnlitMaterial(color: UIColor(named: "AccentColor") ?? .systemBlue)])
+            let color = wrong.contains(id) ? .systemRed : UIColor(named: "AccentColor") ?? .systemBlue
+            let frame = ModelEntity(mesh: mesh, materials: [UnlitMaterial(color: color)])
             entity.addChild(frame)
             frames[id] = frame
         }
@@ -73,7 +79,7 @@ final class FurnitureRenderer {
             if let old = shown[place.id]?.place {
                 if old == place { continue }
                 if MeshKey(old.item) == MeshKey(item), old.item.colors == item.colors,
-                    old.item.catalogID == item.catalogID
+                    old.item.materials == item.materials, old.item.catalogID == item.catalogID
                 {
                     shown[place.id]?.place = place
                     shown[place.id].map { Self.put($0.entity, at: place) }
@@ -130,7 +136,7 @@ final class FurnitureRenderer {
         return mesh
     }
 
-    private static func resource(_ meshes: [MeshData]) throws -> MeshResource {
+    static func resource(_ meshes: [MeshData]) throws -> MeshResource {
         try MeshResource.generate(
             from: meshes.enumerated().map { index, mesh in
                 var descriptor = MeshDescriptor(name: "part\(index)")
@@ -147,40 +153,8 @@ final class FurnitureRenderer {
 
     private func material(for finish: Finish) -> any RealityKit.Material {
         if let material = materials[finish] { return material }
-        let material = Self.material(finish)
+        let material = finish.rendered
         materials[finish] = material
-        return material
-    }
-
-    private static func material(_ finish: Finish) -> any RealityKit.Material {
-        let color = UIColor(red: finish.tint.red, green: finish.tint.green, blue: finish.tint.blue, alpha: 1)
-        if finish.material == .glow { return UnlitMaterial(color: color) }
-        var material = PhysicallyBasedMaterial()
-        material.baseColor = .init(tint: color)
-        material.metallic = 0.0
-        switch finish.material {
-        case .wood: material.roughness = 0.6
-        case .fabric, .plant: material.roughness = 0.95
-        case .leather: material.roughness = 0.45
-        case .lacquer, .plastic: material.roughness = 0.4
-        case .stone: material.roughness = 0.3
-        case .ceramic: material.roughness = 0.15
-        case .screen: material.roughness = 0.12
-        // There is little to reflect yet, so full metal would look black.
-        case .metal:
-            material.roughness = 0.4
-            material.metallic = 0.5
-        case .chrome:
-            material.roughness = 0.15
-            material.metallic = 0.5
-        case .mirror:
-            material.roughness = 0.05
-            material.metallic = 0.4
-        case .glass:
-            material.roughness = 0.05
-            material.blending = .transparent(opacity: 0.25)
-        case .glow: break
-        }
         return material
     }
 }

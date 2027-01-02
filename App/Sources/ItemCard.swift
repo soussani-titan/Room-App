@@ -9,11 +9,34 @@ import SwiftUI
 struct ItemCard: View {
     let session: ProjectSession
     @Binding var editor: ItemEditor
+    /// Opens the editor for what is made of parts.
+    let onEdit: (Parts) -> Void
+    /// Looks with the camera whether it fits in the real room. Nil where that isn't possible.
+    var onCheckFit: ((PlacedItem) -> Void)?
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var painting: PlacedItem?
 
+    enum Parts: Identifiable {
+        case kitchen(Kitchen)
+        case cabinet(PlacedItem)
+        var id: UUID {
+            switch self {
+            case .kitchen(let kitchen): kitchen.id
+            case .cabinet(let item): item.id
+            }
+        }
+    }
+
     private var items: [PlacedItem] { session.items(editor.selection) }
+
+    /// The one that all of these belong to.
+    private func kitchen(of items: [PlacedItem]) -> Kitchen? {
+        guard let group = items.first?.group, items.allSatisfy({ $0.group == group }) else { return nil }
+        return session.project.kitchens.first { kitchen in
+            kitchen.id == group && floor(of: items[0])?.rooms.contains { $0.id == kitchen.room } == true
+        }
+    }
 
     var body: some View {
         let items = items
@@ -21,6 +44,11 @@ struct ItemCard: View {
             if let item = items.first {
                 header(items)
                 if items.count == 1 { details(item) }
+                if let kitchen = kitchen(of: items) {
+                    editButton("Edit Kitchen", .kitchen(kitchen))
+                } else if items.count == 1, !item.isLocked, BuiltInDraft.canChange(item) {
+                    editButton("Customize", .cabinet(item))
+                }
                 buttons(items)
                 if editor.selectsMore {
                     Text("Tap more furniture to select it too.").font(.footnote).foregroundStyle(.secondary)
@@ -35,6 +63,16 @@ struct ItemCard: View {
         .sheet(item: $painting) { ItemColors(session: session, id: $0.id) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("item-card")
+    }
+
+    private func editButton(_ title: LocalizedStringKey, _ parts: Parts) -> some View {
+        Button {
+            onEdit(parts)
+        } label: {
+            Label(title, systemImage: "slider.horizontal.3").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .padding(.top, 8)
     }
 
     private func floor(of item: PlacedItem) -> Floor? { session.floor(item.floor) }
@@ -210,6 +248,9 @@ struct ItemCard: View {
                 }
             }
         }
+        if let onCheckFit, items.count == 1, items[0].mount != .ceiling {
+            Section { Button("Does It Fit?", systemImage: "arkit") { onCheckFit(items[0]) } }
+        }
         Section {
             Button("Turn a Little", systemImage: "rotate.right") { turn(items, by: ItemEditor.turnStep) }
                 .disabled(items.contains { $0.isLocked || $0.mount == .wall })
@@ -278,7 +319,7 @@ struct ItemColors: View {
     /// The same order as in 3D: what one sees most comes first.
     static func slots(of item: PlacedItem) -> [Slot] {
         let used = item.catalogItem?.finishes ?? [:]
-        return Slot.allCases.filter { used[$0] != nil && $0.isPaintable }
+        return Slot.allCases.filter { (used[$0] != nil || item.colors[$0] != nil) && $0.isPaintable }
     }
 
     private static let palette: [Tint] = [
@@ -298,7 +339,13 @@ struct ItemColors: View {
                         }
                     }
                     Section {
-                        Button("Original Colors") { paint { $0.colors = [:] } }.disabled(item.colors.isEmpty)
+                        Button("Original Colors") {
+                            paint {
+                                $0.colors = [:]
+                                $0.materials = nil
+                            }
+                        }
+                        .disabled(item.colors.isEmpty && item.materials == nil)
                     }
                 }
             }

@@ -109,52 +109,44 @@ extension Shaper {
 
     mutating func cabinet(_ cabinet: Shape.Cabinet, _ w: Double, _ h: Double, _ d: Double) {
         let board = min(0.018, w * 0.05)
-        let hasFronts = cabinet.columns.contains { $0.rows.contains { $0.fill != .open } }
-        let handle = hasFronts && cabinet.handle != .none ? 0.022 : 0
+        let handle = cabinet.hasHandles ? Cabinet.handleDepth : 0
         let front = d / 2 - handle
-        let caseFront = hasFronts ? front - board : front
-        let lid = cabinet.hasTop ? 0.025 : 0
-        let base =
-            switch cabinet.base {
-            case .none: 0.0
-            case .plinth: min(h * 0.08, 0.08)
-            case .legs: min(h * 0.28, 0.15)
-            case .castors: 0.055
-            }
-        switch cabinet.base {
-        case .none: break
-        case .plinth: box(.body, -w / 2 + 0.01...w / 2 - 0.01, 0...base, -d / 2...caseFront - 0.03)
-        case .legs:
-            legs(
-                width: w, depth: d - handle, height: base, inset: 0.05, radius: 0.016, foot: 0.01,
-                splay: 0.015,
-                z: -handle / 2)
-            if w > 1.4 { rod(.legs, [0, 0, 0], [0, base, 0], radius: 0.014) }
-        case .castors:
-            for x in [-w / 2 + 0.04, w / 2 - 0.04] {
-                for z in [-d / 2 + 0.04, front - 0.04] {
-                    sphere(.legs, [x, 0.025, z], radius: 0.022, height: 0.05, segments: 12)
-                    cylinder(.legs, x: x, z: z, y: 0.04...base, radius: 0.006)
-                }
-            }
-        }
+        let caseFront = front - (cabinet.doorDepth > 0 ? max(cabinet.doorDepth, board) : 0)
+        let lid = cabinet.hasTop ? Cabinet.topThickness : 0
+        let base = cabinet.standHeight(h)
         let top = h - lid
         if lid > 0 { box(.top, -w / 2...w / 2, top...h, -d / 2...d / 2 - handle * 0.3) }
         let side = cabinet.hasTop ? w / 2 - 0.004 : w / 2
         let low = base + board
         let high = top - board
-        box(.body, -side...side, base...low, -d / 2...caseFront, round: 0.001)
-        box(.body, -side...side, high...top, -d / 2...caseFront, round: 0.001)
-        for x in [-side, side - board] {
-            box(.body, x...x + board, low...high, -d / 2...caseFront, round: 0.001)
+        for (left, right) in solidParts(of: cabinet, side: side) {
+            let isWhole = right - left > side * 2 - 1e-6
+            stand(
+                cabinet, isWhole ? -w / 2...w / 2 : left...right, base, d: d, handle: handle,
+                caseFront: caseFront)
+            box(.body, left...right, base...low, -d / 2...caseFront, round: 0.001)
         }
-        if cabinet.hasBack {
+        if cabinet.isOpenAbove == true {
+            box(.body, -side...side, high...top, caseFront - 0.06...caseFront, round: 0.001)
+        } else {
+            box(.body, -side...side, high...top, -d / 2...caseFront, round: 0.001)
+        }
+        let columns = cabinet.columns
+        for (x, isOnFloor) in [
+            (-side, columns.first?.hasSpace == true), (side - board, columns.last?.hasSpace == true),
+        ] {
+            box(
+                .body, x...x + board,
+                (isOnFloor ? 0 : low)...high + (cabinet.isOpenAbove == true ? board : 0),
+                -d / 2...caseFront, round: 0.001)
+        }
+        if cabinet.hasBack, !columns.contains(where: \.hasSpace) {
             box(.body, -side + board...side - board, low...high, -d / 2...(-d / 2 + 0.006), round: 0)
         }
 
-        let total = cabinet.columns.reduce(0) { $0 + $1.width }
+        let total = columns.reduce(0) { $0 + $1.width }
         var left = -side
-        for (index, column) in cabinet.columns.enumerated() {
+        for (index, column) in columns.enumerated() {
             let right = left + column.width / total * side * 2
             if index > 0 {
                 box(.body, left - board / 2...left + board / 2, low...high, -d / 2...caseFront, round: 0.001)
@@ -168,14 +160,139 @@ extension Shaper {
                         .body, left + board...right - board, above - board / 2...above + board / 2,
                         -d / 2...caseFront - 0.002, round: 0.001)
                 }
-                if cell.fill != .open {
-                    fronts(
-                        cabinet, cell.fill, x: left...right, y: below...above, z: caseFront...front,
-                        opensRight: index % 2 == 1)
+                if cabinet.hasBack, columns.contains(where: \.hasSpace), cell.fill != .space {
+                    box(
+                        .body, left + board / 2...right - board / 2, below...above,
+                        -d / 2...(-d / 2 + 0.006), round: 0)
                 }
+                fill(cabinet, cell.fill, x: left...right, y: below...above, d: d, caseFront, front, index)
                 above = below
             }
             left = right
+        }
+        if cabinet.isShownOpen != true {
+            doors(cabinet, side: side, y: base...top, z: caseFront...front)
+        }
+    }
+
+    /// Columns that stand on the floor, as far as they are next to each other.
+    private func solidParts(of cabinet: Shape.Cabinet, side: Double) -> [(Double, Double)] {
+        let total = cabinet.columns.reduce(0) { $0 + $1.width }
+        var parts: [(Double, Double)] = []
+        var left = -side
+        var isJoined = false
+        for column in cabinet.columns {
+            let right = left + column.width / total * side * 2
+            if column.hasSpace {
+                isJoined = false
+            } else if isJoined {
+                parts[parts.count - 1].1 = right
+            } else {
+                parts.append((left, right))
+                isJoined = true
+            }
+            left = right
+        }
+        return parts
+    }
+
+    /// What a cabinet stands on.
+    private mutating func stand(
+        _ cabinet: Shape.Cabinet, _ x: Span, _ base: Double, d: Double, handle: Double, caseFront: Double
+    ) {
+        let width = x.upperBound - x.lowerBound
+        switch cabinet.base {
+        case .none: break
+        case .plinth:
+            // Plinths of cabinets in a row look like one.
+            let inset = cabinet.baseHeight == nil ? 0.01 : 0
+            box(
+                cabinet.baseHeight == nil ? .body : .legs, x.lowerBound + inset...x.upperBound - inset,
+                0...base, -d / 2...caseFront - (cabinet.baseHeight == nil ? 0.03 : 0.045), round: 0.001)
+        case .legs:
+            guard x.lowerBound + x.upperBound < 1e-6 else {
+                // Only a part of a cabinet, such as the drawers of a desk.
+                for x in [x.lowerBound + 0.05, x.upperBound - 0.05] {
+                    for z in [-d / 2 + 0.05, caseFront - 0.05] {
+                        cylinder(.legs, x: x, z: z, y: 0...base, radius: 0.014)
+                    }
+                }
+                return
+            }
+            legs(
+                width: width, depth: d - handle, height: base, inset: 0.05, radius: 0.016, foot: 0.01,
+                splay: 0.015, z: -handle / 2)
+            if width > 1.4 { rod(.legs, [0, 0, 0], [0, base, 0], radius: 0.014) }
+        case .castors:
+            for x in [x.lowerBound + 0.04, x.upperBound - 0.04] {
+                for z in [-d / 2 + 0.04, d / 2 - handle - 0.04] {
+                    sphere(.legs, [x, 0.025, z], radius: 0.022, height: 0.05, segments: 12)
+                    cylinder(.legs, x: x, z: z, y: 0.04...base, radius: 0.006)
+                }
+            }
+        }
+    }
+
+    /// What is in one compartment.
+    private mutating func fill(
+        _ cabinet: Shape.Cabinet, _ fill: Shape.Cabinet.Fill, x: Span, y: Span, d: Double,
+        _ caseFront: Double,
+        _ front: Double, _ column: Int
+    ) {
+        switch fill {
+        case .open, .space: break
+        case .rail:
+            let height = y.upperBound - 0.07
+            rod(
+                .metal, [x.lowerBound + 0.018, height, 0], [x.upperBound - 0.018, height, 0], radius: 0.0125,
+                segments: 12)
+        case .door, .glassDoor, .drawer, .panel:
+            guard cabinet.doors != nil else {
+                fronts(cabinet, fill, x: x, y: y, z: caseFront...front, opensRight: column % 2 == 1)
+                return
+            }
+            // Behind doors, drawers stand back and have no handles.
+            var inside = cabinet
+            inside.handle = .none
+            fronts(
+                inside, fill, x: x.lowerBound + 0.02...x.upperBound - 0.02,
+                y: y.lowerBound + 0.012...y.upperBound - 0.012, z: caseFront - 0.03...caseFront - 0.012,
+                opensRight: false)
+        }
+    }
+
+    /// Doors over the whole height.
+    private mutating func doors(_ cabinet: Shape.Cabinet, side: Double, y: Span, z: Span) {
+        switch cabinet.doors {
+        case nil: break
+        case .hinged:
+            let total = cabinet.columns.reduce(0) { $0 + $1.width }
+            var left = -side
+            for (index, column) in cabinet.columns.enumerated() {
+                let right = left + column.width / total * side * 2
+                fronts(cabinet, .door, x: left...right, y: y, z: z, opensRight: index % 2 == 1)
+                left = right
+            }
+        case .sliding:
+            let count = Cabinet.slidingDoors(side * 2)
+            let overlap = 0.03
+            let width = (side * 2 + overlap * Double(count - 1)) / Double(count)
+            for index in 0..<count {
+                let left = -side + Double(index) * (width - overlap)
+                // Every second one runs behind the others.
+                let back = index % 2 == 0 ? z.upperBound - 0.022 : z.lowerBound + 0.008
+                box(
+                    .front, left + 0.001...left + width - 0.001, y.lowerBound + 0.006...y.upperBound - 0.006,
+                    back...back + 0.018, round: 0.002)
+                for edge in [left + 0.001, left + width - 0.019] {
+                    box(
+                        .handles, edge...edge + 0.018, y.lowerBound + 0.006...y.upperBound - 0.006,
+                        back...back + 0.022, round: 0.002)
+                }
+            }
+            for height in [y.lowerBound...y.lowerBound + 0.006, y.upperBound - 0.006...y.upperBound] {
+                box(.handles, -side...side, height, z, round: 0)
+            }
         }
     }
 
@@ -183,7 +300,7 @@ extension Shaper {
         _ cabinet: Shape.Cabinet, _ fill: Shape.Cabinet.Fill, x: Span, y: Span, z: Span, opensRight: Bool
     ) {
         let width = x.upperBound - x.lowerBound
-        let leaves = fill != .drawer && width > 0.62 ? 2 : 1
+        let leaves = fill == .door || fill == .glassDoor ? Cabinet.leaves(width) : 1
         for leaf in 0..<leaves {
             let left = x.lowerBound + Double(leaf) * width / Double(leaves)
             let x = left + 0.0015...left + width / Double(leaves) - 0.0015
@@ -201,7 +318,7 @@ extension Shaper {
             } else {
                 box(.front, x, y, z, round: 0.002)
             }
-            guard cabinet.handle != .none else { continue }
+            guard cabinet.handle != .none, fill != .panel else { continue }
             let center = (x.lowerBound + x.upperBound) / 2
             let out = z.upperBound + 0.018
             if fill == .drawer {

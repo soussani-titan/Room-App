@@ -99,6 +99,7 @@ public struct Wall: Codable, Sendable, Equatable, Identifiable {
     public enum Side: String, Codable, Sendable, CaseIterable {
         case positive, negative
         public var sign: Double { self == .positive ? 1 : -1 }
+        public var opposite: Side { self == .positive ? .negative : .positive }
     }
 
     public let id: UUID
@@ -155,6 +156,8 @@ public struct Opening: Codable, Sendable, Equatable, Identifiable {
     public var sill: Double
     /// Which way a door opens. Nil when nobody has said; plans then show a guess.
     public var swing: Swing?
+    /// Nil while nobody has chosen one.
+    public var style: Style?
 
     public struct Swing: Codable, Sendable, Equatable {
         /// The hinges are at the end nearer to the wall's start.
@@ -296,5 +299,17 @@ extension Floor {
         return indoors.compactMapValues { sides in
             sides.count == 1 ? (sides.contains(.positive) ? .negative : .positive) : nil
         }
+    }
+}
+
+extension Floor {
+    /// The floor with only some rooms and the walls around them. Nil when none is left.
+    public func keeping(_ rooms: Set<Room.ID>) -> Floor? {
+        var floor = self
+        floor.rooms.removeAll { !rooms.contains($0.id) }
+        guard !floor.rooms.isEmpty else { return nil }
+        let walls = Set(floor.rooms.flatMap(\.boundary).map(\.wall))
+        floor.walls.removeAll { !walls.contains($0.id) }
+        return floor
     }
 }

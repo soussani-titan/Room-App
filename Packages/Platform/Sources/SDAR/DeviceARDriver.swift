@@ -163,6 +163,38 @@
                 around: near.map { FlatSurface(point: Self.center($0), normal: Self.normal($0)) })
         }
 
+        func triangles(near point: PlanPoint, reach: Double) -> [SIMD3<Double>] {
+            guard let frame = arView.session.currentFrame else { return [] }
+            return frame.anchors.compactMap { $0 as? ARMeshAnchor }.flatMap { anchor -> [SIMD3<Double>] in
+                let vertices = Self.vertices(anchor)
+                let isNear = vertices.contains {
+                    abs($0.x - point.x) < reach && abs($0.z - point.y) < reach
+                }
+                return isNear ? Self.indices(anchor.geometry.faces).map { vertices[$0] } : []
+            }
+        }
+
+        private static func vertices(_ anchor: ARMeshAnchor) -> [SIMD3<Double>] {
+            let source = anchor.geometry.vertices
+            let start = source.buffer.contents().advanced(by: source.offset)
+            return (0..<source.count).map { index in
+                // Packed: a SIMD3 would be read four bytes too far.
+                let place = start.advanced(by: index * source.stride)
+                    .assumingMemoryBound(to: (Float, Float, Float).self).pointee
+                let world = anchor.transform * SIMD4<Float>(place.0, place.1, place.2, 1)
+                return [Double(world.x), Double(world.y), Double(world.z)]
+            }
+        }
+
+        private static func indices(_ faces: ARGeometryElement) -> [Int] {
+            let start = faces.buffer.contents()
+            return (0..<faces.count * faces.indexCountPerPrimitive).map { index in
+                faces.bytesPerIndex == 2
+                    ? Int(start.load(fromByteOffset: index * 2, as: UInt16.self))
+                    : Int(start.load(fromByteOffset: index * 4, as: UInt32.self))
+            }
+        }
+
         // MARK: Stopping
 
         func stop(saving design: ScanStore.DesignMap?, to store: ScanStore) {

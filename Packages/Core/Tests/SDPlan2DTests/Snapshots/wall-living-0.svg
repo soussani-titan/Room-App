@@ -9,7 +9,11 @@
 </g>
 <g id="openings">
 <polygon points="114.50,41.00 282.50,41.00 282.50,146.00 114.50,146.00" fill="#ffffff" stroke="#2b2f33" stroke-width="1.50"/>
-<polygon points="118.70,45.20 278.30,45.20 278.30,141.80 118.70,141.80" fill="none" stroke="#9aa0a6" stroke-width="1.00"/>
+<polygon points="118.70,45.20 166.30,45.20 166.30,141.80 118.70,141.80" fill="none" stroke="#9aa0a6" stroke-width="1.00"/>
+<line x1="170.50" y1="146.00" x2="170.50" y2="41.00" stroke="#2b2f33" stroke-width="1.00"/>
+<polygon points="174.70,45.20 222.30,45.20 222.30,141.80 174.70,141.80" fill="none" stroke="#9aa0a6" stroke-width="1.00"/>
+<line x1="226.50" y1="146.00" x2="226.50" y2="41.00" stroke="#2b2f33" stroke-width="1.00"/>
+<polygon points="230.70,45.20 278.30,45.20 278.30,141.80 230.70,141.80" fill="none" stroke="#9aa0a6" stroke-width="1.00"/>
 </g>
 <g id="dimensions">
 <text x="198.50" y="93.50" font-size="11.00" text-anchor="middle" dominant-baseline="central" fill="#6b7177" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" transform="rotate(-90.00 198.50,93.50)">1.50 m</text>

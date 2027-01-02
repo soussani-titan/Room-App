@@ -8,6 +8,7 @@ import SwiftUI
 public struct WalkView: View {
     private let building: Building
     private let items: [PlacedItem]
+    private let surfaces: [RoomSurfaces]
     private let floor: Floor.ID?
     private let eyeHeight: Double
     private let onRoomChange: (Room.ID?) -> Void
@@ -15,11 +16,13 @@ public struct WalkView: View {
 
     /// - Parameter onRoomChange: called with the room someone just walked into.
     public init(
-        building: Building, items: [PlacedItem], floor: Floor.ID?, eyeHeight: Double,
+        building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], floor: Floor.ID?,
+        eyeHeight: Double,
         onRoomChange: @escaping (Room.ID?) -> Void
     ) {
         self.building = building
         self.items = items
+        self.surfaces = surfaces
         self.floor = floor
         self.eyeHeight = eyeHeight
         self.onRoomChange = onRoomChange
@@ -66,7 +69,7 @@ public struct WalkView: View {
         }
         .onChange(of: Place(building: building, floor: floor, eyeHeight: eyeHeight), initial: true) {
             walk.onRoomChange = onRoomChange
-            walk.enter(building, items, floor, eyeHeight: eyeHeight)
+            walk.enter(building, items, surfaces, floor, eyeHeight: eyeHeight)
         }
     }
 
@@ -90,14 +93,17 @@ private final class Walk {
     private var room: Room.ID?
     private var checked: PlanPoint?
 
-    func enter(_ building: Building, _ items: [PlacedItem], _ id: Floor.ID?, eyeHeight: Double) {
+    func enter(
+        _ building: Building, _ items: [PlacedItem], _ surfaces: [RoomSurfaces], _ id: Floor.ID?,
+        eyeHeight: Double
+    ) {
         guard let floor = building.floors.first(where: { $0.id == id }) ?? building.floors.first else {
             return
         }
         self.floor = floor
         walker.eyeHeight = eyeHeight
         walker.enter(floor)
-        renderer.show(building, items)
+        renderer.show(building, items, surfaces: surfaces)
         checked = nil
         update()
     }

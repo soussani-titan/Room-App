@@ -15,6 +15,8 @@ struct ARScreen: View {
     @State private var editor = ItemEditor()
     @State private var look = RealityLook.furniture
     @State private var showsCatalog = false
+    /// The one being changed.
+    @State private var parts: ItemCard.Parts?
     @State private var pointingRoom: Room.ID?
     @AppStorage("wallGap") private var wallGap = 0.0
     @AppStorage("snapGrid") private var snapGrid = 0.05
@@ -32,7 +34,8 @@ struct ARScreen: View {
     var body: some View {
         if let floor = session.floor(floorID) {
             ARDesignView(
-                controller: controller, floor: floor, items: session.project.items, look: look,
+                controller: controller, floor: floor, items: session.project.items,
+                surfaces: session.project.surfaces, look: look,
                 editor: $editor, onEdit: { session.change($0) }
             )
             .ignoresSafeArea()
@@ -40,6 +43,7 @@ struct ARScreen: View {
             .overlay(alignment: .top) { top }
             .overlay(alignment: .bottom) { bottom(floor).padding(.bottom, 8) }
             .sheet(isPresented: $showsCatalog) { catalog(floor) }
+            .sheet(item: $parts) { partsEditor($0, floor) }
             .onAppear {
                 UIApplication.shared.isIdleTimerDisabled = true
                 editor.gap = wallGap
@@ -88,15 +92,7 @@ struct ARScreen: View {
     }
 
     private var status: String? {
-        switch controller.trouble {
-        case .starting: return "Starting the camera"
-        case .searchingMap: return "Point the phone at a part of your home that you scanned"
-        case .tooFast: return "Move more slowly"
-        case .tooDark:
-            return "Too dark or too plain to see. Turn on a light or point at something with more detail"
-        case .lost: return "Point the phone at the room again"
-        case nil: break
-        }
+        if let trouble = controller.trouble { return trouble.advice }
         switch phase {
         case .looking: return "Walk slowly and point the phone at the walls"
         case .asking: return "Do the walls fit?"
@@ -128,6 +124,7 @@ struct ARScreen: View {
             .pickerStyle(.inline)
             Section {
                 Toggle("Hide Behind Real Things", isOn: $controller.hidesBehindRealThings)
+                    .disabled(look == .finished)
             }
             Section {
                 Button("Place Again With Corners", systemImage: "viewfinder") { point() }
@@ -172,10 +169,28 @@ struct ARScreen: View {
             if controller.isMeasuring {
                 measuring
             } else if !editor.selection.isEmpty {
-                if !editor.isDragging { ItemCard(session: session, editor: $editor) }
+                if !editor.isDragging { ItemCard(session: session, editor: $editor) { parts = $0 } }
             } else {
-                tools
+                VStack(spacing: 12) {
+                    designs
+                    tools
+                }
             }
+        }
+    }
+
+    /// One tap shows another design in the same place.
+    @ViewBuilder private var designs: some View {
+        if session.project.hasVariants {
+            Group {
+                if session.project.designs.count < 4 {
+                    DesignPicker(session: session).pickerStyle(.segmented)
+                } else {
+                    DesignPicker(session: session).pickerStyle(.menu).buttonStyle(.glass)
+                }
+            }
+            .frame(maxWidth: 360)
+            .padding(.horizontal)
         }
     }
 
@@ -281,6 +296,21 @@ struct ARScreen: View {
 
     // MARK: Furniture
 
+    @ViewBuilder private func partsEditor(_ parts: ItemCard.Parts, _ floor: Floor) -> some View {
+        switch parts {
+        case .kitchen(let kitchen):
+            KitchenScreen(session: session, floor: floor, room: kitchen.room, kitchen: kitchen) { pieces in
+                editor.select(Set(pieces.map(\.id)))
+            }
+        case .cabinet(let item):
+            if let room = floor.room(at: item.position) {
+                BuiltInScreen(session: session, floor: floor, start: .change(item), room: room.id) {
+                    editor.select([$0.id])
+                }
+            }
+        }
+    }
+
     private func catalog(_ floor: Floor) -> some View {
         CatalogView(rooms: floor.rooms, room: controller.room) { item, room in
             // Somewhere else than the room the phone is in, the middle of the picture means nothing.
@@ -290,6 +320,20 @@ struct ARScreen: View {
             }
             if look == .edges { look = .furniture }
             editor.select([placed.id])
+        }
+    }
+}
+
+extension ARController.Trouble {
+    /// What to do about it.
+    var advice: String {
+        switch self {
+        case .starting: "Starting the camera"
+        case .searchingMap: "Point the phone at a part of your home that you scanned"
+        case .tooFast: "Move more slowly"
+        case .tooDark:
+            "Too dark or too plain to see. Turn on a light or point at something with more detail"
+        case .lost: "Point the phone at the room again"
         }
     }
 }

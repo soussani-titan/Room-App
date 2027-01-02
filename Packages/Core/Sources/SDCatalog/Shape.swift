@@ -1,3 +1,5 @@
+import SDCore
+
 /// How an item is built. The size comes separately, so one shape fits many sizes.
 public enum Shape: Sendable, Hashable {
     case sofa(Sofa)
@@ -30,6 +32,9 @@ public enum Shape: Sendable, Hashable {
     case microwave
     case washer
     case kitchenSink(bowls: Int)
+    /// Bowl and tap only, for a hole in a worktop.
+    case insetSink(bowls: Int)
+    case worktop(Worktop)
     case toilet(isWallHung: Bool)
     case bidet
     case washbasin(hasTap: Bool)
@@ -100,64 +105,8 @@ public enum Shape: Sendable, Hashable {
     public enum StoolStyle: Sendable, Hashable { case low, bar, barWithBack }
     public enum FridgeStyle: Sendable, Hashable { case single, combined, sideBySide, frenchDoor }
 
-    /// A case divided into columns, and each column into rows from top to bottom.
-    public struct Cabinet: Sendable, Hashable {
-        public enum Fill: Sendable, Hashable { case open, door, glassDoor, drawer }
-        public enum Base: Sendable, Hashable {
-            /// Hangs on the wall or stands flat on the floor.
-            case none
-            case plinth, legs, castors
-        }
-        public enum Handle: Sendable, Hashable { case none, knob, bar }
-
-        public struct Column: Sendable, Hashable {
-            public var width: Double
-            public var rows: [Row]
-            public init(_ rows: [Row], width: Double = 1) {
-                self.width = width
-                self.rows = rows
-            }
-        }
-
-        public struct Row: Sendable, Hashable {
-            public var fill: Fill
-            /// Share of the height, compared with the other rows.
-            public var height: Double
-            public init(_ fill: Fill, _ height: Double = 1) {
-                self.fill = fill
-                self.height = height
-            }
-        }
-
-        public var columns: [Column]
-        public var base: Base
-        public var handle: Handle
-        /// A separate top that stands out a little.
-        public var hasTop: Bool
-        /// Without a back, an open case can divide a room.
-        public var hasBack: Bool
-
-        public init(
-            _ columns: [Column], base: Base = .plinth, handle: Handle = .bar, hasTop: Bool = false,
-            hasBack: Bool = true
-        ) {
-            self.columns = columns
-            self.base = base
-            self.handle = handle
-            self.hasTop = hasTop
-            self.hasBack = hasBack
-        }
-
-        /// Equal columns with equal rows.
-        public static func grid(
-            _ columns: Int, _ rows: [Row], base: Base = .plinth, handle: Handle = .bar, hasTop: Bool = false,
-            hasBack: Bool = true
-        ) -> Cabinet {
-            Cabinet(
-                Array(repeating: Column(rows), count: columns), base: base, handle: handle, hasTop: hasTop,
-                hasBack: hasBack)
-        }
-    }
+    public typealias Cabinet = SDCore.Cabinet
+    public typealias Worktop = SDCore.Worktop
 
     public enum Lamp: Sendable, Hashable {
         case floor, tripod, arc, table, globe

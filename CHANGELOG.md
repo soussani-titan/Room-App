@@ -1,5 +1,95 @@
 # Changelog
 
+## 0.5.6
+
+Does it fit here?
+
+- **Does It Fit?**, on the first screen, in the **...** menu of a project and on the card of every piece of furniture: enter a size or choose something from the catalog, and point the phone at the place where it should stand. It works in any room, without a scan or a project.
+- The furniture appears there in its real size. LiDAR looks at everything around it, and the app says whether it fits, what is missing if it doesn't, and how much space stays free on every side.
+- If something is in the way, **Move There** takes it to the closest free place.
+- It turns towards you, stands with its back against real walls and slides into corners. Put it down to look at it from all sides.
+- **Finished Home** in AR shows whole walls and floors. Before, the real ones came through in patches. Real furniture doesn't hide anything in this view, people still do.
+
+## 0.5.5
+
+Doors and windows as they really look.
+
+- Tap a door or a window on the plan, then **Style**: flat, grooved, paneled or glass doors, on hinges, with two leaves or sliding. Windows with one to six parts, glazing bars and a sill board. Any color for the door, the frame and the handles.
+- Use a style for all inside doors or all windows at once. The front door stays as it is.
+- Passages can have a frame.
+- **Curtains and Blinds** on the card of a window hangs them there in the right size.
+- Plans, wall views, lists and exports show the style too.
+- **Space Check** knows that sliding doors need free wall next to them and that double doors need only half the space. The kitchen planner keeps that wall free.
+
+## 0.5.4
+
+Try it both ways.
+
+- **Designs**, in the **...** menu: keep several ways to furnish it side by side. Copy a design and change the copy, or start empty.
+- All designs share the walls. When you correct a wall, it moves in every design, and the furniture goes along.
+- **Compare** shows two designs with their plans, marks every piece that is different, and lists what was added, moved or changed, how much floor stays free, and how many places are too narrow. For the whole floor or one room.
+- Switch between designs in the **...** menu, with one tap in AR, and from the menu in the walkthrough.
+- Exports name the design they show.
+
+## 0.5.3
+
+Does it all fit?
+
+- **Space Check**, in the **...** menu: finds furniture that stands in something else, doors that can't open, things nobody can get to, and places that are too narrow. It looks at the ways through each room, behind chairs, beside beds, in front of the toilet, ovens, cabinets and wardrobes, and at the distance to the TV.
+- Each place is on the plan, with the space there is and the space that is comfortable. The numbers name their source. Tap **Select** to move the furniture right away.
+- Switch on **Show on Plan and in 3D** to keep the places marked while you move things.
+- Furniture turns red while it stands in a wall or in something else.
+- Furniture that the app places by itself keeps doors and ways free.
+- Exports have a Space Check chapter: plans with numbered places, and a list.
+
+## 0.5.2
+
+Paint, wallpaper, tiles and floors.
+
+- **Walls and Floors**, in the **...** menu and on the card of a room: choose what covers the walls, the floor and the ceiling. Tap a wall in the picture to change only that one.
+- Paint in any color, wallpaper, tiles, wood, wall slats, concrete and carpet, with colors and sizes to start from. Everything is drawn in its real size, so 20 tiles on the phone are 20 tiles on the wall.
+- Set tile and board sizes, joints, and the layout: straight, half or third offset, staggered like floorboards, or herringbone, and turn it by 45° or 90°.
+- Two parts on one wall, for example tiles up to 1.20 m with paint above.
+- It shows how much each material covers, without doors and windows, and how much to buy with the usual offcuts.
+- The coverings appear in 3D, in the walkthrough and in AR, and in USDZ, GLB and OBJ exports.
+- Exports have a list of paint, tiles and flooring for every room.
+
+## 0.5.1
+
+Furniture built to measure.
+
+- **Build to Measure**, in the **...** menu and in the catalog: wardrobes with hinged or sliding doors, open closets, shelves, TV walls, sideboards and desks. Each starts out at the best wall, goes up to the ceiling if that suits it, and fills an alcove from end to end with 1 cm to spare on both sides.
+- Tap a compartment in the front view to make it a shelf, a drawer, a door or a clothes rail. Enter exact heights and widths: the rest makes room, so everything always adds up.
+- Arrange a whole column at once, for example for long clothes, or with a rail over drawers.
+- Move it to another wall, fill that wall, or enter its size. Choose handles, feet, colors and materials, with a picture of the result. **Look Inside** shows it without its doors.
+- **Customize** does the same for every cabinet, shelf and dresser of the catalog that stands on the floor.
+- Exports have a drawing of each piece for the joiner, inside and closed, with all sizes.
+
+## 0.5.0
+
+A fitted kitchen, planned like a kitchen maker would.
+
+- **Plan Kitchen**, in the **...** menu and in the catalog under Kitchen. The app picks the best walls, puts sink, dishwasher, hob, oven and fridge where they work well, and fills the rest with cabinets in standard widths. Every row adds up to its wall, with filler panels for the last centimeters.
+- It goes around corners and keeps clear of doors, low windows and pillars. The sink goes under the window if there is one.
+- Choose the walls yourself, add a peninsula or an island, and decide on each appliance: built in, freestanding or none. **Another Layout** shows a different plan. If something doesn't fit, the app says what.
+- Tap a cabinet in the front view to move it, split it, or make it drawers, doors or shelves. The row keeps its length.
+- Colors and materials for fronts, worktop, handles and backsplash, and all sizes, such as a higher worktop for tall people. A picture shows the kitchen while you choose.
+- Change a kitchen at any time: select it and tap **Edit Kitchen**, also in AR.
+- Exports have a front view of every row with all widths, and a list of cabinets for the kitchen maker.
+- The demo homes have fitted kitchens.
+
+## 0.4.2
+
+Take your design out of the app.
+
+- **Export**, in the **...** menu of a project. Say who it is for, and the app suggests what to include: a design book, plans for a builder, a shopping list, or 3D and CAD files. Turn parts on or off, drag them into order, and see a picture of each before anything is made. Your choices are remembered.
+- **PDF** with a cover, plans to scale (1:50 where it fits), furnished plans, every wall of every room with its doors, windows and sizes, and lists of rooms, openings and furniture. Plans stay sharp at any size. A4, A3 or Letter.
+- **3D**: USDZ, which opens on any iPhone or Mac, also in AR. OBJ for Blender and SketchUp, and GLB for browsers.
+- **CAD and drawings**: DXF in full size with layers, and SVG.
+- **Lists** as an Excel workbook or CSV, and pictures of the plans as PNG.
+- Export everything, or only some rooms.
+- The app warns before you export something that could mislead, such as plans without a single wall measured by hand. Every page says that sizes come from a scan.
+
 ## 0.4.1
 
 Your design in the real home.

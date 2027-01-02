@@ -42,7 +42,8 @@ public struct Tint: Sendable, Hashable, Codable {
 /// What something is made of, and its colour.
 public struct Finish: Sendable, Hashable, Codable {
     public enum Material: String, Sendable, Codable, CaseIterable {
-        case wood, fabric, leather, lacquer, metal, chrome, glass, mirror, ceramic, plastic, stone, plant
+        case wood, fabric, leather, lacquer, metal, chrome, glass, mirror, ceramic, plastic, stone, plaster,
+            plant
         case screen
         /// Gives off light.
         case glow

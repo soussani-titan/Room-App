@@ -1,3 +1,5 @@
+import Foundation
+
 /// Triangles in world space: metres, Y up, counter-clockwise when seen from the front.
 public struct MeshData: Sendable, Equatable {
     public private(set) var positions: [SIMD3<Float>] = []
@@ -67,6 +69,37 @@ public struct MeshData: Sendable, Equatable {
         for index in positions.indices {
             positions[index] = pointwiseMin(pointwiseMax(positions[index], low), high)
         }
+    }
+
+    /// With texture coordinates that count repeats of a picture, for a flat mesh.
+    /// - Parameters:
+    ///   - origin: where the first picture starts.
+    ///   - angle: how far the picture is turned, in radians.
+    func mapped(
+        from origin: SIMD3<Double>, uAxis: SIMD3<Double>, vAxis: SIMD3<Double>, angle: Double,
+        size: SIMD2<Double>
+    ) -> MeshData {
+        let (c, s) = (cos(angle), sin(angle))
+        var mesh = self
+        for index in positions.indices {
+            let place = SIMD3<Double>(positions[index]) - origin
+            let (u, v) = ((place * uAxis).sum(), (place * vAxis).sum())
+            mesh.textureCoordinates[index] = SIMD2<Float>(SIMD2(u * c + v * s, v * c - u * s) / size)
+        }
+        return mesh
+    }
+
+    /// Turned by a plan angle around the vertical axis, then moved.
+    func turned(by angle: Double, movedBy offset: SIMD3<Double>) -> MeshData {
+        let (c, s) = (Float(cos(angle)), Float(sin(angle)))
+        let base = SIMD3<Float>(offset)
+        func turn(_ v: SIMD3<Float>) -> SIMD3<Float> { [v.x * c - v.z * s, v.y, v.x * s + v.z * c] }
+        var mesh = self
+        for index in positions.indices {
+            mesh.positions[index] = turn(positions[index]) + base
+            mesh.normals[index] = turn(normals[index])
+        }
+        return mesh
     }
 
     /// Left and right swapped.

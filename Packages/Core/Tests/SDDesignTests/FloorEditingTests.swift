@@ -199,7 +199,7 @@ func everyRoomCanBeDividedAndJoinedAgain(demo: DemoHome) throws {
     }
 }
 
-private struct SeededGenerator: RandomNumberGenerator {
+struct SeededGenerator: RandomNumberGenerator {
     var state: UInt64
     init(seed: UInt64) { state = seed }
     mutating func next() -> UInt64 {
