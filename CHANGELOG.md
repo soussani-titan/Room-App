@@ -1,17 +1,8 @@
 # Changelog
 
-## 0.5.9
-
-Stairs.
-
-- **Stairs**, in the **...** menu of a floor that has another one above it: straight, L-shaped or U-shaped, with open or closed steps and a railing. The app works out how many steps the height needs and how deep they are for a comfortable stride, and finds a place that works on both floors.
-- The floor above is opened where people need space for their heads, with a railing around the opening. Plans of both floors show the stairs, and so do 3D, AR and all exports.
-- In the walkthrough you climb them to the next floor.
-- **Space Check** knows stairs: steps that are too high or too shallow, a wall or furniture over the opening, a door that leads into it, no room to step off at the top, and a floor height they no longer reach.
-
 ## 0.5.8
 
-Light at any time of day, lowered ceilings and a bathroom planner.
+Light at any time of day, stairs, lowered ceilings and a bathroom planner.
 
 - **The scan looks twice.** Apple's scanner has no word for a piano, and takes a fridge in a white kitchen for a cabinet. While you scan, the phone now also looks at every cabinet and table with its own image recognition and corrects pianos, fridges, washing machines, dishwashers, open shelves, desks and fireplaces. This happens on the phone, and no picture is kept.
 - **Light**, in the walkthrough: choose the day and the time. The sun stands where it really stands then, comes in through the windows and throws shadows.
@@ -21,6 +12,10 @@ Light at any time of day, lowered ceilings and a bathroom planner.
 - Switching the design in the walkthrough now shows at once.
 - **Plan Bathroom**, in the **...** menu: choose the room, a shower, a tub or both, the toilet, one or two washbasins, and the app finds layouts that fit. Showers stand in a corner or fill a niche. Keep the toilet at the wall with the drain. Each layout lists the places that are tight.
 - **Lowered ceilings**, in **Walls and Floors** under **Ceiling**: the whole room or a strip along the walls you choose, with an LED strip if you like. Plans, wall views and the lists show them, and the space check knows when something tall no longer fits below.
+- **Stairs**, in the **...** menu of a floor that has another one above it: straight, L-shaped or U-shaped, with open or closed steps and a railing. The app works out how many steps the height needs and how deep they are for a comfortable stride, and finds a place that works on both floors.
+- The floor above is opened where people need space for their heads, with a railing around the opening. Plans of both floors show the stairs, and so do 3D, AR and all exports.
+- In the walkthrough you climb them to the next floor.
+- **Space Check** knows stairs: steps that are too high or too shallow, a wall or furniture over the opening, a door that leads into it, no room to step off at the top, and a floor height they no longer reach.
 
 ## 0.5.7
 
