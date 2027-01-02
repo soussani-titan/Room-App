@@ -54,9 +54,9 @@ struct KitchenSite {
     }
 
     /// Walls long enough for a few cabinets, in order around the room.
-    func walls() -> [Line] {
+    func walls(atLeast length: Double = 0.9) -> [Line] {
         faces.compactMap { line(.wall($0.edge)) }.filter { line in
-            line.stretches.contains { $0.upperBound - $0.lowerBound >= 0.9 }
+            line.stretches.contains { $0.upperBound - $0.lowerBound >= length }
         }
     }
 

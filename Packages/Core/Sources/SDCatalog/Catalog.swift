@@ -3,7 +3,7 @@ import SDCore
 /// Everything that can be placed.
 public enum Catalog {
     public static let items: [CatalogItem] =
-        living + storage + dining + kitchen + fitted + bedroom + bathroom + office + lighting + decor
+        living + storage + dining + kitchen + fitted + built + bedroom + bathroom + office + lighting + decor
         + outdoor
         + brands
 

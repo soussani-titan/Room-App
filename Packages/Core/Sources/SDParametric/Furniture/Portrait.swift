@@ -10,16 +10,20 @@ public struct Picture: Sendable, Equatable {
 
     /// Without the empty rows and columns around it.
     public var trimmed: Picture {
-        let used = pixels.indices.lazy.filter { $0 % 4 == 3 && pixels[$0] > 8 }.map { $0 / 4 }
         var (left, right, top, bottom) = (width, -1, height, -1)
-        for index in used {
-            let (x, y) = (index % width, index / width)
-            (left, right) = (min(left, x), max(right, x))
-            (top, bottom) = (min(top, y), max(bottom, y))
+        for y in 0..<height {
+            for x in 0..<width where pixels[(y * width + x) * 4 + 3] > 8 {
+                left = min(left, x)
+                right = max(right, x)
+                top = min(top, y)
+                bottom = max(bottom, y)
+            }
         }
         guard right >= left, bottom >= top else { return self }
-        let rows = (top...bottom).flatMap { y in
-            pixels[((y * width + left) * 4)..<((y * width + right + 1) * 4)]
+        var rows: [UInt8] = []
+        for y in top...bottom {
+            let start = (y * width + left) * 4
+            rows += pixels[start..<start + (right - left + 1) * 4]
         }
         return Picture(width: right - left + 1, height: bottom - top + 1, pixels: rows)
     }
