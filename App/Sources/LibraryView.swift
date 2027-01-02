@@ -1,6 +1,7 @@
 import SDCore
 import SDUIKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LibraryView: View {
     enum SortOrder: String, CaseIterable, Identifiable {
@@ -24,6 +25,13 @@ struct LibraryView: View {
     @State private var renaming: Project?
     @State private var name = ""
     @State private var showsSettings = false
+    @State private var choosesFile = false
+    @State private var exported: ExportedFile?
+
+    private struct ExportedFile: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
 
     private var visibleProjects: [Project] {
         let found =
@@ -56,12 +64,19 @@ struct LibraryView: View {
                     Menu("New Project", systemImage: "plus") {
                         Button("New Home", systemImage: "camera.metering.matrix") { startNaming() }
                         demoButtons
+                        Button("Open File", systemImage: "folder") { choosesFile = true }
                     }
                 }
             }
         }
         .onChange(of: path) { if path.isEmpty { model.reload() } }
         .sheet(isPresented: $showsSettings) { SettingsView() }
+        .sheet(item: $exported) { ShareSheet(url: $0.url).presentationDetents([.medium, .large]) }
+        .onOpenURL(perform: open)
+        // Any file: iOS doesn't know SpaceDraft's own type when the app runs inside another one.
+        .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.data]) { result in
+            if case .success(let url) = result { open(url) }
+        }
         .fullScreenCover(isPresented: .init(get: { !hasSeenOnboarding }, set: { hasSeenOnboarding = !$0 })) {
             OnboardingView { hasSeenOnboarding = true }
         }
@@ -112,6 +127,9 @@ struct LibraryView: View {
                             renaming = project
                         }
                         Button("Duplicate", systemImage: "plus.square.on.square") { model.duplicate(project) }
+                        Button("Share Project File", systemImage: "square.and.arrow.up") {
+                            Task { exported = await model.exportFile(of: project).map(ExportedFile.init) }
+                        }
                         Button("Delete", systemImage: "trash", role: .destructive) { model.delete(project) }
                     }
             }
@@ -144,6 +162,10 @@ struct LibraryView: View {
         isNaming = true
     }
 
+    private func open(_ url: URL) {
+        Task { show(await model.open(url)) }
+    }
+
     private func show(_ id: Project.ID?) { if let id { path = [id] } }
 }
 
@@ -172,6 +194,16 @@ private struct ProjectRow: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 extension Binding where Value == Bool {

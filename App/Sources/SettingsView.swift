@@ -1,5 +1,6 @@
 import SDCore
 import SDDiagnostics
+import SDParametric
 import SDPersistence
 import SDUIKit
 import SwiftUI
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("developerMenu") private var showsDeveloperMenu = false
     @AppStorage("splitsAtDoorways") private var splitsAtDoorways = true
+    @AppStorage("eyeHeight") private var eyeHeight = 1.65
     @AppStorage(UnitSystem.storageKey) private var units = UnitSystem.systemDefault
     @State private var includesScan = false
     @State private var bundle: URL?
@@ -39,6 +41,11 @@ struct SettingsView: View {
                     Text("Scanning")
                 } footer: {
                     Text("When this is off, tap Next Room each time you enter another room.")
+                }
+                Section("Walking Through") {
+                    Stepper(
+                        "Eye Height: \(units.length(eyeHeight))", value: $eyeHeight, in: Walker.eyeHeights,
+                        step: 0.05)
                 }
                 projects
                 diagnostics
@@ -75,7 +82,7 @@ struct SettingsView: View {
             )
         }
         .disabled(isWorking)
-        .fileImporter(isPresented: $choosesBackup, allowedContentTypes: [.zip]) { result in
+        .fileImporter(isPresented: $choosesBackup, allowedContentTypes: [.data]) { result in
             guard case .success(let url) = result else { return }
             isWorking = true
             Task {

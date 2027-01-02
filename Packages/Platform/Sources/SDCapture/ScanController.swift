@@ -16,7 +16,11 @@ public final class ScanController {
     /// The home so far, rebuilt after every part.
     public private(set) var preview = Building()
     public private(set) var result: HomeAssembler.Result?
+    /// To be stored once the user has accepted `result`.
+    public private(set) var outcome: ScanStore.Built?
     public private(set) var saveFailed = false
+    /// The room being scanned again. Nil when looking for new rooms.
+    public let replacing: Room.ID?
 
     @ObservationIgnored public var view: UIView { driver.view }
     @ObservationIgnored private let driver: any CaptureDriver
@@ -26,7 +30,12 @@ public final class ScanController {
     @ObservationIgnored private var doorways: [DoorwayWatcher.Doorway] = []
     @ObservationIgnored private var seesPlainWalls = false
     @ObservationIgnored private var captured: CapturedPart?
-    @ObservationIgnored private var infos: [UUID: ScanStore.PartInfo] = [:]
+    /// The home as the user left it.
+    @ObservationIgnored private var home: Building
+    /// What the home was built from.
+    @ObservationIgnored private var built: ScanStore.Built
+    /// The room each part shows.
+    @ObservationIgnored private var roomIDs: [UUID: Room.ID] = [:]
     @ObservationIgnored private var rooms: [UUID: ScannedRoom] = [:]
     @ObservationIgnored private var sampling: Task<Void, Never>?
 
@@ -48,16 +57,30 @@ public final class ScanController {
         #endif
     }
 
-    public init(store: ScanStore, driver: any CaptureDriver, splitsAtDoorways: Bool) {
+    public init(
+        store: ScanStore, driver: any CaptureDriver, home: Building, replacing: Room.ID? = nil,
+        splitsAtDoorways: Bool
+    ) {
         self.store = store
         self.driver = driver
+        let home = store.built?.isForNewHome == true ? Building() : home
+        self.home = home
+        self.replacing = replacing
         let parts = store.parts()
+        let existing = Set(home.floors.flatMap(\.rooms).map(\.id))
+        // Homes from before 0.3.1 don't say which parts they used.
+        built =
+            home.isEmpty
+            ? .init(parts: [], home: nil)
+            : store.built
+                ?? .init(parts: Set(parts.filter { existing.contains($0.room) }.map(\.id)), home: nil)
         var saved: [UUID: ScannedRoom] = [:]
-        for part in parts { saved[part.id] = store.room(part.id) }
+        for part in parts { saved[part.id] = store.room(part) }
+        for part in parts { roomIDs[part.id] = part.room }
         let unprocessed = parts.map(\.id).filter { saved[$0] == nil }
         rooms = saved
         flow = ScanFlow(now: .now, existing: parts.map(\.id), unprocessed: Set(unprocessed))
-        flow.splitsAtDoorways = splitsAtDoorways
+        flow.splitsAtDoorways = splitsAtDoorways && replacing == nil
     }
 
     /// Starts tracking, and finishes processing that was cut short last time.
@@ -88,10 +111,19 @@ public final class ScanController {
         for action in actions { perform(action) }
     }
 
-    /// Deletes every scanned part and starts again.
+    /// Deletes every scanned part and starts again. The new scan then replaces the home.
     public func startOver() {
-        for part in flow.parts { store.discard(part.id) }
+        do {
+            try store.startOver()
+        } catch {
+            saveFailed = true
+            Log.error(.storage, "Could not start over: \(error)")
+            return
+        }
+        home = Building()
+        built = .init(parts: [], home: nil)
         rooms = [:]
+        roomIDs = [:]
         preview = Building()
         let splits = flow.splitsAtDoorways
         flow = ScanFlow(now: .now)
@@ -139,7 +171,9 @@ public final class ScanController {
         self.captured = nil
         driver.saveWorldMap(to: store)
         let info = ScanStore.PartInfo(
-            id: id, startedAt: part.startedAt, seconds: part.seconds, goodTracking: part.goodTracking)
+            id: id, startedAt: part.startedAt, seconds: part.seconds, goodTracking: part.goodTracking,
+            replaces: replacing)
+        roomIDs[id] = info.room
         let store = store
         finish(id) { try await captured.process(info, store) }
     }
@@ -152,7 +186,8 @@ public final class ScanController {
     private func finish(_ id: UUID, _ work: @escaping @MainActor () async throws -> ScannedRoom) {
         Task {
             do {
-                let room = try await work()
+                var room = try await work()
+                room.id = roomIDs[id] ?? id
                 guard flow.parts.contains(where: { $0.id == id }) else {
                     return store.discard(id)  // Removed in the meantime.
                 }
@@ -170,27 +205,46 @@ public final class ScanController {
     private var readyParts: [UUID] { flow.parts.map(\.id).filter { rooms[$0] != nil } }
 
     private func refreshPreview() {
-        let scans = readyParts.compactMap { rooms[$0] }
-        Task { preview = await Self.assemble([scans]).building }
+        let scans = currentParts.compactMap { rooms[$0] }
+        Task { preview = await Self.assemble(scans) }
+    }
+
+    /// The parts a home needs: of a room scanned twice, only the newer one.
+    private var currentParts: [UUID] {
+        let newest = Dictionary(readyParts.map { (roomIDs[$0] ?? $0, $0) }, uniquingKeysWith: { $1 })
+        return readyParts.filter { newest[roomIDs[$0] ?? $0] == $0 }
     }
 
     private func buildHome() {
-        let ids = readyParts
-        let scans = ids.compactMap { rooms[$0] }
+        let (home, built) = (home, built)
+        let old = readyParts.filter(built.parts.contains).compactMap { rooms[$0] }
+        let new = readyParts.filter { !built.parts.contains($0) }.compactMap { rooms[$0] }
+        let isUntouched = HomeUpdater.isUntouched(home, since: built.home)
+        let parts = Set(readyParts)
         Task {
-            let aligned = await driver.alignedRooms(ids, in: store)
-            let home = await Self.assemble(aligned.isEmpty ? [scans] : [aligned, scans])
+            var aligned = isUntouched ? await driver.alignedRooms(currentParts, in: store) : []
+            for index in aligned.indices {
+                aligned[index].id = roomIDs[aligned[index].id] ?? aligned[index].id
+            }
+            let result = await Self.update(home, isUntouched, old: old, new: new, aligned: aligned)
             Log.info(
                 .capture,
-                "Home built: \(home.building.roomCount) rooms, \(home.measuredWalls) measured walls, "
-                    + "\(home.issues.count) issues")
-            result = home
+                "Home \(isUntouched ? "built" : "updated"): \(result.building.roomCount) rooms, "
+                    + "\(result.measuredWalls) measured walls, \(result.issues.count) issues")
+            self.result = result
+            outcome = .init(parts: parts, home: isUntouched ? result.building : nil)
             send(.homeBuilt)
         }
     }
 
-    @concurrent private static func assemble(_ versions: [[ScannedRoom]]) async -> HomeAssembler.Result {
-        HomeAssembler().assembleBest(of: versions)
+    @concurrent private static func update(
+        _ home: Building, _ isUntouched: Bool, old: [ScannedRoom], new: [ScannedRoom], aligned: [ScannedRoom]
+    ) async -> HomeAssembler.Result {
+        HomeUpdater().update(home, isUntouched: isUntouched, old: old, new: new, aligned: aligned)
+    }
+
+    @concurrent private static func assemble(_ scans: [ScannedRoom]) async -> Building {
+        HomeAssembler().assembleBest(of: [scans]).building
     }
 
     // MARK: Input

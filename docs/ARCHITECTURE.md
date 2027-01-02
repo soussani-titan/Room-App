@@ -62,9 +62,11 @@ Wall directions are fixed, which makes every length linear in the unknowns. Over
 
 `SDScan.ScanFlow` decides everything: `locating > scanning > closing > (scanning | paused | finishing) > finished`. Events go in, actions come out, so heat, tracking loss, interruptions and size limits are tested with scripted events. `ScanController` carries the actions out through a `CaptureDriver`: RoomPlan on the phone, a simulated home in the Simulator.
 
-One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data is written first, then it is processed while the next room is scanned. Resuming relocalizes to the last `ARWorldMap`. If that fails, the user can finish with the rooms they have or start over; manual alignment comes in M2.
+One `ARSession` is owned by the app and passed to RoomPlan. Each room's raw data is written first, then it is processed while the next room is scanned. Resuming relocalizes to the last `ARWorldMap`. If that fails, the user can finish with the rooms they have or start over; manual alignment comes in M3b.
 
 `HomeAssembler` (SDSolve) joins the rooms. It pairs wall faces that look at each other across 5-50 cm, puts one reference line through them, and cuts walls where rooms meet. It assembles both the raw rooms and RoomPlan's own alignment, and keeps the one whose walls fit best.
+
+`HomeUpdater` decides what a later scan does: an untouched home is assembled again from all scans, an edited one gets each new room through `RoomInserter`, which joins it to the walls around it. Rooms drawn by hand take the same path.
 
 ## 6. Rendering (SDRender)
 
@@ -95,20 +97,20 @@ Export Studio is a pure planner (project + preset -> suggested sections + warnin
 `.spacedraft` is a directory package:
 
 ```
-manifest.json      schema version, app version, ids
-project.json       last full save, with a revision number
+project.json       last full save, with its schema version and a revision number
 project.previous.json  the save before it
 journal.ndjson     edits since, one per line, each with its revision
-versions/          labelled snapshots
+versions/<id>/     project.json, version.json
 scan/<part>/       raw.json, captured.json, room.json, part.json
 scan/finished      present once the home was built from all parts
+scan/home.json     which parts it was built from, and how it looked then
 maps/              world maps
 assets/ photos/ thumb.jpg
 ```
 
 Save: append each edit to the journal and sync it; two seconds after editing pauses, write `project.json` atomically, then remove the journal. Load: read the save (or the previous one if it is damaged), then replay only an unbroken run of newer revisions, so a crash at any point neither loses nor repeats an edit. Migrations are pure functions from version N to N+1, each with a frozen fixture.
 
-Backups are a zip of whole packages, restorable into a fresh install under any bundle ID.
+Backups are a zip of whole packages, and a shared project is the same with one package. Both are restorable into a fresh install under any bundle ID.
 
 ## 9. Concurrency
 
@@ -118,8 +120,9 @@ Swift 6 language mode, strict. The project store is `@MainActor`. Solvers, mesh 
 
 | Workflow | Jobs |
 |---|---|
-| `ci.yml` (PR, main) | **core** (Linux: test all pure modules) / **app** (`macos-26`, Xcode 26.6: generate, Simulator tests, unsigned device build, IPA artifact) / **next** (`xcode-27`, compile only, non-blocking) |
-| `release.yml` | On `v*` tag **or manual dispatch** with a version (creates the tag itself, in case tags cannot be pushed from the cloud session) |
+| `ci.yml` (PR, main) | **core** (Linux: test all pure modules) / **mac** (`macos-26`, Xcode 26.6: unsigned device build, IPA artifact, then Simulator tests with screenshots; one job, because GitHub lends this account one or two Macs at a time) / **xcode27** (compile only, non-blocking, pull requests only) |
+| `retry.yml` | Runs a job on `main` again when GitHub never gave it a Mac |
+| `release.yml` | On `main`: runs `ci.yml`, then publishes the IPA and creates the tag when `VERSION` is new |
 | `assets.yml` | Linux Blender pipeline, then macOS USDZ load check |
 
 Third-party actions are pinned by commit SHA. Workflows get read-only tokens, except release.

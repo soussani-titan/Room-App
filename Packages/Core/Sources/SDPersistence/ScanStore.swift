@@ -9,6 +9,7 @@ import SDCore
 /// - `scan/<part>/room.json`: the same room in SpaceDraft's own format
 /// - `scan/<part>/part.json`: when and how well it was scanned
 /// - `scan/finished`: present once the home was built from all parts
+/// - `scan/home.json`: which parts the home was built from, and how it looked then
 /// - `maps/home.worldmap`: lets the phone find its position again
 public struct ScanStore: Sendable {
     public struct PartInfo: Codable, Sendable, Equatable, Identifiable {
@@ -17,17 +18,40 @@ public struct ScanStore: Sendable {
         public var seconds: Double
         /// From 0 to 1.
         public var goodTracking: Double
-        public init(id: UUID, startedAt: Date, seconds: Double, goodTracking: Double) {
+        /// The room this part scans again. Nil for a new room, which takes the part's ID.
+        public var replaces: UUID?
+        public var room: UUID { replaces ?? id }
+
+        public init(
+            id: UUID, startedAt: Date, seconds: Double, goodTracking: Double, replaces: UUID? = nil
+        ) {
             self.id = id
             self.startedAt = startedAt
             self.seconds = seconds
             self.goodTracking = goodTracking
+            self.replaces = replaces
+        }
+    }
+
+    /// What the home was built from.
+    public struct Built: Codable, Sendable, Equatable {
+        public var parts: Set<UUID>
+        /// The home as it came out. Nil when new rooms were added to an edited home.
+        public var home: Building?
+        /// The user started over, so the next scan replaces the home instead of adding to it.
+        public var isForNewHome: Bool
+
+        public init(parts: Set<UUID>, home: Building?, isForNewHome: Bool = false) {
+            self.parts = parts
+            self.home = home
+            self.isForNewHome = isForNewHome
         }
     }
 
     private let scan: URL
     public let worldMapURL: URL
     private var finishedURL: URL { scan.appendingPathComponent("finished") }
+    private var builtURL: URL { scan.appendingPathComponent("home.json") }
 
     public init(package: URL) {
         scan = package.appendingPathComponent("scan", isDirectory: true)
@@ -61,11 +85,33 @@ public struct ScanStore: Sendable {
 
     public func saveWorldMap(_ data: Data) throws { try Self.write(data, to: worldMapURL) }
 
+    /// Deletes every part. Positions of a later scan have nothing to do with the earlier ones.
+    public func startOver() throws {
+        for part in parts() { discard(part.id) }
+        try? FileManager.default.removeItem(at: worldMapURL)
+        try? FileManager.default.removeItem(at: finishedURL)
+        try Self.write(
+            JSONEncoder().encode(Built(parts: [], home: nil, isForNewHome: true)), to: builtURL)
+    }
+
     public func discard(_ part: UUID) {
         try? FileManager.default.removeItem(at: scan.appendingPathComponent(part.uuidString))
     }
 
-    public func markFinished() throws { try Self.write(Data(), to: finishedURL) }
+    /// Call once the home is saved. Parts that were scanned again since are no longer needed.
+    public func markFinished(_ built: Built) throws {
+        try Self.write(JSONEncoder().encode(built), to: builtURL)
+        try Self.write(Data(), to: finishedURL)
+        let newest = Dictionary(parts().map { ($0.room, $0.id) }, uniquingKeysWith: { $1 })
+        for part in parts() where built.parts.contains(part.id) && newest[part.room] != part.id {
+            discard(part.id)
+        }
+    }
+
+    /// Nil for homes from before 0.3.1, and while nothing was built.
+    public var built: Built? {
+        (try? Data(contentsOf: builtURL)).flatMap { try? JSONDecoder().decode(Built.self, from: $0) }
+    }
 
     // MARK: Reading
 
@@ -82,9 +128,12 @@ public struct ScanStore: Sendable {
     }
 
     /// Nil while the part hasn't been processed.
-    public func room(_ part: UUID) -> ScannedRoom? {
-        guard let data = try? Data(contentsOf: file("room.json", part)) else { return nil }
-        return try? JSONDecoder().decode(ScannedRoom.self, from: data)
+    public func room(_ part: PartInfo) -> ScannedRoom? {
+        guard let data = try? Data(contentsOf: file("room.json", part.id)),
+            var room = try? JSONDecoder().decode(ScannedRoom.self, from: data)
+        else { return nil }
+        room.id = part.room
+        return room
     }
 
     public func raw(_ part: UUID) throws -> Data { try Data(contentsOf: file("raw.json", part)) }

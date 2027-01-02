@@ -23,6 +23,12 @@ public struct HomeAssembler: Sendable {
         /// Shown as straight.
         case curvedWall(ScannedRoom.ID)
         case openingDropped(ScannedRoom.ID)
+        /// Left out because it covers part of a room that is already there.
+        case roomInTheWay(ScannedRoom.ID, Room.ID)
+        /// Left out because its walls don't meet the ones around it.
+        case roomDoesNotFit(ScannedRoom.ID)
+        /// A tape measure of a room that was scanned again has no wall any more.
+        case measurementDropped(Room.ID)
     }
 
     public var defaultExteriorThickness = 0.3
@@ -40,8 +46,8 @@ public struct HomeAssembler: Sendable {
         func score(_ result: Result) -> Int {
             let faults = result.issues.count {
                 switch $0 {
-                case .unusableRoom, .overlappingRooms: true
-                case .openSide, .curvedWall, .openingDropped: false
+                case .unusableRoom, .overlappingRooms, .roomInTheWay, .roomDoesNotFit: true
+                case .openSide, .curvedWall, .openingDropped, .measurementDropped: false
                 }
             }
             return result.measuredWalls - 3 * faults
@@ -60,7 +66,7 @@ public struct HomeAssembler: Sendable {
             let area = abs(PlanGeometry.signedArea(outline))
             let isRepeat = kept.contains {
                 abs($0.base - scan.base) < storeyGap && area > 0
-                    && sharedArea($0.outline, outline) > 0.5 * area
+                    && PlanGeometry.sharedArea($0.outline, outline) > 0.5 * area
             }
             if !isRepeat { kept.append((scan.id, outline, scan.base)) }
         }
@@ -97,8 +103,8 @@ public struct HomeAssembler: Sendable {
         for (index, storey) in storeys.enumerated() {
             let passes = storey.sorted { order[$0.id, default: 0] < order[$1.id, default: 0] }
             var floor = assembleFloor(passes, names: &names, result: &result)
-            floor.name = index == 0 ? "Ground Floor" : "Floor \(index)"
             floor.elevation = index == 0 ? 0 : storey[0].base - ground
+            floor.name = result.building.floorName(at: floor.elevation)
             floor.scanFrame = frame
             result.building.floors.append(floor)
         }
@@ -149,7 +155,8 @@ public struct HomeAssembler: Sendable {
 
     private func assembleFloor(_ passes: [Pass], names: inout RoomNames, result: inout Result) -> Floor {
         for a in passes.indices {
-            for b in passes.indices where b > a && Self.overlap(passes[a].corners, passes[b].corners) {
+            for b in passes.indices where b > a && RoomInserter.overlap(passes[a].corners, passes[b].corners)
+            {
                 result.issues.append(.overlappingRooms(passes[a].id, passes[b].id))
             }
         }
@@ -205,28 +212,5 @@ public struct HomeAssembler: Sendable {
         }
         addOpenings(from: passes, to: &floor, result: &result)
         return floor
-    }
-
-    /// True when the rooms share clearly more floor than drift explains.
-    private static func overlap(_ a: [PlanPoint], _ b: [PlanPoint]) -> Bool {
-        let smaller = min(abs(PlanGeometry.signedArea(a)), abs(PlanGeometry.signedArea(b)))
-        return sharedArea(a, b) > max(0.3, smaller * 0.1)
-    }
-
-    /// Floor covered by both, counted in 10 cm squares.
-    private static func sharedArea(_ a: [PlanPoint], _ b: [PlanPoint]) -> Double {
-        guard let first = PlanGeometry.bounds(a), let second = PlanGeometry.bounds(b) else { return 0 }
-        let low = pointwiseMax(first.min, second.min)
-        let high = pointwiseMin(first.max, second.max)
-        guard low.x < high.x, low.y < high.y else { return 0 }
-        let step = 0.1
-        var shared = 0
-        for x in stride(from: low.x + step / 2, to: high.x, by: step) {
-            for y in stride(from: low.y + step / 2, to: high.y, by: step)
-            where PlanGeometry.contains(a, [x, y]) && PlanGeometry.contains(b, [x, y]) {
-                shared += 1
-            }
-        }
-        return Double(shared) * step * step
     }
 }

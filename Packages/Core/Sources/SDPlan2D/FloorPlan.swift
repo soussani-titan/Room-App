@@ -10,6 +10,8 @@ public struct FloorPlan: Sendable {
         /// Shows sizes after plaster, tiles and screed are on.
         public var finished = false
         public var showsDimensions = true
+        /// The floor below, drawn faintly to line this one up with.
+        public var underlay: Floor?
 
         public init(
             scale: Double, units: UnitSystem = .metric, finished: Bool = false, showsDimensions: Bool = true
@@ -23,6 +25,7 @@ public struct FloorPlan: Sendable {
 
     public static func drawing(of floor: Floor, _ options: Options) -> Drawing {
         var plan = FloorPlan(floor: floor, options: options)
+        if let below = options.underlay { plan.drawUnderlay(below) }
         plan.drawRooms()
         plan.drawWalls()
         for room in floor.rooms { plan.label(room) }
@@ -43,9 +46,20 @@ public struct FloorPlan: Sendable {
 
     private static let dimensionSize = 11.0
     private static let nameSize = 13.0
+    /// Plans show a home cut through at about this height.
+    private static let cutHeight = 1.3
 
     /// Rough width of a line of text, in points. The fonts differ per output, so leave some air.
     static func width(of text: String, size: Double) -> Double { Double(text.count) * size * 0.58 }
+
+    private mutating func drawUnderlay(_ floor: Floor) {
+        for (id, footprint) in WallFootprint.all(in: floor) {
+            guard let wall = floor.wall(id) else { continue }
+            for piece in Self.solidPieces(of: wall, footprint) {
+                drawing.add(.rooms, .polygon(piece, fill: .underlay, stroke: nil))
+            }
+        }
+    }
 
     private mutating func drawRooms() {
         for room in floor.rooms {
@@ -70,7 +84,13 @@ public struct FloorPlan: Sendable {
         for wall in floor.walls {
             guard let footprint = raw[wall.id] else { continue }
             for piece in Self.solidPieces(of: wall, footprint) {
-                drawing.add(.walls, .polygon(piece, fill: .wall, stroke: .init(.wall, 0.5)))
+                // Railings and other low walls are outlines: the cut is above them.
+                let isLow = wall.height < Self.cutHeight
+                drawing.add(
+                    .walls,
+                    .polygon(
+                        piece, fill: isLow ? .opening : .wall,
+                        stroke: .init(isLow ? .line : .wall, isLow ? 1 : 0.5)))
             }
             for opening in wall.openings { draw(opening, in: wall) }
         }
@@ -274,33 +294,6 @@ public struct FloorPlan: Sendable {
 }
 
 extension PlanGeometry {
-    /// A point well inside a polygon, as far from the edges as possible.
-    public static func labelPoint(in polygon: [PlanPoint]) -> PlanPoint {
-        guard let bounds = bounds(polygon) else { return .zero }
-        func clearance(_ point: PlanPoint) -> Double {
-            guard contains(polygon, point) else { return -1 }
-            return polygon.indices.map {
-                distance(from: point, toSegment: polygon[$0], polygon[($0 + 1) % polygon.count])
-            }.min() ?? 0
-        }
-        var best = (bounds.min + bounds.max) / 2
-        var clear = clearance(best)
-        var step = (bounds.max - bounds.min) / 2
-        // A grid first, then closer and closer around the best point.
-        for round in 0..<5 {
-            let center = best
-            for x in -4...4 {
-                for y in -4...4 {
-                    let point = center + step * [Double(x) / 4, Double(y) / 4]
-                    let distance = clearance(point)
-                    if distance > clear + 1e-6 { (best, clear) = (point, distance) }
-                }
-            }
-            step *= round == 0 ? 0.3 : 0.4
-        }
-        return best
-    }
-
     /// How wide a polygon is along x at a point inside it.
     static func width(of polygon: [PlanPoint], through point: PlanPoint) -> Double {
         var (left, right) = (-Double.infinity, Double.infinity)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+
+Whole homes: more rooms, more floors, and a walk through them.
+
+- Scan a room again, or add rooms, **without losing your edits**. Everything you changed elsewhere stays: names, walls, doors, layers and tape measures. Scan results that don't fit are listed instead of forced in.
+- Scan quality for every room, with the reason when it could be better.
+- Draw rooms and balconies on the plan: drag a rectangle, or tap corner by corner. A whole home can be drawn without scanning, also on phones without LiDAR.
+- Balconies have a railing instead of walls, and count separately from the living area.
+- Several floors: add one above or below, empty or with the same outer walls, line it up over the floor below, and set the height between them.
+- Delete rooms.
+- Walk through your home at eye level, with walls in the way and doors open. Eye height is in Settings.
+- See every wall from inside the room with its openings, heights and distances.
+- Versions: save the home as it is and go back to it later. The app saves one itself before a new scan changes your home.
+- Share a single project as a `.spacedraft` file, and open such files.
+
 ## 0.3.0
 
 Correct the plan, and change it.

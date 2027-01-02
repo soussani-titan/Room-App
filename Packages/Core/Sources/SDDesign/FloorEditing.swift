@@ -1,5 +1,6 @@
 import Foundation
 import SDCore
+import SDSolve
 
 /// Changes to walls, rooms and openings.
 ///
@@ -135,8 +136,12 @@ extension Floor {
         for crossing in [first, second] { height = max(height, wall(crossing.edge.wall)!.height) }
         var created: Room.ID?
         let done = change(keepingMeasurements: false) { floor in
-            let a = floor.split(first.edge.wall, at: first.along)
-            let b = floor.split(second.edge.wall, at: second.along)
+            let ends = [first, second].map { crossing in
+                let wall = floor.wall(crossing.edge.wall)!
+                floor.splitWall(wall.id, at: crossing.along)
+                return wall.start + wall.direction * crossing.along
+            }
+            let (a, b) = (ends[0], ends[1])
             guard let index = floor.rooms.firstIndex(where: { $0.id == room.id }) else { return false }
             let boundary = floor.rooms[index].boundary
             func startsAt(_ edge: Room.Edge, _ point: PlanPoint) -> Bool {
@@ -168,32 +173,6 @@ extension Floor {
             return true
         }
         return done ? created : nil
-    }
-
-    /// Cuts a wall in two. Returns the point where the parts meet.
-    private mutating func split(_ id: Wall.ID, at distance: Double) -> PlanPoint {
-        let index = walls.firstIndex { $0.id == id }!
-        let old = walls[index]
-        let point = old.start + old.direction * distance
-        var second = Wall(
-            kind: old.kind, start: point, end: old.end, thickness: old.thickness, shift: old.shift,
-            height: old.height, buildUp: old.buildUp, provenance: old.provenance)
-        walls[index].end = point
-        walls[index].openings = old.openings.filter { $0.center < distance }
-        second.openings = old.openings.filter { $0.center >= distance }.map {
-            var opening = $0
-            opening.center -= distance
-            return opening
-        }
-        walls.append(second)
-        for room in rooms.indices {
-            rooms[room].boundary = rooms[room].boundary.flatMap { edge -> [Room.Edge] in
-                guard edge.wall == id else { return [edge] }
-                let other = Room.Edge(wall: second.id, side: edge.side)
-                return edge.side == .positive ? [edge, other] : [other, edge]
-            }
-        }
-        return point
     }
 
     /// The room on the other side of a wall, if both sides have one.
@@ -235,13 +214,47 @@ extension Floor {
         }
     }
 
+    /// Adds a room drawn by hand.
+    /// - Parameters:
+    ///   - outline: the corners of its floor, in order.
+    ///   - height: of the ceiling. For a balcony, of the railing.
+    public mutating func addRoom(
+        _ outline: [PlanPoint], name: String, type: RoomType, height: Double
+    ) throws(RoomInserter.Failure) -> Room.ID {
+        var inserter = RoomInserter()
+        inserter.thickness = type.isOutdoor ? Self.railing : isEmpty ? 0.3 : 0.12
+        let room = Room(name: name, type: type, boundary: [], ceilingHeight: height)
+        let sides = outline.indices.map {
+            RoomInserter.Side(
+                start: outline[$0], end: outline[($0 + 1) % outline.count], height: height)
+        }
+        var copy = try inserter.insert(room, sides: sides, into: self)
+        copy.unfittedWalls = nil
+        self = copy
+        return room.id
+    }
+
+    private static let railing = 0.08
+    private var isEmpty: Bool { rooms.isEmpty }
+
+    /// Takes a room out, with the walls that only it had.
+    @discardableResult
+    public mutating func deleteRoom(_ id: Room.ID) -> Bool {
+        guard rooms.contains(where: { $0.id == id }) else { return false }
+        return change(keepingMeasurements: false) {
+            $0.removeRoom(id)
+            return true
+        }
+    }
+
     /// Sets a room's height. Its walls follow, as far as higher rooms next door allow.
     @discardableResult
     public mutating func setCeilingHeight(
         _ id: Room.ID, _ height: Double, provenance: Provenance = .measured
     ) -> Bool {
         change { floor in
-            guard (1...20).contains(height), let index = floor.rooms.firstIndex(where: { $0.id == id })
+            guard let index = floor.rooms.firstIndex(where: { $0.id == id }),
+                (floor.rooms[index].type.isOutdoor ? 0.1...20 : 1...20).contains(height)
             else { return false }
             floor.rooms[index].ceilingHeight = height
             floor.rooms[index].ceilingProvenance = provenance

@@ -4,6 +4,7 @@ import SDCore
 import SDDesign
 import SDDiagnostics
 import SDPersistence
+import SDScan
 import SDSolve
 
 /// One open project. Each edit is on disk before this returns; the full file follows
@@ -33,21 +34,62 @@ final class ProjectSession {
     init(project: Project, store: ProjectStore) {
         self.project = project
         self.store = store
+        readScanQuality()
     }
 
     var scan: ScanStore { store.scan(of: project.id) }
 
     /// Takes over a scanned home. The scan counts as finished only once the home is saved.
-    func finishScan(with building: Building) {
+    func finishScan(with building: Building, _ built: ScanStore.Built) {
         let wasEmpty = project.building.isEmpty
-        apply(.replaceBuilding(building.adoptingRoomDetails(from: project.building)))
+        if !wasEmpty { saveVersion(.beforeScan) }
+        apply(.replaceBuilding(building))
         if wasEmpty { undoStack = [] }  // Undoing a first scan would only hide the home.
         save()
         guard !saveFailed else { return }
         do {
-            try scan.markFinished()
+            try scan.markFinished(built)
         } catch {
             Log.error(.storage, "Scan not marked as finished: \(error)")
+        }
+        readScanQuality()
+    }
+
+    /// How good the scan of each room is. Rooms drawn by hand have none.
+    private(set) var scanQuality: [Room.ID: ScanQuality] = [:]
+
+    private func readScanQuality() {
+        let scan = scan
+        scanQuality = scan.parts().reduce(into: [:]) { result, part in
+            result[part.room] = scan.room(part).map { ScanQuality($0, goodTracking: part.goodTracking) }
+        }
+    }
+
+    // MARK: Versions
+
+    var versions: VersionStore { store.versions(of: project.id) }
+
+    @discardableResult
+    func saveVersion(_ origin: VersionStore.Version.Origin, label: String? = nil) -> Bool {
+        do {
+            try versions.save(project, origin: origin, label: label)
+            return true
+        } catch {
+            Log.error(.storage, "Version not saved: \(error)")
+            return false
+        }
+    }
+
+    /// Brings an earlier home back. Undo takes it away again.
+    func restore(_ version: VersionStore.Version) -> Bool {
+        do {
+            let old = try versions.load(version.id)
+            saveVersion(.beforeRestore)
+            apply(.replaceBuilding(old.building))
+            return true
+        } catch {
+            Log.error(.storage, "Version not restored: \(error)")
+            return false
         }
     }
 
@@ -91,6 +133,13 @@ final class ProjectSession {
         }
     }
 
+    /// Changes more than one floor, or which floors there are.
+    func editHome(_ change: (inout Building) -> Void) {
+        var building = project.building
+        change(&building)
+        apply(.replaceBuilding(building))
+    }
+
     /// Changes a floor. Shows `failure` when the change isn't possible.
     func edit(_ id: Floor.ID, orSay failure: String, _ change: (inout Floor) -> Bool) {
         guard var floor = floor(id) else { return }
@@ -118,8 +167,8 @@ final class ProjectSession {
             let off = abs(fit.measured - fit.scanned)
             notice = .init(
                 text: off < 0.005
-                    ? "The scan was right here."
-                    : "Corrected. The scan was off by \(units.smallLength(off)) here.")
+                    ? "The plan was right here."
+                    : "Corrected. The plan was off by \(units.smallLength(off)) here.")
         }
     }
 

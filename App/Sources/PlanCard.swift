@@ -9,6 +9,10 @@ struct PlanCard: View {
     let session: ProjectSession
     let floor: Floor
     @Binding var editor: PlanEditor
+    /// Nil when rooms can't be scanned again.
+    let onRescan: ((Room) -> Void)?
+    /// Shows a room's walls from inside, starting with one of them.
+    let onShowWall: (Room.ID, Wall.ID?) -> Void
     @Environment(\.units) private var units
     @State private var request: LengthRequest?
     @State private var isRenaming = false
@@ -64,6 +68,13 @@ struct PlanCard: View {
                     editor.select(.wall(wall.wall))  // Ready to be dragged into place.
                 }
             }
+            if let onRescan {
+                Button("Scan Again", systemImage: "camera.metering.matrix") { onRescan(room) }
+            }
+            Button("Delete Room", systemImage: "trash", role: .destructive) {
+                session.edit(floor.id, orSay: "This room can't be deleted.") { $0.deleteRoom(room.id) }
+                editor.select(nil)
+            }
         }
         .alert("Rename Room", isPresented: $isRenaming) {
             TextField("Name", text: $name)
@@ -75,12 +86,16 @@ struct PlanCard: View {
         let hasLayers = (floor.wallBuildUp(of: room) ?? 1) > 0
         row("Floor Area", units.area(floor.area(of: room)))
         if hasLayers { row("Finished Area", units.area(floor.area(of: room, .finished))) }
+        let isOutdoor = room.type.isOutdoor
         row(
-            "Ceiling Height", units.length(room.ceilingHeight),
+            isOutdoor ? "Railing Height" : "Ceiling Height", units.length(room.ceilingHeight),
             isMeasured: room.ceilingProvenance == .measured
         ) {
             request = .init(
-                title: "Ceiling Height", message: "From the floor as it is now to the ceiling as it is now.",
+                title: isOutdoor ? "Railing Height" : "Ceiling Height",
+                message: isOutdoor
+                    ? "From the floor as it is now to the top of the railing."
+                    : "From the floor as it is now to the ceiling as it is now.",
                 current: room.ceilingHeight,
                 scanned: room.ceilingProvenance == .scanned ? room.ceilingHeight : nil
             ) { height in
@@ -92,6 +107,8 @@ struct PlanCard: View {
         if room.finishedHeight < room.ceilingHeight {
             row("Finished Height", units.length(room.finishedHeight))
         }
+        row("Walls From Inside", "") { onShowWall(room.id, nil) }
+        if let quality = session.scanQuality[room.id] { row("Scan Quality", quality.title) }
         Divider().padding(.vertical, 6)
         Text("Still to Be Added").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
         row("Walls", floor.wallBuildUp(of: room).map(layer) ?? String(localized: "Varies")) {
@@ -104,9 +121,11 @@ struct PlanCard: View {
                 floor.update(room.id) { $0.floorBuildUp = value }
             }
         }
-        row("Ceiling", layer(room.ceilingBuildUp)) {
-            askLayer("Ceiling", "Plaster or a lowered ceiling.", room.ceilingBuildUp) { floor, value in
-                floor.update(room.id) { $0.ceilingBuildUp = value }
+        if !isOutdoor {
+            row("Ceiling", layer(room.ceilingBuildUp)) {
+                askLayer("Ceiling", "Plaster or a lowered ceiling.", room.ceilingBuildUp) { floor, value in
+                    floor.update(room.id) { $0.ceilingBuildUp = value }
+                }
             }
         }
     }
@@ -135,6 +154,9 @@ struct PlanCard: View {
         let beside = floor.roomsBeside(wall.id)
         let isInside = beside.positive != nil && beside.negative != nil
         header(Text(wall.kind == .open ? "Open Boundary" : "Wall"), symbol: "square.split.2x1") {
+            ForEach([beside.positive, beside.negative].compactMap(\.self)) { room in
+                Button("See From \(room.name)", systemImage: "eye") { onShowWall(room.id, wall.id) }
+            }
             if isInside {
                 if wall.kind == .solid {
                     Button("Remove Wall, Keep Both Rooms", systemImage: "square.dashed") {

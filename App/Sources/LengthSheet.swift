@@ -9,7 +9,7 @@ struct LengthRequest: Identifiable {
     var message: LocalizedStringKey?
     var current: Double?
     var scale = UnitSystem.Scale.room
-    /// What the scan says. A very different entry gets a warning.
+    /// What the plan says. A very different entry gets a warning.
     var scanned: Double?
     /// Zero means "none", for example no plaster.
     var allowsZero = false
@@ -58,7 +58,7 @@ struct LengthSheet: View {
                         if let message = request.message { Text(message) }
                         if looksWrong, let scanned = request.scanned {
                             Label(
-                                "The scan says \(show(scanned)). Check the number before saving.",
+                                "The plan says \(show(scanned)). Check the number before saving.",
                                 systemImage: "exclamationmark.triangle"
                             )
                             .foregroundStyle(.orange)

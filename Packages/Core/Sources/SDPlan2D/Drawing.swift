@@ -12,7 +12,7 @@ public struct Drawing: Sendable, Equatable {
     /// What a shape means. Each output picks its own colours.
     public enum Ink: Sendable, Hashable {
         case room(RoomType)
-        case wall, finish, opening, line, faint, label, secondary
+        case wall, finish, opening, line, faint, label, secondary, underlay
         /// Lengths from the scan, and lengths someone measured.
         case estimate, measured
         case selection, warning

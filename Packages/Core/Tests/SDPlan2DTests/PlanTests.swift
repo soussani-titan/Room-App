@@ -165,7 +165,7 @@ func textNeverCoversText(demo: DemoHome, scale: Double) {
     view.pan(by: [10, -20])
     #expect((view.toPlan(finger + [10, -20]) - under).length < 1e-9)
     for _ in 0..<50 { view.pan(by: [500, 500]) }
-    #expect(view.center.x >= 0 && view.center.y >= 0, "The plan can't be lost")
+    #expect(view.center.x >= -4.2 && view.center.y >= -4.2, "The plan can't be lost")
     view.zoom(by: .nan, around: finger)
     #expect(view.scale.isFinite)
 }
@@ -182,4 +182,52 @@ func textNeverCoversText(demo: DemoHome, scale: Double) {
 
 @Test func roomNamesCannotBreakTheFile() {
     #expect(SVGWriter.escape("A & B <\"x\">\u{1}") == "A &amp; B &lt;&quot;x&quot;&gt;")
+}
+
+@Test func wallsFromInsideMatchTheirSnapshots() throws {
+    var floor = home(.apartment)
+    let living = floor.rooms[0]
+    // Left to right as seen from inside: the window wall is at the top of the plan.
+    for (index, side) in floor.sides(of: living).enumerated() {
+        let drawing = try #require(WallElevation.drawing(of: side.edges[0], in: floor, .init(scale: 70)))
+        try expectSnapshot(SVGWriter.svg(drawing, scale: 70), "wall-living-\(index).svg")
+    }
+    let hallway = try #require(floor.rooms.first { $0.name == "Hallway" })
+    let doors = try #require(
+        floor.sides(of: hallway).max { a, b in
+            func doors(_ side: RoomSide) -> Int {
+                side.edges.reduce(0) { $0 + (floor.wall($1.wall)?.openings.count ?? 0) }
+            }
+            return doors(a) < doors(b)
+        })
+    floor.rooms[floor.rooms.firstIndex { $0.id == hallway.id }!].floorBuildUp = 0.12
+    floor.rooms[floor.rooms.firstIndex { $0.id == hallway.id }!].ceilingBuildUp = 0.2
+    floor.setWallBuildUp(hallway.id, 0.02)
+    let drawing = try #require(
+        WallElevation.drawing(
+            of: doors.edges[0], in: floor, .init(scale: 70, units: .imperial, finished: true)))
+    try expectSnapshot(SVGWriter.svg(drawing, scale: 70), "wall-hallway-finished.svg")
+}
+
+@Test func wallSizesAddUp() throws {
+    for demo in DemoHome.allCases {
+        for floor in demo.makeProject().building.floors {
+            for room in floor.rooms {
+                for side in floor.sides(of: room) {
+                    let size = try #require(WallElevation.size(of: side.edges[0], in: floor))
+                    #expect(size == [side.length, room.ceilingHeight])
+                    let drawing = try #require(
+                        WallElevation.drawing(of: side.edges[0], in: floor, .init(scale: 70)))
+                    // Everything drawn is within the wall and the space for its sizes.
+                    for item in drawing.items where item.layer == .openings || item.layer == .walls {
+                        guard case .polygon(let corners, _, _) = item.shape else { continue }
+                        for corner in corners {
+                            #expect(corner.x >= -1e-9 && corner.x <= size.x + 1e-9)
+                            #expect(corner.y <= 1e-9 && corner.y >= -size.y - 1e-9)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

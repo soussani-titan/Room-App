@@ -4,6 +4,8 @@ import Testing
 
 private let floor = DemoHome.apartment.makeProject().building.floors[0]
 
+private func result<T>(_ value: T) -> T { value }
+
 private func tapped(_ point: PlanPoint) -> PlanEditor {
     var editor = PlanEditor()
     editor.tap(at: point, in: floor, surface: .raw, reach: 0.25)
@@ -78,7 +80,7 @@ private func tapped(_ point: PlanPoint) -> PlanEditor {
 
 @Test func theRulerMeasuresBetweenSurfaces() {
     var editor = PlanEditor()
-    editor.setMeasuring(true)
+    editor.use(.measure)
     editor.tap(at: [0.1, 2.9], in: floor, surface: .raw, reach: 0.25)
     #expect(editor.ruler?.length == nil)
     editor.tap(at: [4.5, 2.8], in: floor, surface: .raw, reach: 0.25)
@@ -90,7 +92,7 @@ private func tapped(_ point: PlanPoint) -> PlanEditor {
     #expect(result == nil, "Measuring never changes the home")
     editor.tap(at: [2, 2], in: floor, surface: .raw, reach: 0.25)
     #expect(editor.ruler?.end == nil, "A third tap starts over")
-    editor.setMeasuring(false)
+    editor.use(.select)
     #expect(editor.ruler == nil)
 }
 
@@ -126,11 +128,59 @@ private func tapped(_ point: PlanPoint) -> PlanEditor {
     }
     #expect(PlanEditor().marks(in: floor, units: .metric).items.isEmpty)
     var editor = PlanEditor()
-    editor.setMeasuring(true)
+    editor.use(.measure)
     editor.tap(at: [0.1, 2], in: floor, surface: .raw, reach: 0.25)
     editor.tap(at: [4.5, 2], in: floor, surface: .raw, reach: 0.25)
     let texts = editor.marks(in: floor, units: .metric).items.compactMap {
         if case .text(let text) = $0.shape { text.string } else { nil }
     }
     #expect(texts == ["4.39 m"])
+}
+
+@Test func aDragDrawsARectangle() throws {
+    let floor = DemoHome.apartment.makeProject().building.floors[0]
+    var editor = PlanEditor()
+    editor.use(.drawRoom)
+    // From near the outer corner of the living room, upwards and to the right.
+    let corner: PlanPoint = [-0.15, -0.15]
+    #expect(result(editor.beginDrag(at: corner + [0.1, 0.05], in: floor, reach: 0.3)))
+    editor.moveDrag(to: [1.02, -1.61], in: floor, surface: .raw, reach: 0.3)
+    #expect(result(editor.endDrag(in: floor)) == nil)
+    #expect(editor.sketch.isClosed)
+    #expect((editor.sketch.corners[0] - corner).length < 1e-9)
+    #expect((editor.sketch.corners[2] - [1, -1.6]).length < 1e-9, "In steps of 5 cm from the corner")
+    #expect(editor.marks(in: floor, units: .metric).items.count == 1 + 4 + 4)
+    // A tiny one is an accident.
+    #expect(result(editor.beginDrag(at: [-3, -3], in: floor, reach: 0.3)))
+    editor.moveDrag(to: [-3.1, -3.1], in: floor, surface: .raw, reach: 0.02)
+    _ = editor.endDrag(in: floor)
+    #expect(editor.sketch.corners.isEmpty)
+}
+
+@Test func tapsDrawAnyShape() {
+    let floor = Floor(name: "Ground Floor")
+    var editor = PlanEditor()
+    editor.use(.drawRoom)
+    for point: PlanPoint in [[0, 0], [4.02, 0.1], [3.9, 2.01], [2, 2.1], [2.1, 3.98], [0.1, 4.1]] {
+        editor.tap(at: point, in: floor, surface: .raw, reach: 0.2)
+    }
+    #expect(!editor.sketch.isClosed)
+    editor.tap(at: [0.1, -0.1], in: floor, surface: .raw, reach: 0.2)
+    #expect(editor.sketch.isClosed)
+    let expected: [PlanPoint] = [[0, 0], [4, 0], [4, 2], [2, 2], [2, 4], [0, 4]]
+    for (corner, place) in zip(editor.sketch.corners, expected) { #expect((corner - place).length < 1e-9) }
+    editor.removeLastCorner()
+    #expect(editor.sketch.corners.count == 5 && !editor.sketch.isClosed)
+}
+
+@Test func aMovedFloorSnapsToTheOneBelow() throws {
+    let home = DemoHome.house.makeProject().building
+    let shifted = home.floors[1].moved(by: [1.07, -0.4])
+    var editor = PlanEditor()
+    editor.use(.moveFloor, below: home.floors[0])
+    #expect(result(editor.beginDrag(at: [5, 5], in: shifted, reach: 0.2)))
+    editor.moveDrag(to: [3.97, 5.33], in: shifted, surface: .raw, reach: 0.2)
+    #expect(editor.snaps == 1)
+    let back = try #require(result(editor.endDrag(in: shifted)))
+    for (a, b) in zip(back.walls, home.floors[1].walls) { #expect((a.start - b.start).length < 1e-9) }
 }

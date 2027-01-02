@@ -49,6 +49,17 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.spacedraft.project
+            UTTypeDescription: SpaceDraft Project
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [spacedraft]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: SpaceDraft Project
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes: [app.spacedraft.project]
         NSCameraUsageDescription: SpaceDraft uses the camera and LiDAR to scan rooms and show your design in place.
         NSLocationWhenInUseUsageDescription: SpaceDraft can use your heading and location to simulate sunlight. This is optional.
         NSPhotoLibraryAddUsageDescription: SpaceDraft saves the images and videos you export to your photo library.

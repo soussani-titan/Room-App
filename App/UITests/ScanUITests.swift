@@ -37,5 +37,30 @@ final class ScanUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Rooms"].waitForExistence(timeout: 5))
         sleep(3)
         capture("scan-home")
+
+        // A changed name must survive scanning the room again.
+        app.navigationBars.buttons["Rooms"].tap()
+        text(app, containing: "Kitchen").tap()
+        app.buttons["Rename"].tap()
+        let rename = app.alerts["Rename Room"]
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.textFields.firstMatch.typeText(" Renamed")
+        rename.buttons["Rename"].tap()
+        XCTAssertTrue(text(app, containing: "Kitchen Renamed").waitForExistence(timeout: 5))
+        capture("scan-rooms")
+        text(app, containing: "Kitchen Renamed").tap()
+        app.buttons["Scan Again"].tap()
+        XCTAssertTrue(text(app, containing: "Scanning Kitchen Renamed again").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        sleep(6)
+        capture("scan-again")
+        app.buttons["Finish"].tap()
+        XCTAssertTrue(app.buttons["Open Home"].waitForExistence(timeout: 20))
+        app.buttons["Open Home"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["Rooms"].waitForExistence(timeout: 20))
+        app.navigationBars.buttons["Rooms"].tap()
+        XCTAssertTrue(text(app, containing: "Kitchen Renamed").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Living").exists)
+        app.buttons["Done"].tap()
     }
 }

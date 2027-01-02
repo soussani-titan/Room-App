@@ -79,7 +79,8 @@ public struct ScannedRoom: Codable, Sendable, Equatable, Identifiable {
         }
     }
 
-    public let id: UUID
+    /// The room this scan is of. A newer scan of the same room has the same ID.
+    public var id: UUID
     public var walls: [Wall]
     public var openings: [Opening]
     public var objects: [Object]

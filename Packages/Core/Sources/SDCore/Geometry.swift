@@ -104,6 +104,50 @@ public enum PlanGeometry {
         return inside
     }
 
+    /// A point well inside a polygon, as far from the edges as possible.
+    public static func labelPoint(in polygon: [PlanPoint]) -> PlanPoint {
+        guard let bounds = bounds(polygon) else { return .zero }
+        func clearance(_ point: PlanPoint) -> Double {
+            guard contains(polygon, point) else { return -1 }
+            return polygon.indices.map {
+                distance(from: point, toSegment: polygon[$0], polygon[($0 + 1) % polygon.count])
+            }.min() ?? 0
+        }
+        var best = (bounds.min + bounds.max) / 2
+        var clear = clearance(best)
+        var step = (bounds.max - bounds.min) / 2
+        // A grid first, then closer and closer around the best point.
+        for round in 0..<5 {
+            let center = best
+            for x in -4...4 {
+                for y in -4...4 {
+                    let point = center + step * [Double(x) / 4, Double(y) / 4]
+                    let distance = clearance(point)
+                    if distance > clear + 1e-6 { (best, clear) = (point, distance) }
+                }
+            }
+            step *= round == 0 ? 0.3 : 0.4
+        }
+        return best
+    }
+
+    /// The area covered by both polygons, counted in 10 cm squares.
+    public static func sharedArea(_ a: [PlanPoint], _ b: [PlanPoint]) -> Double {
+        guard let first = bounds(a), let second = bounds(b) else { return 0 }
+        let low = pointwiseMax(first.min, second.min)
+        let high = pointwiseMin(first.max, second.max)
+        guard low.x < high.x, low.y < high.y else { return 0 }
+        let step = 0.1
+        var shared = 0
+        for x in stride(from: low.x + step / 2, to: high.x, by: step) {
+            for y in stride(from: low.y + step / 2, to: high.y, by: step)
+            where contains(a, [x, y]) && contains(b, [x, y]) {
+                shared += 1
+            }
+        }
+        return Double(shared) * step * step
+    }
+
     /// Ear-clipping triangulation of a simple polygon in either winding.
     /// Returns vertex indices, three per triangle, all turning from +x towards +y.
     public static func triangulate(_ polygon: [PlanPoint]) -> [Int] {

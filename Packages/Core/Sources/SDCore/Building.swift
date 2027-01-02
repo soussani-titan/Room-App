@@ -25,9 +25,27 @@ public struct Building: Codable, Sendable, Equatable {
         return result
     }
 
-    /// Total floor area inside the walls, in square metres.
-    public var area: Double {
-        floors.reduce(0) { total, floor in total + floor.rooms.reduce(0) { $0 + floor.area(of: $1) } }
+    /// A name for a new floor at this height that no other floor has.
+    public func floorName(at elevation: Double) -> String {
+        let names = Set(floors.map(\.name))
+        if floors.isEmpty { return "Ground Floor" }
+        if elevation < (floors.map(\.elevation).min() ?? 0), elevation < 0, !names.contains("Basement") {
+            return "Basement"
+        }
+        var number = max(floors.count { $0.elevation < elevation && $0.elevation >= 0 }, 1)
+        while names.contains("Floor \(number)") { number += 1 }
+        return "Floor \(number)"
+    }
+
+    /// Floor area of all rooms indoors, in square metres.
+    public var area: Double { area { !$0.type.isOutdoor } }
+    /// Balconies and terraces.
+    public var outdoorArea: Double { area(\.type.isOutdoor) }
+
+    private func area(_ counts: (Room) -> Bool) -> Double {
+        floors.reduce(0) { total, floor in
+            total + floor.rooms.filter(counts).reduce(0) { $0 + floor.area(of: $1) }
+        }
     }
 }
 
@@ -168,6 +186,9 @@ public struct Opening: Codable, Sendable, Equatable, Identifiable {
 
 public enum RoomType: String, Codable, Sendable, CaseIterable {
     case living, kitchen, bedroom, bathroom, toilet, hallway, office, kids, laundry, storage, balcony, other
+
+    /// Open to the sky or the front: railings instead of walls, and not part of the living area.
+    public var isOutdoor: Bool { self == .balcony }
 }
 
 public struct Room: Codable, Sendable, Equatable, Identifiable {
@@ -187,7 +208,7 @@ public struct Room: Codable, Sendable, Equatable, Identifiable {
     /// Walls in order around the room. The outline is computed from them, so moving a
     /// wall can never leave a room with a stale shape.
     public var boundary: [Edge]
-    /// From the floor as it is today to the ceiling as it is today.
+    /// From the floor as it is today to the ceiling as it is today. Outdoors, the railing's height.
     public var ceilingHeight: Double
     public var ceilingProvenance: Provenance
     /// Screed, tiles and similar still to be added on the floor, in metres.
@@ -261,6 +282,18 @@ extension Floor {
         var used: [Wall.ID: Set<Wall.Side>] = [:]
         for room in rooms { for edge in room.boundary { used[edge.wall, default: []].insert(edge.side) } }
         return used.compactMapValues { sides in
+            sides.count == 1 ? (sides.contains(.positive) ? .negative : .positive) : nil
+        }
+    }
+
+    /// Walls between indoors and outdoors, and the side that faces outdoors. A wall behind a
+    /// balcony is one of them; the balcony's railing isn't.
+    public func facades() -> [Wall.ID: Wall.Side] {
+        var indoors: [Wall.ID: Set<Wall.Side>] = [:]
+        for room in rooms where !room.type.isOutdoor {
+            for edge in room.boundary { indoors[edge.wall, default: []].insert(edge.side) }
+        }
+        return indoors.compactMapValues { sides in
             sides.count == 1 ? (sides.contains(.positive) ? .negative : .positive) : nil
         }
     }
