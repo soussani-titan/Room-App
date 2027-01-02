@@ -30,6 +30,9 @@ public struct FurnishedRoom: Sendable, Equatable, Identifiable {
     public internal(set) var findings: [Finding] = []
     var score = 0.0
     var anchor: PlacedItem?
+
+    /// A room that stays as it is.
+    public init(id: Room.ID) { self.id = id }
 }
 
 /// Furnishes a room by rule: the big piece goes where it has the best place, everything else around it,
@@ -124,7 +127,8 @@ public struct Furnisher: Sendable {
 
     /// Kitchens and bathrooms have planners of their own.
     private func withFittings() -> FurnishedRoom {
-        var result = FurnishedRoom(id: room.id, removed: removed)
+        var result = FurnishedRoom(id: room.id)
+        result.removed = removed
         guard wishes.hasFurniture else { return result }
         if room.type == .kitchen, !has(.kitchen, in: fixed) {
             var kitchen = Kitchen(floor: floor.id, room: room.id)
