@@ -29,7 +29,12 @@ public final class ARController {
     /// What keeps the phone from knowing where it is.
     public enum Trouble: Sendable { case starting, searchingMap, tooFast, tooDark, lost }
 
+    /// What the screen shows of the tracker. It changes only when that looks different: redrawing
+    /// twice a second makes an open menu hard to tap.
     public private(set) var guide: PlacementGuide
+    @ObservationIgnored private var tracker: PlacementGuide {
+        didSet { if !tracker.looksLike(guide) { guide = tracker } }
+    }
     public private(set) var trouble: Trouble? = .starting
     /// The room the phone is in, once the home is placed.
     public private(set) var room: Room.ID?
@@ -70,6 +75,7 @@ public final class ARController {
         #endif
         overlay = DesignOverlay(hidesOtherRooms: driver.showsPhoto)
         guide = PlacementGuide(floor, saved: nil)
+        tracker = PlacementGuide(floor, saved: nil)
         driver.add(overlay.root)
         driver.add(rulerOverlay.root)
     }
@@ -80,11 +86,11 @@ public final class ARController {
         var map: URL?
         if let design {
             map = store.designMapURL
-            guide = PlacementGuide(floor, saved: design.placement)
+            tracker = PlacementGuide(floor, saved: design.placement)
         } else if store.hasWorldMap {
             let placement = floor.placement(onScanMap: store.parts().compactMap(store.room))
             map = placement == nil ? nil : store.worldMapURL
-            guide = PlacementGuide(floor, saved: placement)
+            tracker = PlacementGuide(floor, saved: placement)
         }
         usesMap = map != nil
         driver.start(worldMap: map)
@@ -95,7 +101,7 @@ public final class ARController {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard let self else { return }
                 tick += 1
-                if isMeasuring || guide.phase == .pointing { aim() }
+                if isMeasuring || tracker.phase == .pointing { aim() }
                 if tick % 5 == 0 { look() }
             }
         }
@@ -106,8 +112,8 @@ public final class ARController {
         watch?.cancel()
         watch = nil
         var design: ScanStore.DesignMap?
-        if guide.phase == .placed, trouble == nil, let placement = guide.placement,
-            guide.misfit ?? 1 < 0.06
+        if tracker.phase == .placed, trouble == nil, let placement = tracker.placement,
+            tracker.misfit ?? 1 < 0.06
         {
             design = .init(floor: floor, placement: placement)
         }
@@ -129,10 +135,10 @@ public final class ARController {
             searchingSince = nil
         }
         guard let sight = reading.sight else { return }
-        let wasPlaced = guide.phase == .placed
-        guide.update(sight, isBusy: isBusy)
-        overlay.put(guide.placement, smoothly: wasPlaced && guide.phase == .placed)
-        if let plan = guide.placement?.toPlan(sight.camera) {
+        let wasPlaced = tracker.phase == .placed
+        tracker.update(sight, isBusy: isBusy)
+        overlay.put(tracker.placement, smoothly: wasPlaced && tracker.phase == .placed)
+        if let plan = tracker.placement?.toPlan(sight.camera) {
             let now = outlines.first { PlanGeometry.contains($0.1, [plan.x, plan.z]) }?.0
             if now != room { room = now }
         }
@@ -144,20 +150,20 @@ public final class ARController {
         usesMap = false
         Log.info(.ar, "Saved map not recognized")
         driver.start(worldMap: nil)
-        guide.lookAgain()
+        tracker.lookAgain()
         overlay.put(nil, smoothly: false)
     }
 
     public func lookAgain() {
-        guide.lookAgain()
+        tracker.lookAgain()
         overlay.put(nil, smoothly: false)
     }
 
-    public func confirm() { guide.confirm() }
+    public func confirm() { tracker.confirm() }
 
     public func tryAnother() {
-        guide.tryAnother()
-        overlay.put(guide.placement, smoothly: false)
+        tracker.tryAnother()
+        overlay.put(tracker.placement, smoothly: false)
     }
 
     // MARK: Pointing at corners
@@ -165,9 +171,9 @@ public final class ARController {
     public func startPointing(in room: Room.ID?) {
         // The map's position, if any, is no longer wanted.
         if trouble == .searchingMap { startWithoutMap() }
-        guide.startPointing()
+        tracker.startPointing()
         overlay.put(nil, smoothly: false)
-        corners = guide.corners(in: room ?? self.room)
+        corners = tracker.corners(in: room ?? self.room)
         choose(corners.first)
     }
 
@@ -179,20 +185,20 @@ public final class ARController {
     /// Takes the point in the middle of the picture for the corner asked for.
     public func markCorner() {
         guard let nextCorner, let point = target else { return }
-        guide.mark(nextCorner, at: point)
-        overlay.put(guide.placement, smoothly: false)
-        let marked = guide.marks.map(\.plan)
+        tracker.mark(nextCorner, at: point)
+        overlay.put(tracker.placement, smoothly: false)
+        let marked = tracker.marks.map(\.plan)
         choose(corners.first { corner in marked.allSatisfy { ($0 - corner).length > 0.01 } })
     }
 
     public func removeLastMark() {
-        let last = guide.marks.last?.plan
-        guide.removeLastMark()
-        overlay.put(guide.placement, smoothly: false)
+        let last = tracker.marks.last?.plan
+        tracker.removeLastMark()
+        overlay.put(tracker.placement, smoothly: false)
         choose(last)
     }
 
-    public func finishPointing() { guide.finishPointing() }
+    public func finishPointing() { tracker.finishPointing() }
 
     // MARK: Measuring
 
@@ -203,7 +209,7 @@ public final class ARController {
             if target != nil { target = nil }
             return
         }
-        let isPointing = guide.phase == .pointing
+        let isPointing = tracker.phase == .pointing
         // A corner of a room counts at any height, so only walls matter.
         let around = isPointing ? surface.around.filter { abs($0.normal.y) < 0.2 } : surface.around
         target = PointSnapper.snap(surface.point, to: around, reach: isPointing ? 0.12 : 0.04)
@@ -226,7 +232,7 @@ public final class ARController {
 
     /// The line of sight through a point of the picture, in the home's coordinates.
     func ray(at point: CGPoint) -> Ray? {
-        guard let placement = guide.placement else { return nil }
+        guard let placement = tracker.placement else { return nil }
         return driver.ray(through: point)?.onPlan(placement)
     }
 
