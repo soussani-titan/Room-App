@@ -87,6 +87,8 @@ public struct Design: Codable, Sendable, Equatable, Identifiable {
     public var items: [PlacedItem]
     /// Plans of the kitchens whose pieces are among the items, so they can be changed later.
     public var kitchens: [Kitchen]?
+    /// Paint, tiles and floors of the rooms that have any.
+    public var surfaces: [RoomSurfaces]?
 
     public init(id: UUID = UUID(), name: String, items: [PlacedItem] = []) {
         self.id = id
@@ -138,6 +140,13 @@ extension Project {
         }
     }
 
+    /// Surfaces of the rooms in the design being shown.
+    public var surfaces: [RoomSurfaces] { designs.first { $0.id == activeDesign }?.surfaces ?? [] }
+
+    public func surfaces(of room: Room.ID) -> RoomSurfaces {
+        surfaces.first { $0.id == room } ?? RoomSurfaces(id: room)
+    }
+
     /// The smallest edits that turn this project's content into `target`.
     public func edits(reaching target: Content) -> [Edit] {
         var edits: [Edit] = []
@@ -159,10 +168,16 @@ extension Project {
         let now = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let change = Edit.changeItems(
             wanted.filter { now[$0.id] != $0 }, removed: items.map(\.id).filter { !kept.contains($0) })
+        let wantedSurfaces = target.designs.first { $0.id == activeDesign }?.surfaces ?? []
+        var small = wanted == items ? [] : [change]
+        for room in Set(surfaces.map(\.id) + wantedSurfaces.map(\.id)).sorted(by: { "\($0)" < "\($1)" }) {
+            let new = wantedSurfaces.first { $0.id == room }
+            if new != surfaces.first(where: { $0.id == room }) { small.append(.setSurfaces(room, new)) }
+        }
         var copy = self
-        copy.apply(change, at: modifiedAt)
+        for edit in small { copy.apply(edit, at: modifiedAt) }
         let isEnough = copy.designs == target.designs && activeDesign == target.activeDesign
-        edits.append(isEnough ? change : .replaceDesigns(target.designs, active: target.activeDesign))
+        edits += isEnough ? small : [.replaceDesigns(target.designs, active: target.activeDesign)]
         return edits
     }
 }
