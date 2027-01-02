@@ -98,7 +98,7 @@ struct DesignsScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(design.name).font(.headline)
-                        Text("^[\(design.items.count) piece](inflect: true) of furniture")
+                        Text("^[\(design.items.furniture.count) piece](inflect: true) of furniture")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)

@@ -165,6 +165,7 @@ extension Finding.Kind {
         case .triangle: "triangle"
         case .screen: "tv"
         case .stairs, .steps: "stairs"
+        case .connection: "powerplug"
         }
     }
 }

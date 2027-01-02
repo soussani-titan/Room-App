@@ -15,7 +15,7 @@ extension ExportPlan.Preset {
     var summary: LocalizedStringKey {
         switch self {
         case .book: "Plans, walls, rooms and furniture in one PDF"
-        case .builder: "Plans and walls with all sizes, doors and windows"
+        case .builder: "Plans, walls, doors, windows, sockets and pipes with all sizes"
         case .shopping: "All furniture with sizes, as a PDF and a spreadsheet"
         case .model: "For AR, Blender, SketchUp and CAD programs"
         case .custom: "Choose every part yourself"
@@ -42,6 +42,7 @@ extension ExportPlan.Part {
         case .rooms: "Rooms"
         case .elevations: "Walls, Room by Room"
         case .openings: "Doors and Windows"
+        case .connections: "Sockets, Lights and Pipes"
         case .finishes: "Paint, Tiles and Flooring"
         case .furniture: "Furniture"
         case .kitchens: "Kitchens"
@@ -71,7 +72,8 @@ extension ExportPlan.Part {
         case .workbook: "Rooms, doors, windows and furniture for Excel or Numbers"
         case .csv: "The same lists as plain text"
         case .project: "The whole project, to open on another phone"
-        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .finishes, .furniture,
+        case .cover, .plans, .furnishedPlans, .rooms, .elevations, .openings, .connections, .finishes,
+            .furniture,
             .kitchens, .builtIns, .check:
             ""
         }

@@ -71,6 +71,7 @@ struct ProjectView: View {
         case kitchen(Room.ID, Kitchen.ID?)
         case builtIn(BuiltIn, Room.ID)
         case bathroom(Room.ID)
+        case connections(Room.ID?)
         case cabinet(PlacedItem.ID)
         case stairs(Room.ID, PlacedItem.ID?)
         case surfaces(Room.ID)
@@ -266,7 +267,7 @@ struct ProjectView: View {
                     WallSheet(
                         floor: floor, room: room, wall: wall, surfaces: session.project.surfaces)
                 }
-            case .designs, .space, .north, .kitchen, .bathroom, .builtIn, .cabinet, .stairs,
+            case .designs, .space, .north, .kitchen, .bathroom, .connections, .builtIn, .cabinet, .stairs,
                 .surfaces:
                 planner(sheet, session)
             }
@@ -292,6 +293,15 @@ struct ProjectView: View {
         case .bathroom(let room):
             if let floor = session.floor(with: room) {
                 BathroomScreen(session: session, floor: floor, room: room)
+            }
+        case .connections(let room):
+            if let floor = planFloor(session.project.building) {
+                ConnectionsScreen(session: session, floor: floor, room: room) {
+                    itemEditor.select([])
+                    planOptions.showsConnections = true
+                    visibleFloor = floor.id
+                    mode = .plan
+                }
             }
         case .builtIn(let kind, let room):
             if let floor = session.floor(with: room) {
@@ -424,6 +434,8 @@ extension ProjectView {
             planKitchen(session, in: $0)
         } onPlanBathroom: {
             planBathroom(session, in: $0)
+        } onPlanConnections: {
+            sheet = .connections($0)
         } onBuild: {
             build(session, $0, in: $1)
         }
@@ -572,6 +584,9 @@ extension ProjectView {
                 Toggle("Finished Sizes", isOn: $planOptions.finished)
                 Toggle("Show Lengths", isOn: $planOptions.showsDimensions)
                 Toggle("Show Furniture", isOn: $planOptions.showsFurniture)
+                if !session.project.items.connections.isEmpty {
+                    Toggle("Show Sockets and Pipes", isOn: $planOptions.showsConnections)
+                }
                 if below != nil { Toggle("Show Floor Below", isOn: $showsFloorBelow) }
             }
             furnitureMenu(session)
@@ -607,6 +622,10 @@ extension ProjectView {
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Button("Plan Bathroom", systemImage: "shower") {
                 planBathroom(session, in: chosenRoom(session))
+            }
+            .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
+            Button("Plan Sockets and Lights", systemImage: "powerplug") {
+                sheet = .connections(chosenRoom(session))
             }
             .disabled(planFloor(session.project.building)?.rooms.isEmpty != false)
             Menu("Build to Measure", systemImage: "ruler") {

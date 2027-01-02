@@ -240,7 +240,8 @@ final class ProjectSession {
         let fitted = BuiltIn(catalogID: item.id).flatMap {
             BuiltInDraft($0, floor, room, among: project.items.filter { $0.floor == floorID })?.item
         }
-        let placed = fitted ?? spots.place(item, in: room)
+        let heating = item.connection == .floorHeating ? FloorHeating.fitted(item, in: room, of: floor) : nil
+        let placed = fitted ?? heating ?? spots.place(item, in: room)
         apply(.changeItems([placed], removed: []))
         return placed
     }

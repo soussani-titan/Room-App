@@ -13,6 +13,7 @@ struct CatalogView: View {
     let onAdd: (CatalogItem, Room.ID?) -> Void
     var onPlanKitchen: ((Room.ID?) -> Void)?
     var onPlanBathroom: ((Room.ID?) -> Void)?
+    var onPlanConnections: ((Room.ID?) -> Void)?
     /// Opens the editor for what is built to measure, instead of adding it as it is.
     var onBuild: ((BuiltIn, Room.ID?) -> Void)?
 
@@ -45,6 +46,9 @@ struct CatalogView: View {
                 }
                 if let onPlanBathroom, filter.category == .bathroom, !rooms.isEmpty {
                     planButton("Plan a Bathroom", "shower") { onPlanBathroom(room) }
+                }
+                if let onPlanConnections, filter.category == .connections, !rooms.isEmpty {
+                    planButton("Plan Sockets and Lights", "powerplug") { onPlanConnections(room) }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     ForEach(items) { item in
