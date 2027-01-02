@@ -166,7 +166,7 @@ public struct FitCheck: Sendable {
             above: space(below.map { $0.y - box.size.y }), seen: seen(local, half, box.size.y))
         let inside = below.filter { $0.y < box.size.y - margin }
         if inside.count >= Self.proof {
-            result.verdict = reason(box, local, inRow.map(\.x), inColumn.map(\.z), inside.map(\.y))
+            result.verdict = reason(box, local, level, inside.map(\.y))
         } else if result.seen < 0.6 {
             result.verdict = .unseen
         }
@@ -200,21 +200,35 @@ public struct FitCheck: Sendable {
         return Double(squares.count) / Double(columns * rows)
     }
 
+    /// - Parameter level: what is as high as the box, in its own directions.
     private func reason(
-        _ box: FitBox, _ local: [SIMD3<Double>], _ row: [Double], _ column: [Double], _ heights: [Double]
+        _ box: FitBox, _ local: [SIMD3<Double>], _ level: [SIMD3<Double>], _ heights: [Double]
     ) -> Result.Verdict {
-        /// Between what is on both sides of the middle.
-        func gap(_ places: [Double]) -> Double? {
-            let (low, high) = (places.filter { $0 <= 0 }.sorted(by: >), places.filter { $0 > 0 }.sorted())
-            guard low.count >= Self.proof, high.count >= Self.proof else { return nil }
-            return high[Self.proof - 1] - low[Self.proof - 1]
-        }
         // A beam or a sloped ceiling, and nothing below.
         let limit = heights.sorted()[Self.proof - 1]
         if limit + box.elevation > 1, limit > box.size.y * 0.5 { return .tooHigh(limit) }
         if let moved = free(box, local) { return .movesTo(moved) }
-        if let width = gap(row), width < box.size.x - Self.margin { return .tooWide(width) }
-        if let depth = gap(column), depth < box.size.z - Self.margin { return .tooDeep(depth) }
+        /// Between what is on both sides of the middle. Infinite where nothing has been seen.
+        func room(_ places: [Double]) -> ClosedRange<Double> {
+            let (low, high) = (places.filter { $0 <= 0 }.sorted(by: >), places.filter { $0 > 0 }.sorted())
+            return (low.count < Self.proof ? -.infinity : low[Self.proof - 1])...(high.count < Self.proof
+                ? .infinity : high[Self.proof - 1])
+        }
+        func isIn(_ place: Double, _ range: ClosedRange<Double>, _ half: Double) -> Bool {
+            abs(place) < Self.inner(half) && place > range.lowerBound + Self.margin
+                && place < range.upperBound - Self.margin
+        }
+        // A wall across the box would count as an end of its depth as well. So each way is measured
+        // only as far as the other one is free.
+        let strip = min(0.15, box.size.x / 2, box.size.z / 2)
+        let (across, along) = (
+            room(level.filter { abs($0.z) < strip }.map(\.x)), room(level.filter { abs($0.x) < strip }.map(\.z))
+        )
+        let wide = room(level.filter { isIn($0.z, along, box.size.z / 2) }.map(\.x))
+        let deep = room(level.filter { isIn($0.x, across, box.size.x / 2) }.map(\.z))
+        let (width, depth) = (wide.upperBound - wide.lowerBound, deep.upperBound - deep.lowerBound)
+        if width < box.size.x - Self.margin { return .tooWide(width) }
+        if depth < box.size.z - Self.margin { return .tooDeep(depth) }
         return .blocked
     }
 

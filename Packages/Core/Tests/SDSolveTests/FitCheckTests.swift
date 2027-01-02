@@ -158,3 +158,16 @@ private let sofa = SIMD3(2.0, 0.85, 0.9)
     #expect(turned.size == [sofa.z, sofa.y, sofa.x])
     #expect(abs(turned.along.dot(box.front) - 1) < 1e-9)
 }
+
+@Test func widerThanTheRoomIsNotTooDeep() {
+    let room = RealRoom()
+    // The side walls run through it.
+    for x in [1.0, 2.0, 3.0] {
+        let result = room.check(room.spot(x, 0.49, SIMD3(6, 0.85, 0.95)))
+        guard case .tooWide(let width) = result.verdict else {
+            Issue.record("at \(x): \(result.verdict)")
+            continue
+        }
+        #expect(abs(width - 4) < 0.06)
+    }
+}
