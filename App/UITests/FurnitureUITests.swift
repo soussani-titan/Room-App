@@ -83,6 +83,19 @@ final class FurnitureUITests: XCTestCase {
         capture("item-moved")
         app.buttons["Undo"].tap()
 
+        // What a scan took for the wrong thing becomes the right one in its place.
+        sofa.tap()
+        element(app, "item-card").buttons["More"].firstMatch.tap()
+        app.buttons["Change to Something Else"].tap()
+        XCTAssertTrue(app.navigationBars["Furniture"].waitForExistence(timeout: 10))
+        text(app, containing: "Two-Seat Sofa").tap()
+        app.buttons["Change to This"].tap()
+        XCTAssertTrue(app.buttons["Change to This"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(text(app, containing: "Two-Seat Sofa").waitForExistence(timeout: 5))
+        sleep(1)
+        capture("item-replaced")
+        app.buttons["Undo"].tap()
+
         sofa.tap()
         app.buttons["Colors"].tap()
         XCTAssertTrue(app.buttons["Color 2d4763"].firstMatch.waitForExistence(timeout: 10))

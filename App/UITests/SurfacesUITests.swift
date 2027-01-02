@@ -46,7 +46,7 @@ final class SurfacesUITests: XCTestCase {
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Walk Through"].waitForExistence(timeout: 20))
         app.buttons["Walk Through"].tap()
-        sleep(15)
+        waitForRooms()
         capture("surfaces-walk")
     }
 
