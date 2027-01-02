@@ -214,9 +214,9 @@ public enum HomeScene {
         var along = (sides.max { $0.length < $1.length } ?? [1, 0]).normalized
         if along.x < -1e-9 || (abs(along.x) < 1e-9 && along.y < 0) { along = -along }
         let across: PlanPoint = [along.y, -along.x]
-        let corner =
-            along * (inside.map { $0.dot(along) }.min() ?? 0)
-            + across * (inside.map { $0.dot(across) }.min() ?? 0)
+        let low: Double = inside.map { $0.dot(along) }.min() ?? 0
+        let near: Double = inside.map { $0.dot(across) }.min() ?? 0
+        let corner = along * low + across * near
         return mesh.mapped(
             for: covering, from: [corner.x, height, corner.y], uAxis: [along.x, 0, along.y],
             vAxis: [across.x, 0, across.y])

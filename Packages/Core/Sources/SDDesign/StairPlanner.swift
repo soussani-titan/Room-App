@@ -56,8 +56,11 @@ public struct StairPlanner: Sendable {
     private static func turns(_ form: Stairs.Form, _ risers: Int) -> [Int?] {
         guard form == .quarter else { return [nil] }
         let middle = (risers - 1) / 2
-        return (0..<risers).flatMap { $0 == 0 ? [middle] : [middle - $0, middle + $0] }
-            .filter { (2...max(risers - 4, 2)).contains($0) }
+        let possible: ClosedRange<Int> = 2...max(risers - 4, 2)
+        return possible.sorted { (a: Int, b: Int) -> Bool in
+            let (aOff, bOff) = (abs(a - middle), abs(b - middle))
+            return aOff == bOff ? a < b : aOff < bOff
+        }
     }
 
     /// In the middle of the room, for whoever wants to move them by hand.
