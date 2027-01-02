@@ -5,12 +5,18 @@ import XCTest
 final class LightUITests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
-    /// `adjust` stops after a few points.
+    /// `adjust` stops after a few points, and a quick drag ends before the slow Simulator follows.
     private func drag(_ slider: XCUIElement, to position: Double) {
-        let now = slider.normalizedSliderPosition
-        slider.coordinate(withNormalizedOffset: CGVector(dx: now, dy: 0.5)).press(
-            forDuration: 0.2,
-            thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: position, dy: 0.5)))
+        func isThere() -> Bool { abs(slider.normalizedSliderPosition - position) < 0.06 }
+        for _ in 0..<6 where !isThere() {
+            slider.coordinate(withNormalizedOffset: CGVector(dx: slider.normalizedSliderPosition, dy: 0.5))
+                .press(
+                    forDuration: 0.3,
+                    thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: position, dy: 0.5)),
+                    withVelocity: .slow, thenHoldForDuration: 1)
+            sleep(2)
+        }
+        XCTAssertTrue(isThere(), "The slider stopped at \(slider.normalizedSliderPosition)")
     }
 
     func testDayAndNight() {
