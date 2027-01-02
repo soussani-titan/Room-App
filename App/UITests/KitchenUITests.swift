@@ -26,9 +26,9 @@ final class KitchenUITests: XCTestCase {
         let drawers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drawers, '")).firstMatch
         XCTAssertTrue(drawers.waitForExistence(timeout: 5))
         drawers.tap()
-        XCTAssertTrue(app.buttons["Split in Two"].waitForExistence(timeout: 10))
-        sleep(1)
+        sleep(2)
         capture("kitchen-selected")
+        scroll(app, to: app.buttons["Split in Two"])
 
         app.buttons["Layout"].tap()
         sleep(2)
@@ -40,8 +40,9 @@ final class KitchenUITests: XCTestCase {
         capture("kitchen-appliances")
 
         app.buttons["Look"].tap()
-        XCTAssertTrue(app.buttons["Navy"].waitForExistence(timeout: 10))
-        app.buttons["Navy"].tap()
+        scroll(app, to: app.buttons["Navy"].firstMatch)
+        app.buttons["Navy"].firstMatch.tap()
+        scroll(app, to: app.buttons["White Stone"].firstMatch)
         app.buttons["White Stone"].firstMatch.tap()
         app.buttons["Another Layout"].tap()
         waitForPicture(app)

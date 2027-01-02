@@ -28,9 +28,9 @@ final class BuiltInUITests: XCTestCase {
         let drawer = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Drawer, '")).firstMatch
         XCTAssertTrue(drawer.waitForExistence(timeout: 5))
         drawer.tap()
-        XCTAssertTrue(app.buttons["Add a Board"].waitForExistence(timeout: 10))
-        sleep(1)
+        sleep(2)
         capture("built-in-selected")
+        scroll(app, to: app.buttons["Add a Board"])
         app.buttons["Add a Board"].tap()
 
         app.buttons["Size and Place"].tap()
@@ -44,7 +44,7 @@ final class BuiltInUITests: XCTestCase {
         capture("built-in-size")
 
         app.buttons["Look"].tap()
-        XCTAssertTrue(app.buttons["Navy"].firstMatch.waitForExistence(timeout: 10))
+        scroll(app, to: app.buttons["Navy"].firstMatch)
         app.buttons["Navy"].firstMatch.tap()
         waitForPicture(app)
         capture("built-in-look")
