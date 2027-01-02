@@ -17,6 +17,7 @@ public struct DollhouseView: View {
     private let onEdit: ([PlacedItem]) -> Void
     private let ruler: Binding<SpaceRuler>?
     private let findings: [Finding]
+    private let isCovered: Bool
 
     @State private var rulerOverlay = RulerOverlay()
     @State private var camera = OrbitCamera()
@@ -27,11 +28,13 @@ public struct DollhouseView: View {
     ///   - visibleFloor: shows one floor; nil shows the whole home.
     ///   - ruler: set while measuring. Then taps set its ends instead of selecting furniture.
     ///   - findings: places to mark on the floor.
+    ///   - isCovered: another screen with its own 3D view is in front. Two at once cost twice the
+    ///     memory and heat, and the one in front can stay empty, so this one goes until it is back.
     ///   - onEdit: called with the changed items when a drag ends.
     public init(
         building: Building, items: [PlacedItem], surfaces: [RoomSurfaces], visibleFloor: Floor.ID?,
         editor: Binding<ItemEditor>, ruler: Binding<SpaceRuler>? = nil,
-        findings: [Finding] = [],
+        findings: [Finding] = [], isCovered: Bool = false,
         onEdit: @escaping ([PlacedItem]) -> Void
     ) {
         self.building = building
@@ -41,6 +44,7 @@ public struct DollhouseView: View {
         _editor = editor
         self.ruler = ruler
         self.findings = findings.filter { visibleFloor == nil || $0.floor == visibleFloor }
+        self.isCovered = isCovered
         self.onEdit = onEdit
     }
 
@@ -49,10 +53,15 @@ public struct DollhouseView: View {
     public var body: some View {
         GeometryReader { geometry in
             let size = geometry.size
-            RealityView { content in
-                content.camera = .virtual
-                content.add(renderer.root)
-                content.add(rulerOverlay.root)
+            ZStack {
+                Color.clear.contentShape(.rect)
+                if !isCovered {
+                    RealityView { content in
+                        content.camera = .virtual
+                        content.add(renderer.root)
+                        content.add(rulerOverlay.root)
+                    }
+                }
             }
             .gesture(
                 SpatialTapGesture().onEnded { tap in

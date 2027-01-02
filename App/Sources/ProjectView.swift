@@ -181,6 +181,7 @@ struct ProjectView: View {
                     building: building, items: session.project.items, surfaces: session.project.surfaces,
                     visibleFloor: visibleFloor, editor: $itemEditor,
                     ruler: ruler == nil ? nil : Binding($ruler), findings: findings,
+                    isCovered: isWalking || augmented != nil || checkedItem != nil || scan != nil,
                     onEdit: { session.change($0) })
             }
         }
