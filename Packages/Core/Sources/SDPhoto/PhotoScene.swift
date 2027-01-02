@@ -48,16 +48,24 @@ struct Texture {
 
     init(_ picture: Picture) {
         (width, height) = (picture.width, picture.height)
-        pixels = (0..<picture.width * picture.height).map { index in
-            Vector(
-                Self.linear[Int(picture.pixels[index * 4])], Self.linear[Int(picture.pixels[index * 4 + 1])],
-                Self.linear[Int(picture.pixels[index * 4 + 2])])
+        let bytes = picture.pixels
+        let count = picture.width * picture.height
+        var pixels: [Vector] = []
+        pixels.reserveCapacity(count)
+        for index in 0..<count {
+            let first = index * 4
+            let red = Self.linear[Int(bytes[first])]
+            let green = Self.linear[Int(bytes[first + 1])]
+            let blue = Self.linear[Int(bytes[first + 2])]
+            pixels.append(Vector(red, green, blue))
         }
+        self.pixels = pixels
     }
 
     private static let linear: [Float] = (0..<256).map {
         let value = Float($0) / 255
-        return min(value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4), 0.88)
+        let light: Float = value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        return min(light, 0.88)
     }
 
     func color(at place: SIMD2<Float>) -> Vector {
@@ -287,16 +295,20 @@ public struct PhotoScene: Sendable {
                         }
                         var color = look.color
                         if look.texture >= 0 {
-                            let w = 1 - hit.u - hit.v
-                            color = textures[Int(look.texture)].color(
-                                at: triangle.places.0 * w + triangle.places.1 * hit.u
-                                    + triangle.places.2 * hit.v)
+                            let w: Float = 1 - hit.u - hit.v
+                            var place: SIMD2<Float> = triangle.places.0 * w
+                            place += triangle.places.1 * hit.u
+                            place += triangle.places.2 * hit.v
+                            color = textures[Int(look.texture)].color(at: place)
                         }
+                        let share = windows[index].sunShare
+                        let strength: Float = light * beam / share
+                        let power: Vector = color * sun * strength
+                        let start: Vector = point + toSun * 1e-3
                         spots.append(
                             SunnySpot(
-                                point: point + toSun * 1e-3 + normal * 2e-4, normal: normal,
-                                power: color * sun * (light * beam / windows[index].sunShare),
-                                density: windows[index].sunShare * facing / beam))
+                                point: start + normal * 2e-4, normal: normal, power: power,
+                                density: share * facing / beam))
                         break
                     }
                 }
